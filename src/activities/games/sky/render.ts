@@ -81,6 +81,14 @@ void main(){
   float a=atan(ray.x, ray.z);
   float elevation=ray.y/max(0.01,length(ray.xz));
   vec3 color=mix(uFog,uSky,smoothstep(-0.045,0.20,elevation));
+  if (uDusk > 1.5) {
+    float curtain=0.16+0.068*sin(3.0*a+0.40)+0.030*sin(7.0*a-0.6);
+    float d=elevation-curtain;
+    float mint=(1.0-smoothstep(0.0,0.076,abs(d)))*(0.63+0.12*cos(24.0*a));
+    float violet=(1.0-smoothstep(0.0,0.11,abs(d-0.087)))*0.33;
+    color=mix(color,vec3(0.56,0.54,0.76),violet);
+    color=mix(color,vec3(0.38,0.81,0.67),mint);
+  }
   float sun=distance(ray,normalize(vec3(-0.51,0.135,0.84)));
   color=mix(color,vec3(1.0,0.88,0.68),0.45*(1.0-smoothstep(0.04,0.36,sun)));
   color=mix(color,vec3(1.0,0.97,0.82),1.0-smoothstep(0.032,0.034,sun));
@@ -176,7 +184,11 @@ function hardware(gl: WebGLRenderingContext): Layer | null {
       gl.uniform3fv(sky.sky, rgb(PALETTE[stage.biome].sky));
       gl.uniform1f(
         sky.dusk,
-        stage.biome === "harbor" || stage.biome === "echo" ? 1 : 0,
+        stage.biome === "aurora"
+          ? 2
+          : stage.biome === "harbor" || stage.biome === "echo"
+            ? 1
+            : 0,
       );
       gl.bindBuffer(gl.ARRAY_BUFFER, background);
       gl.disableVertexAttribArray(world.color);

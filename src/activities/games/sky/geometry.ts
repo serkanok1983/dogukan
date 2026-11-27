@@ -165,3 +165,43 @@ export function beam(
   loft(mesh, face(a), face(b), color);
   polygon(mesh, face(a), color, 0.77);
 }
+
+// Flattened polygonal solids retain their silhouette when the player circles a friend.
+export function oval(
+  mesh: Mesh,
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  h: number,
+  d: number,
+  color: string,
+) {
+  const layer = (dy: number, r: number) =>
+    ring(x, y + dy * h, z, w * r, d * r, 8, Math.PI / 8);
+  const belly = layer(-0.15, 1),
+    crown = layer(0.62, 0.84);
+  loft(mesh, layer(-1, 0.45), belly, color);
+  loft(mesh, belly, crown, color);
+  loft(mesh, crown, layer(1, 0.46), color);
+}
+
+export type Face = (u: number, v: number) => Point;
+export function disk(
+  mesh: Mesh,
+  face: Face,
+  radius: number,
+  color: string,
+  sides = 12,
+) {
+  polygon(
+    mesh,
+    Array.from({ length: sides }, (_, i) =>
+      face(
+        radius * Math.cos((i * (2 * Math.PI)) / sides),
+        radius * Math.sin((i * (2 * Math.PI)) / sides),
+      ),
+    ),
+    color,
+  );
+}

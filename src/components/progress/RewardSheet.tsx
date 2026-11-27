@@ -101,7 +101,8 @@ export function RewardSheet(props: {
   // Bağlam bir kez, açılışta belirlenir; yalnızca düğme işleyicileri sonradan değiştirir.
   const [newStar] = useState(result.isNewStar);
   const [line] = useState(() => praise(newStar ? "new_star" : "run_end"));
-  const voyageEnded = slug === "gok-adalari" && result.level === 6;
+  // Gök Adaları reports a run result only when its final beacon is lit.
+  const voyageEnded = slug === "gok-adalari";
   const narration = voyageEnded ? `${VOYAGE_ENDING} ${VOYAGE_HOME} ${line}` : line;
   const [initialVariant] = useState<Variant>(() => decideVariant(wb, arcade));
   const [lateVariant, setLateVariant] = useState<Variant | null>(null);

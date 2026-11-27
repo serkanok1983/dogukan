@@ -83,7 +83,9 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
       const fog = rgb(PALETTE[stage.biome].horizon),
         sky = rgb(PALETTE[stage.biome].sky),
         sea =
-          stage.biome === "harbor" || stage.biome === "echo"
+          stage.biome === "harbor" ||
+          stage.biome === "echo" ||
+          stage.biome === "aurora"
             ? sky
             : rgb("#a7cfd4");
       function packed(r: number, g: number, b: number) {
@@ -103,6 +105,58 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
         const target = y < horizon ? sky : sea;
         const color = fog.map((v, n) => v + (target[n] - v) * blend);
         pixels.fill(packed(color[0], color[1], color[2]), y * w, (y + 1) * w);
+      }
+      if (stage.biome === "aurora") {
+        const bearing = Math.atan2(c.sine, c.cosine);
+        const mixColor = (
+          pixel: number,
+          r: number,
+          g: number,
+          b: number,
+          t: number,
+        ) => {
+          const oldR = pixel & 255,
+            oldG = (pixel >>> 8) & 255,
+            oldB = (pixel >>> 16) & 255;
+          return (
+            (255 << 24) |
+            (Math.round(oldB + (b - oldB) * t) << 16) |
+            (Math.round(oldG + (g - oldG) * t) << 8) |
+            Math.round(oldR + (r - oldR) * t)
+          );
+        };
+        // Shade two adjacent columns together. The foreground geometry still uses the full depth buffer.
+        for (let x = 0; x < w; x += 2) {
+          const a = bearing + Math.atan((x - w / 2) / f);
+          const curtain =
+            0.16 + 0.068 * Math.sin(a * 3 + 0.4) + 0.03 * Math.sin(a * 7 - 0.6);
+          const y0 = horizon - f * curtain,
+            strength = 0.63 + 0.12 * Math.cos(a * 24);
+          const start = Math.max(0, Math.floor(y0 - f * 0.2)),
+            end = Math.min(h, Math.ceil(y0 + f * 0.077));
+          for (let y = start; y < end; y++) {
+            const d = (y0 - y) / f;
+            const mint = Math.max(0, 1 - Math.abs(d) / 0.076);
+            const violet = Math.max(0, 1 - Math.abs(d - 0.087) / 0.11);
+            const offset = y * w + x;
+            let px = mixColor(
+              pixels[offset],
+              143,
+              138,
+              194,
+              violet * violet * (3 - 2 * violet) * 0.33,
+            );
+            px = mixColor(
+              px,
+              97,
+              207,
+              171,
+              mint * mint * (3 - 2 * mint) * strength,
+            );
+            pixels[offset] = px;
+            if (x + 1 < w) pixels[offset + 1] = px;
+          }
+        }
       }
       depth.fill(0);
       const sp = Math.sin(c.pitch),

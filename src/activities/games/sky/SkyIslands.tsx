@@ -15,7 +15,7 @@ import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
-import { FIRST_VOYAGE_STAGE, friendDialogue, islandMessage, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
+import { FIRST_VOYAGE_STAGE, friendDialogue, HARBOR_ARRIVAL, islandMessage, NORTH_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
 import { createSkyRenderer } from "./render";
 import { SkyStageSelection } from "./stageSelection";
 import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, STARTING_LIVES, STAGES, stepWorld, type SkyEvent, type SkyWorld } from "./world";
@@ -132,6 +132,7 @@ function stageGreeting(w: SkyWorld) {
 
 function nextButton(index: number) {
   if (index === FIRST_VOYAGE_STAGE - 1) return "Pera ile uç";
+  if (index === NORTH_VOYAGE_STAGE - 1) return "Lila ile yola çık";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -292,7 +293,9 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     if (!wasNear && w.nearBuild && w.inventory > 0) speak("Köprü başındasın. Kur düğmesine dokun.");
     if (storyLine && !won && !combat) {
       if (learned) {
-        if (story?.friend === "tikir") sounds.bell(w.storyContact);
+        const symbol = story?.marks[w.storyContact]?.symbol;
+        if (story?.friend === "gumbur") sounds.drum(w.storyDone.filter(Boolean).length);
+        else if (symbol === "bell" || symbol === "star") sounds.bell(w.storyContact);
         else sounds.success();
         haptic("tick");
       }
@@ -311,7 +314,8 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       sounds.levelUp();
       haptic("win");
       const last = w.stageIndex === STAGES.length - 1;
-      const line = last ? VOYAGE_ENDING : `${w.stage.name} feneri yanıyor!`;
+      const line = last ? VOYAGE_ENDING : w.stageIndex === NORTH_VOYAGE_STAGE - 1
+        ? HARBOR_ARRIVAL : `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;
       const detail = [gotGem ? "Fener elmasını aldın!" : "",
         builtNow ? `Köprüye ${numberWord(builtNow)} kristal koydun.` : ""].filter(Boolean).join(" ");
@@ -403,7 +407,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
             <span>{friend.name}<span className="gf-sky-ear" aria-hidden> 🔊</span></span>
             <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}`}>
               {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-lit={i < hud.storyCount}>
-                {{ left: "←", right: "→", bell: "♪", moon: "☾", sun: "☀" }[mark.symbol]}
+                {{ left: "←", right: "→", bell: "♪", moon: "☾", sun: "☀", one: "⚀", two: "⚁", three: "⚂", star: "★" }[mark.symbol]}
               </b>)}
             </span>
           </button>
@@ -414,7 +418,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       </>}
       {hud.won && <div className="gf-sky-arrival" role="dialog" aria-label={arrival.title}>
         <div className="gf-sky-arrival-card">
-          <span aria-hidden className="gf-sky-lantern">{hud.index === 2 ? "🦉" : last ? "⛴" : "✦"}</span>
+          <span aria-hidden className="gf-sky-lantern">{hud.index === FIRST_VOYAGE_STAGE - 1 ? "🦉" : hud.index === NORTH_VOYAGE_STAGE - 1 ? "⛴" : "✦"}</span>
           <h2>{arrival.title}</h2>
           {arrival.detail && <p>{arrival.detail}</p>}
           {discovery && <p>{discovery}</p>}

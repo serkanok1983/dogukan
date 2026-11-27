@@ -1,7 +1,7 @@
 import { advanceTargets, createTargets, enemyTouchesPlayer, performAttack, strike, updateFlight, type SkyAction, type SkyTarget } from "./moves";
 import { advanceStory, type IslandStory } from "./story";
 export { ACTION_DURATION, TARGET_TIMES, TARGET_HEALTH, SPRING_LUNGE, SPRING_REACH, GUARDIAN_RADIUS, type SkyAction, type SkyTarget } from "./moves";
-export { isStoryMarkReady, type IslandStory, type StoryMark } from "./story";
+export { isStoryMarkReady, requiresStoryPunch, type IslandStory, type StoryMark } from "./story";
 
 export const MAX_HEALTH = 3;
 export const STARTING_LIVES = 3;
@@ -18,7 +18,7 @@ export type Platform = Vec3 & {
 
 export type Stage = {
   name: string;
-  biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor";
+  biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora";
   story?: IslandStory;
   platforms: Platform[];
   walls: Platform[];
@@ -141,6 +141,53 @@ export const STAGES: readonly Stage[] = [
     marks: [
       { x: -3, y: 0, z: 5.3, symbol: "moon" }, { x: 3, y: 0, z: 5.3, symbol: "sun" },
       { x: 1.15, y: 0, z: 7, symbol: "moon" },
+    ],
+  }),
+  expedition("Mercan Geçidi", "reef", [
+    island(0, 0, 1.5, 13.2, 13),
+    island(1.6, 0.45, 11.7, 8.4, 6.2),
+    island(-2.3, 0.95, 19.1, 7.4, 7),
+    rock(-3.8, 0.7, 9.25, 2.9, 2.8),
+    rock(-5.15, 1.4, 12.5, 3.2, 2.9),
+  ], [
+    point(0, 0.95, 3.8), point(1.6, 1.4, 11.7), point(-2.3, 1.9, 19.1), point(-5.15, 2.35, 12.5),
+  ], point(-2.3, 0.95, 21.3), 3, {
+    friend: "lila", friendAt: point(-2.2, 0, -0.25),
+    marks: [
+      { x: -3.2, y: 0, z: 5.2, symbol: "left" }, { x: 3, y: 0, z: 5.2, symbol: "right" },
+      { x: -0.7, y: 0.45, z: 12.4, symbol: "left" },
+    ],
+  }),
+  expedition("Davul Kayalıkları", "basalt", [
+    island(0, 0, 1.5, 14, 13),
+    island(-2.8, 0.85, 11.6, 6.9, 6),
+    island(1.7, 1.65, 19.45, 8.6, 7.5),
+    rock(4.15, 0.8, 9.25, 2.7, 2.8),
+    rock(6.1, 1.6, 12.3, 3.1, 3),
+  ], [
+    point(0, 0.95, 3.8), point(-2.8, 1.8, 11.6), point(1.7, 2.6, 19.45), point(6.1, 2.55, 12.3),
+  ], point(1.7, 1.65, 21.9), 3, {
+    friend: "gumbur", friendAt: point(-2.2, 0, -0.25),
+    marks: [
+      { x: 1.2, y: 0, z: 6.3, symbol: "one" }, { x: -2.85, y: 0, z: 4.7, symbol: "two" },
+      { x: 3.75, y: 0, z: 3.6, symbol: "three" },
+    ],
+  }),
+  expedition("Kutup Feneri", "aurora", [
+    island(0, 0, 1.5, 13, 13),
+    island(-2.5, 0.5, 11.5, 7.4, 6.3),
+    island(1.25, 1.05, 18.6, 8.3, 6.1),
+    island(-1.5, 1.6, 25.5, 8.8, 7),
+    rock(4.1, 0.75, 9.1, 2.7, 2.6),
+    rock(5.65, 1.55, 12.45, 3, 3),
+  ], [
+    point(0, 0.95, 3.8), point(-2.5, 1.45, 11.5), point(1.25, 2, 18.6),
+    point(-1.5, 2.55, 25.5), point(5.65, 2.5, 12.45),
+  ], point(-1.5, 1.6, 27.7), 4, {
+    friend: "poyraz", friendAt: point(-2.2, 0, -0.25),
+    marks: [
+      { x: -3, y: 0, z: 4.9, symbol: "moon" }, { x: -4.6, y: 0.5, z: 12, symbol: "sun" },
+      { x: -1.05, y: 1.05, z: 19.1, symbol: "star" },
     ],
   }),
 ];

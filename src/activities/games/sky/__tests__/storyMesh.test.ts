@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rgb, type Mesh } from "../geometry";
 import { storyCharactersAndMarks } from "../storyMesh";
+import { drum } from "../voyageMesh";
 import { createWorld, type SkyWorld } from "../world";
 
 function frame(world: SkyWorld, time = 0): Mesh {
@@ -54,6 +55,39 @@ describe("öykü adalarının çizimi", () => {
     expect(sails(0)).toEqual(sails(1));
     world.storyDone[0] = true;
     expect(sails(0)).not.toEqual(sails(1));
+  });
+
+  it("mercan şamandıraları her iki sol oku açar, dokunulunca sağ oku aydınlatır", () => {
+    const world = createWorld(6);
+    const ready = () => [0, 1, 2].map((i) => markHasColor(world, i, "#ffdb77"));
+    expect(ready()).toEqual([true, false, true]);
+    world.storyDone[2] = true;
+    expect(ready()).toEqual([false, true, false]);
+    expect(markHasColor(world, 2, "#b2ffe7")).toBe(true);
+  });
+
+  it("her davulun üzerinde simgesindeki sayıda kabartma yüzü vardır", () => {
+    const color = rgb("#fff1b7");
+    const counts = (["one", "two", "three"] as const).map((symbol) => {
+      const mesh: Mesh = [];
+      drum(mesh, { x: 0, y: 0, z: 0 }, symbol, false, true);
+      let vertices = 0;
+      for (let v = 0; v < mesh.length; v += 6) {
+        if (color.every((c, j) => mesh[v + 3 + j] === c)) vertices++;
+      }
+      // An eight-sided raised pip has six top triangles.
+      return vertices / (6 * 3);
+    });
+    expect(counts).toEqual([1, 2, 3]);
+  });
+
+  it("kutuptaki yere basılan mühürlerden sonra dikey yıldız gongu yanar", () => {
+    const world = createWorld(8);
+    expect(markHasColor(world, 2, "#ffdf8b")).toBe(false);
+    world.storyDone[0] = world.storyDone[1] = true;
+    expect(markHasColor(world, 2, "#ffdf8b")).toBe(true);
+    world.storyDone[2] = true;
+    expect(markHasColor(world, 2, "#b6f6dd")).toBe(true);
   });
 
   it("eski adaların oyun alanına öykü nesnesi eklemez", () => {

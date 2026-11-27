@@ -367,6 +367,9 @@ const WALL_MATERIALS: Record<
   frost: ["#84a8b6", "#d1e9e6", "#95b4c0", "#a8c6cb", "#8baab9"],
   wind: ["#96845d", "#c4b778", "#ab996d", "#b5a67e", "#9c8d68"],
   echo: ["#5a637f", "#9c9cbc", "#747998", "#7d83a3", "#6c7597"],
+  reef: ["#77988e", "#b1c5a3", "#8eafa0", "#a7bb9c", "#84a798"],
+  basalt: ["#555665", "#a08b78", "#777379", "#817c7a", "#6d6c72"],
+  aurora: ["#7797ac", "#c4d1d7", "#94b1c0", "#9fb7ca", "#819dae"],
   harbor: ["#586573", "#9d988c", "#74808a", "#838a8b", "#6b7682"],
 };
 export function climbHolds(mesh: Mesh, wall: Platform, biome: Stage["biome"]) {

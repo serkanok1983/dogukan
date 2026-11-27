@@ -22,8 +22,9 @@ export const GUIDES: Record<string, Guide> = {
       "Köprü başında Kur düğmesine dokun. Klavyede oklarla yürü, A veya boşlukla zıpla, B ile vur, E ile köprüyü kur. Q ve R kamerayı çevirir.",
       "Karşıya uçarak da geçebilirsin. Çantanda yeterli kristal varsa altın elmasa dokunduğunda köprü tamamlanır.",
       "Üçüncü fenerde Pera seni Yıldız vapuruna götürür. Çarkları soldan sağa çalıştır. Tıkır'la üç ayrı çanı sayarak çal. Köpük'le iskeleyi ay, güneş, ay sırasıyla aydınlat. Arkadaşının resmine dokunarak onu tekrar dinleyebilirsin.",
+      "Yıldız Limanı'nda Lila'ya katıl. Kayığı sol, sağ, sol işaretleriyle yönlendir. Gümbür'ün davullarındaki noktaları sayıp birden üçe sırayla vur. Kutup Feneri'nde aya ve güneşe bas, sonra yıldızlı gonga vur.",
     ],
-    learn: "Her kristal bir köprü parçasına dönüşür. Pera ile sol ve sağı kullanır, Tıkır ile üç çanı birer kez sayar, Köpük ile iskeleyi bir şekil örüntüsüyle aydınlatırsın.",
+    learn: "Pera ile öğrendiğin yönleri Lila'nın kayığını geçirmek için kullanırsın. Tıkır'la saydığın çanlardan sonra Gümbür'ün davullarını noktalarına göre sıralarsın. Köpük'ün ışıklarını hatırlayıp Poyraz'a hem ışıkla hem sesle işaret verirsin.",
   },
   // ==================== 🎮 OYUNLAR ====================
   "hafiza-kartlari": {

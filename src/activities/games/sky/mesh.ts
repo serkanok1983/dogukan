@@ -1,4 +1,5 @@
 import { createTargets, GUARDIAN_RADIUS, type SkyTarget } from "./moves";
+import { coralFan } from "./voyageMesh";
 import { storyCharactersAndMarks, storyLandmark } from "./storyMesh";
 import { healingHeart, protectiveShield } from "./encounterMesh";
 import { bear, climbHolds, expeditionTargets } from "./actors";
@@ -34,6 +35,48 @@ type Palette = {
   horizon: string;
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  reef: {
+    turf: "#a2c3ab",
+    grass: "#c4d5b2",
+    tuft: "#86afa1",
+    lip: "#90aa92",
+    stone: "#ab9986",
+    dark: "#657f7e",
+    vein: "#e1c5a1",
+    leaf: "#618f83",
+    tip: "#cf937e",
+    flower: "#ecad92",
+    sky: "#65bcbf",
+    horizon: "#f1ddbd",
+  },
+  basalt: {
+    turf: "#83827c",
+    grass: "#96908a",
+    tuft: "#73736e",
+    lip: "#626369",
+    stone: "#6a6669",
+    dark: "#474d58",
+    vein: "#ab8e7e",
+    leaf: "#756666",
+    tip: "#c3947b",
+    flower: "#ffc983",
+    sky: "#92838d",
+    horizon: "#ebc3a4",
+  },
+  aurora: {
+    turf: "#b2cacf",
+    grass: "#cfddd9",
+    tuft: "#9ab8c4",
+    lip: "#819cb3",
+    stone: "#8599ab",
+    dark: "#526684",
+    vein: "#aab9d2",
+    leaf: "#6c919c",
+    tip: "#d2dedc",
+    flower: "#bcc9ec",
+    sky: "#293858",
+    horizon: "#afbec9",
+  },
   wind: {
     turf: "#a9b96a",
     grass: "#c4c77a",
@@ -248,7 +291,7 @@ function terrain(
       }
     }
   }
-  if (stage.biome === "frost") {
+  if (stage.biome === "frost" || stage.biome === "aurora") {
     for (let i = 0; i < Math.ceil(w); i++) {
       const px = x - w / 2 + ((i + 0.4) * w) / Math.ceil(w),
         iz = z - d / 2;
@@ -295,7 +338,35 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "harbor") {
+    if (stage.biome === "reef") {
+      coralFan(mesh, px, y, pz, height * 0.55, i % 2 ? "#cf867a" : "#ae83a0");
+    } else if (stage.biome === "basalt") {
+      for (let j = 0; j < 3; j++) {
+        const column = height * (0.22 + 0.13 * j);
+        prism(
+          mesh,
+          px + (j - 1) * 0.35,
+          y,
+          pz + 0.12 * (j % 2),
+          0.26,
+          column,
+          0.26,
+          p.dark,
+          6,
+        );
+        prism(
+          mesh,
+          px + (j - 1) * 0.35,
+          y + column - 0.08,
+          pz + 0.12 * (j % 2),
+          0.26,
+          0.08,
+          0.26,
+          p.stone,
+          6,
+        );
+      }
+    } else if (stage.biome === "harbor") {
       prism(mesh, px, y, pz, 0.17, 0.7, 0.18, "#8b6e53", 7);
       prism(mesh, px, y + 0.52, pz, 0.23, 0.14, 0.22, "#ddb982", 7);
     } else if (stage.biome === "echo") {
@@ -521,18 +592,28 @@ function distantWorld(mesh: Mesh, stage: Stage) {
       p.grass,
     );
     const n = 2 + Math.floor(rand() * 4);
-    for (let j = 0; j < n; j++)
-      pine(
-        mesh,
-        x + (rand() - 0.5) * r,
-        y,
-        z + (rand() - 0.5) * r * 0.6,
-        2 + rand() * 4,
-        p,
-        angle + j,
-      );
+    for (let j = 0; j < n; j++) {
+      const px = x + (rand() - 0.5) * r,
+        pz = z + (rand() - 0.5) * r * 0.6,
+        height = 2 + rand() * 4;
+      if (stage.biome === "reef")
+        coralFan(mesh, px, y, pz, height * 0.66, j % 2 ? "#c48b90" : "#dba28e");
+      else if (stage.biome === "basalt")
+        prism(
+          mesh,
+          px,
+          y,
+          pz,
+          height * 0.24,
+          height,
+          height * 0.24,
+          p.stone,
+          6,
+        );
+      else pine(mesh, px, y, pz, height, p, angle + j);
+    }
   }
-  if (stage.biome === "harbor") {
+  if (stage.biome === "harbor" || stage.biome === "aurora") {
     for (let i = 0; i < 150; i++) {
       const az = rand() * Math.PI * 2,
         dx = Math.sin(az),
@@ -568,14 +649,20 @@ function distantWorld(mesh: Mesh, stage: Stage) {
         mesh,
         ring(px, py - 0.4, z, r * 0.78, r * 0.68, 6, angle),
         ring(px, py + 0.32, z, r * 1.2, r, 6, angle),
-        stage.biome === "harbor" ? "#77768b" : "#b9d9dd",
+        stage.biome === "harbor" || stage.biome === "aurora"
+          ? "#77768b"
+          : "#b9d9dd",
       );
       loft(
         mesh,
         ring(px, py + 0.32, z, r * 1.2, r, 6, angle),
         ring(px, py + 0.85, z, r * 0.76, r * 0.64, 6, angle),
-        stage.biome === "harbor" ? "#9c96a8" : "#e6efdf",
-        stage.biome === "harbor" ? "#c2b5bb" : "#fff5e5",
+        stage.biome === "harbor" || stage.biome === "aurora"
+          ? "#9c96a8"
+          : "#e6efdf",
+        stage.biome === "harbor" || stage.biome === "aurora"
+          ? "#c2b5bb"
+          : "#fff5e5",
       );
     }
   }

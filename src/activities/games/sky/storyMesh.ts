@@ -1,6 +1,19 @@
 import {
+  buoy,
+  drum,
+  goat,
+  polarFox,
+  starGong,
+  turtle,
+  voyageLandmark,
+  voyageSignals,
+} from "./voyageMesh";
+import {
   beam,
   box,
+  disk,
+  oval,
+  type Face,
   loft,
   patch,
   polygon,
@@ -16,26 +29,6 @@ const TAU = Math.PI * 2;
 const ferry = { x: 10, z: 50 };
 const ink = "#283442";
 const ivory = "#fff0c0";
-
-// Flattened polygonal solids retain their silhouette when the player circles a friend.
-function oval(
-  mesh: Mesh,
-  x: number,
-  y: number,
-  z: number,
-  w: number,
-  h: number,
-  d: number,
-  color: string,
-) {
-  const layer = (dy: number, r: number) =>
-    ring(x, y + dy * h, z, w * r, d * r, 8, Math.PI / 8);
-  const belly = layer(-0.15, 1),
-    crown = layer(0.62, 0.84);
-  loft(mesh, layer(-1, 0.45), belly, color);
-  loft(mesh, belly, crown, color);
-  loft(mesh, crown, layer(1, 0.46), color);
-}
 
 function owl(mesh: Mesh, t: number, waving: boolean) {
   const bob = 0.022 * Math.sin(t * 2.3);
@@ -199,7 +192,10 @@ function friend(
   const start = mesh.length;
   if (name === "pera") owl(mesh, time, waving);
   else if (name === "tikir") mole(mesh, time, waving);
-  else otter(mesh, time, waving);
+  else if (name === "kopuk") otter(mesh, time, waving);
+  else if (name === "lila") turtle(mesh, time);
+  else if (name === "gumbur") goat(mesh, time);
+  else polarFox(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -209,26 +205,6 @@ function friend(
     mesh[i + 1] += y;
     mesh[i + 2] = z + pz * c - px * s;
   }
-}
-
-type Face = (u: number, v: number) => Point;
-function disk(
-  mesh: Mesh,
-  face: Face,
-  radius: number,
-  color: string,
-  sides = 12,
-) {
-  polygon(
-    mesh,
-    Array.from({ length: sides }, (_, i) =>
-      face(
-        radius * Math.cos((i * TAU) / sides),
-        radius * Math.sin((i * TAU) / sides),
-      ),
-    ),
-    color,
-  );
 }
 
 function seal(
@@ -358,6 +334,7 @@ function markBase(mesh: Mesh, mark: StoryMark, done: boolean, ready: boolean) {
 function instrument(
   mesh: Mesh,
   mark: StoryMark,
+  who: IslandStory["friend"],
   index: number,
   done: boolean,
   ready: boolean,
@@ -365,7 +342,13 @@ function instrument(
 ) {
   const { x, y, z, symbol } = mark;
   markBase(mesh, mark, done, ready);
-  if (symbol === "left" || symbol === "right") {
+  if (who === "lila" && (symbol === "left" || symbol === "right")) {
+    buoy(mesh, mark, symbol, done, ready, time);
+  } else if (symbol === "one" || symbol === "two" || symbol === "three") {
+    drum(mesh, mark, symbol, done, ready);
+  } else if (symbol === "star") {
+    starGong(mesh, mark, done, ready, time);
+  } else if (symbol === "left" || symbol === "right") {
     prism(mesh, x, y + 0.18, z, 0.16, 0.97, 0.11, "#8d6c47", 7);
     vanes(
       mesh,
@@ -517,6 +500,7 @@ export function storyCharactersAndMarks(
     instrument(
       mesh,
       mark,
+      story.friend,
       i,
       world.storyDone[i],
       isStoryMarkReady(world, i),
@@ -549,7 +533,7 @@ export function storyCharactersAndMarks(
         5,
       );
     });
-  } else {
+  } else if (story.friend === "kopuk") {
     // Each harbor seal powers one cabin window; the engine starts after the last.
     world.storyDone.forEach((on, i) => {
       box(
@@ -579,7 +563,7 @@ export function storyCharactersAndMarks(
         );
       }
     }
-  }
+  } else voyageSignals(mesh, world, active, time);
 }
 
 export function storyLandmark(mesh: Mesh, stage: Stage) {
@@ -698,5 +682,5 @@ export function storyLandmark(mesh: Mesh, stage: Stage) {
           "#aa916c",
         );
     }
-  }
+  } else voyageLandmark(mesh, stage);
 }

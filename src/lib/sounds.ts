@@ -211,6 +211,12 @@ export const sounds = {
     tone(note, 0.65, "sine", 0.18);
     tone(note * 2.4, 0.24, "sine", 0.07);
   },
+  drum: (dots: number) => {
+    for (let beat = 0; beat < dots; beat++) {
+      tone(125, 0.19, "sine", 0.22, beat * 0.24);
+      tone(250, 0.05, "triangle", 0.1, beat * 0.24);
+    }
+  },
   /** Öğrenme yüzeylerinde yanlış cevap: yumuşak, vızıltısız. */
   softWrong: () => tone(220, 0.18, "triangle", 0.08),
 };

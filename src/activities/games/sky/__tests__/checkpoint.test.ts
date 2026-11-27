@@ -1,5 +1,5 @@
 import { beforeEach, expect, it } from "vitest";
-import { readJSON, removeKey, skyCheckpointKey, writeJSON } from "@/lib/storage";
+import { progressKey, readJSON, removeKey, skyCheckpointKey, writeJSON } from "@/lib/storage";
 import { loadCheckpoint, saveCheckpoint } from "../checkpoint";
 import { createWorld } from "../world";
 
@@ -97,6 +97,31 @@ it("ikinci aydan başlayan iskele sırasını ve hangi çanın çalındığını
   cave.storyDone[1] = true;
   saveCheckpoint("serkan", cave);
   expect(loadCheckpoint("serkan").storyDone).toEqual([false, true, false]);
+});
+
+it.each(["seviye", "puan"])("Yıldız Limanı'nı bitirmiş eski kaydı %s ile tanır ve yalnız o oyuncuyu Lila'ya götürür", source => {
+  const key = skyCheckpointKey("serkan");
+  const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [] };
+  writeJSON(key, reset);
+  if (source === "seviye") {
+    writeJSON(progressKey("serkan"), { v: 1, activities: { "gok-adalari": { bestLevel: 6 } } });
+  } else {
+    writeJSON("dogukan-scores-serkan", { "gok-adalari": 17 });
+  }
+  expect(loadCheckpoint("serkan").stage.name).toBe("Mercan Geçidi");
+  expect(loadCheckpoint("dogukan").stageIndex).toBe(0);
+  writeJSON(key, { ...reset, collected: [false, true, false] });
+  expect(loadCheckpoint("serkan")).toMatchObject({ stageIndex: 0, inventory: 1 });
+  saveCheckpoint("serkan", createWorld());
+  expect(loadCheckpoint("serkan").stageIndex).toBe(0);
+});
+
+it.each([6, 7, 8])("yeni adada %i için görev sırası ve canlar kayıttan sürer", index => {
+  const world = createWorld(index, 2);
+  world.storyDone = [true, true, false];
+  world.health = 1;
+  saveCheckpoint("dogukan", world);
+  expect(loadCheckpoint("dogukan")).toMatchObject({ stageIndex: index, storyDone: world.storyDone, health: 1, lives: 2 });
 });
 
 it.each([0, 1, 2])("%i adasında yedek kristal hem harcamadan önce hem köprü kurulduktan sonra korunur", index => {
