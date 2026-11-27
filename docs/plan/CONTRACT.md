@@ -152,6 +152,7 @@ C0 is merged. Deviations from the first draft of this file, already applied belo
 | `dogukan-progress-v1:{player}`         | local           | C0 store              | `Progress` (§2)                                                 |
 | `dogukan-settings-v1`                  | local           | C0 → S6               | `Settings` (§7). Device-wide, describes the child.              |
 | `dogukan-blocks-v1:{player}`           | local           | S9                    | `BlockSave[]` (§10.6)                                           |
+| `dogukan-sky-v1:{player}`              | local           | S4                    | Gök Adaları stage, collected crystals, built spans and last safe island. Optional fields track cleared targets, `beaconCollected`, `heartTaken`, `health`, `lives` and activated mission objects (`storyDone`, one flag per object). A completed three-island save at its reset point continues at Yel Değirmenleri. An active run keeps its island. |
 | `dogukan-outbox-v1`                    | local           | S6                    | `ProgressEvent[]` (≤ 500, FIFO)                                 |
 | `dogukan-errors`                       | local           | S8                    | `ErrorEntry[]` ring of 20 (§10.9)                               |
 | `dogukan-pin-lock`                     | local           | S1                    | `{ fails: number; until: number }`                              |
@@ -735,6 +736,7 @@ C = creative; H = hidden; E = exercise; F = flagship; N = new.
 
 | slug                | world  | kind | skill         | flags                  |
 | ------------------- | ------ | ---- | ------------- | ---------------------- |
+| gok-adalari         | macera | K    | mat.uzamsal   | F N                    |
 | super-ayi           | macera | K    | ef.refleks    | F                      |
 | flappy-bird         | macera | K    | ef.refleks    | F                      |
 | kosu-macera         | macera | K    | ef.refleks    | F                      |
@@ -2212,7 +2214,7 @@ are not migrated depend on them:
 | ----------------------------- | ---------------------------- | ------------------------------------------------------------------------------------- |
 | `/`                           | S1                           | Server skeleton + `HomeClient` (login or map)                                         |
 | `/ada/[world]/`               | S1                           | `generateStaticParams` over `WORLDS`; `dynamicParams = false`; baba gated client-side |
-| `/aktivite/[slug]/`           | S8 (page/client), S4 (shell) | 73 slugs; `dynamicParams = false`                                                     |
+| `/aktivite/[slug]/`           | S8 (page/client), S4 (shell) | 74 slugs including Gök Adaları; `dynamicParams = false`                               |
 | `/kesfet/`, `/kesfet/[slug]/` | S7                           | Parent reference; not linked from the child surface                                   |
 | `/kesfet/[slug]/kapsul/`      | S7                           | Only topics in `EPISODES`                                                             |
 | `/bilgi/`                     | S6                           | `ParentGate` → dashboard                                                              |

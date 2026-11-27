@@ -13,6 +13,7 @@ export const MENU: MenuCategory[] = [
     title: "Oyunlar",
     accent: "#ff6b9d",
     items: [
+      { slug: "gok-adalari", label: "Gök Adaları", emoji: "💎" },
       { slug: "super-ayi", label: "Süper Ayı", emoji: "🐻" },
       { slug: "flappy-bird", label: "Flappy Bird", emoji: "🐤" },
       { slug: "tetris", label: "Tetris", emoji: "🧱" },

@@ -41,10 +41,12 @@ const TYPES = {
 };
 
 function send(res, status, file, extraHeaders = {}) {
+  const ext = path.extname(file).toLowerCase();
+  const revalidate = ext === ".html" || ext === ".txt" ||
+    ["sw.js", "sw-precache.json"].includes(path.basename(file));
   res.writeHead(status, {
-    "Content-Type":
-      TYPES[path.extname(file).toLowerCase()] ?? "application/octet-stream",
-    "Cache-Control": file.endsWith("sw.js") ? "no-cache" : "max-age=600",
+    "Content-Type": TYPES[ext] ?? "application/octet-stream",
+    "Cache-Control": revalidate ? "no-cache" : "max-age=600",
     ...extraHeaders,
   });
   fs.createReadStream(file).pipe(res);

@@ -3,6 +3,10 @@
 
 /* ---------- Sayfa ve üst çubuk ---------- */
 
+.gf-page[inert] {
+  isolation: isolate;
+}
+
 .gf-topbar {
   position: sticky;
   top: 0;
@@ -161,6 +165,14 @@
   background: #ffffff;
   box-shadow: 0 8px 0 rgba(23, 63, 95, 0.2);
 }
+.gf-start-choices { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; width: 100%; }
+.gf-start-cover .gf-start-choices .gf-start-go { min-width: 128px; }
+.gf-pick-stage {
+  min-height: 72px; padding: 0 20px; border: 2px solid #a9d8cd; border-radius: 12px;
+  color: #fff3d2; background: #173f44; box-shadow: 0 4px 0 #0d2c32;
+  font-size: 20px;
+}
+.gf-pause-card .gf-pick-stage { width: 100%; }
 
 @media (prefers-reduced-motion: no-preference) {
   .gf-start-emoji {
@@ -182,6 +194,40 @@
 }
 
 /* ---------- Duraklatma ---------- */
+
+.gf-start-cover {
+  align-content: end;
+  justify-items: start;
+  padding: max(24px, var(--safe-top)) max(6vw, var(--safe-x)) max(8dvh, var(--safe-bottom));
+  background-color: #123d44;
+  background-size: cover;
+  background-position: 68% center;
+}
+.gf-start-cover .gf-start-card { width: min(100%, 560px); text-align: left; align-items: start; gap: 16px; }
+.gf-start-cover h1 {
+  margin: 0; color: #fff6d9; text-shadow: 0 4px #163c37;
+  font-size: clamp(46px, 8vw, 100px); letter-spacing: -.055em; line-height: .98;
+}
+.gf-start-cover .gf-start-line { background: #0b2c32e8; color: #fff9e4; }
+.gf-start-cover .gf-start-go {
+  width: auto; min-width: 190px; min-height: 72px; background: #ffc566;
+  color: #202d28; border-radius: 12px; box-shadow: 0 5px #ac672c;
+}
+.gf-expedition .gf-topbar {
+  position: absolute; top: max(12px, var(--safe-top)); left: max(12px, var(--safe-x));
+  height: 72px; padding: 0; border: 0; background: transparent;
+}
+.gf-expedition .gf-pause-btn {
+  width: 72px; height: 72px; margin: 0; background: #103338ed;
+  color: #fff4cd; border: 2px solid #adcbc0; border-radius: 18px;
+}
+.gf-expedition .gf-topbar-emoji { display: none; }
+.gf-expedition .activity-main { padding: 0; max-width: none; }
+.gf-expedition .gf-pause-card { max-height: calc(100dvh - 36px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; }
+.gf-moves-button { width: 100%; color: #f9f3d8; background: #1c474b; }
+@media (max-height: 490px) {
+  .gf-expedition .gf-pause-icon { display: none; }
+}
 
 .gf-pause {
   position: fixed;

@@ -33,6 +33,14 @@ function knowledge(
  * istemci paketine 69 uzun metnin tamamı eklenmez; her sayfaya tek kayıt geçer.
  */
 const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
+  "gok-adalari": knowledge(
+    "sayilar-sifir-ve-sayi-dogrusu",
+    "Bire bir eşleme",
+    "Her kristal bir köprü parçasına, Tıkır'ın mağarasında her ayrı çan bir sayıya karşılık gelir. Çaldığın üç çanın yankısı vapura yol gösterir.",
+    "İki gruptaki nesneleri birer birer eşleyerek sayılarının birbirine yetip yetmediğini görebilirsin.",
+    "Masayı kurarken her tabağın yanına bir kaşık koyduğunda da aynı eşlemeyi yaparsın.",
+    "Köprünün kaç parçası eksik? Onları kurmak için kaç kristal getirirdin?",
+  ),
   // Oyunlar
   "super-ayi": knowledge(
     "itme-cekme-ve-yuvarlanma",

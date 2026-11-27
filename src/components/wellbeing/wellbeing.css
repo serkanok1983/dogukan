@@ -137,6 +137,13 @@
   color: var(--ink, #173f5f);
 }
 
+.wb-night .wb-father-play {
+  color: #fdf6e3;
+  background: #23395d;
+  border: 2px solid #7186a6;
+  font-size: 18px;
+}
+
 .wb-gear {
   position: absolute;
   top: calc(10px + var(--safe-top, 0px));

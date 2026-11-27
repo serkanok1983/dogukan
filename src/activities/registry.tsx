@@ -23,6 +23,7 @@ const BubbleBurst = dynamic(() => import("./games/BubbleBurst").then((m) => m.Bu
 const RunnerDash = dynamic(() => import("./games/RunnerDash").then((m) => m.RunnerDash), { ssr: false, loading: GameSkeleton });
 const TankBattle = dynamic(() => import("./games/TankBattle").then((m) => m.TankBattle), { ssr: false, loading: GameSkeleton });
 const SuperBear = dynamic(() => import("./games/SuperBear").then((m) => m.SuperBear), { ssr: false, loading: GameSkeleton });
+const SkyIslands = dynamic(() => import("./games/sky/SkyIslands").then((m) => m.SkyIslands), { ssr: false, loading: GameSkeleton });
 const FlappyBird = dynamic(() => import("./games/FlappyBird").then((m) => m.FlappyBird), { ssr: false, loading: GameSkeleton });
 const FightingArena = dynamic(
   () => import("./games/FightingArena").then((m) => m.FightingArena),
@@ -71,6 +72,7 @@ const HAYVANLAR: ExploreItem[] = [
 ];
 
 export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
+  "gok-adalari": () => <SkyIslands />,
   "super-ayi": () => <SuperBear />,
   "flappy-bird": () => <FlappyBird />,
   "dovus-arenasi": () => <FightingArena />,

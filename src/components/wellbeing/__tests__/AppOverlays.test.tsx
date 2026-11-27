@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AppOverlays } from "@/components/wellbeing/AppOverlays";
 import { HoneyJar } from "@/components/wellbeing/HoneyJar";
-import { loginAs, logout } from "@/lib/auth";
+import { getPlayerId, loginAs, logout } from "@/lib/auth";
 import { _resetProgressForTests, getProgress } from "@/lib/progress/store";
 import { emptyDay, emptyProgress } from "@/lib/progress/time";
 import type { DayUsage } from "@/lib/progress/types";
@@ -37,9 +37,22 @@ function setup(time: number, today: Partial<DayUsage> = {}, settings: Partial<Se
   updateSettings({ ...DEFAULT_SETTINGS, graceUntil: "", firstBreakDone: true, ...settings });
 }
 
+function nightShortcut() {
+  setup(at("21:00"));
+  render(<AppOverlays />);
+  act(() => setClockContext({ slug: null, kind: "map", running: true }));
+  return screen.getByRole("button", { name: "Baba olarak oyna" });
+}
+
+function submitAnswer(answer: string) {
+  for (const digit of answer) fireEvent.click(screen.getByRole("button", { name: digit }));
+  fireEvent.click(screen.getByRole("button", { name: "Tamam" }));
+}
+
 afterEach(() => {
   cleanup();
   _resetClockForTests();
+  vi.unstubAllEnvs();
   vi.useRealTimers();
 });
 
@@ -51,14 +64,46 @@ describe("AppOverlays", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("gece: İyi geceler ekranı, yalnızca ebeveyn çarkı", () => {
-    setup(at("21:00"));
-    render(<AppOverlays />);
-    act(() => setClockContext({ slug: null, kind: "map", running: true }));
-    expect(screen.getByRole("dialog")).toBeTruthy();
+  it("gece: baba kısayolu ilk ekrandan kapıyı açar; yanlış yanıt ve iptal çocuk oturumunu korur", () => {
+    const shortcut = nightShortcut();
     expect(screen.getByText("İyi geceler Doğukan. Yarın görüşürüz.")).toBeTruthy();
-    expect(screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"))).toEqual(["Ebeveyn"]);
+    expect(screen.getByRole("button", { name: "Ebeveyn" })).toBeTruthy();
     expect(getProgress().days[MON]?.bedtimeBlocks).toBe(1);
+    fireEvent.click(shortcut);
+    expect(screen.getByRole("dialog", { name: "Ebeveyn kapısı" })).toBeTruthy();
+    expect(getPlayerId()).toBe("dogukan");
+    submitAnswer("0");
+    expect(screen.getByRole("alert").textContent).toMatch(/Olmadı/);
+    expect(getPlayerId()).toBe("dogukan");
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.queryByRole("dialog", { name: "Ebeveyn kapısı" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Baba olarak oyna" })).toBeTruthy();
+    expect(getPlayerId()).toBe("dogukan");
+  });
+
+  it("gece: doğrulama baba oturumunu açar, çocuk tekrar oynadığında gece kuralı sürer", () => {
+    vi.stubEnv("NEXT_PUBLIC_PARENT_PIN_HASH", "");
+    const shortcut = nightShortcut();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    fireEvent.click(shortcut);
+    submitAnswer("22");
+    expect(getPlayerId()).toBe("serkan");
+    expect(screen.queryByRole("dialog")).toBeNull();
+    act(() => loginAs("dogukan"));
+    expect(screen.getByRole("dialog", { name: /İyi geceler/ })).toBeTruthy();
+  });
+
+  it("gece: PIN ayarlıysa aritmetiği geçmek baba oturumunu açmaya yetmez", () => {
+    vi.stubEnv("NEXT_PUBLIC_PARENT_PIN_HASH", "a".repeat(64));
+    const shortcut = nightShortcut();
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    fireEvent.click(shortcut);
+    submitAnswer("22");
+    expect(screen.getByRole("dialog", { name: "Ebeveyn PIN'i" })).toBeTruthy();
+    expect(getPlayerId()).toBe("dogukan");
+    fireEvent.click(screen.getByRole("button", { name: "Vazgeç" }));
+    expect(screen.getByRole("button", { name: "Baba olarak oyna" })).toBeTruthy();
+    expect(getPlayerId()).toBe("dogukan");
   });
 
   it("mola: halka breakSeconds kadar sürer, sonra Devam ▶ çıkar", () => {

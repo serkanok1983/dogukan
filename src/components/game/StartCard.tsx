@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MouseEventHandler } from "react";
 import { SayButton } from "@/components/SayButton";
 import { speak } from "@/lib/speech";
+import { assetPath } from "@/lib/asset";
 
 type Props = {
   emoji: string;
@@ -10,9 +11,11 @@ type Props = {
   line: string;
   /** Erişilebilirlik başlığı (ebeveyn için; çocuğa okunmaz) */
   title: string;
+  cover?: string;
   /** "sleep": akşam Macera Adası uyuyor (Başla yok); "map": yalnız 🗺️ Harita (ör. bal bitti) */
   variant?: "start" | "sleep" | "map";
   onStart?: () => void;
+  onPickStage?: MouseEventHandler<HTMLButtonElement>;
   onMap: () => void;
   children?: React.ReactNode;
 };
@@ -21,22 +24,29 @@ type Props = {
  * IntroModal'ın yerine (MASTER_PLAN §2.5): tek resim, tek sesli cümle,
  * dev bir Başla. Başla dokunuşu ses kilidini açar (çağıran tarafta).
  */
-export function StartCard({ emoji, line, title, variant = "start", onStart, onMap, children }: Props) {
+export function StartCard({ emoji, line, title, cover, variant = "start", onStart, onPickStage, onMap, children }: Props) {
   const startRef = useRef<HTMLButtonElement>(null);
+  const narration = cover ? `${title}. ${line} Başla.${onPickStage ? " İstersen bölüm seç." : ""}` : line;
 
   useEffect(() => {
     // İstemci içi gezinmede kullanıcı etkinliği sürer; konuşma çoğu cihazda başlar.
     // Başlamazsa 🔊 düğmesi aynı cümleyi tekrar okur.
-    speak(line);
+    speak(narration);
     startRef.current?.focus();
-  }, [line]);
+  }, [narration]);
 
   const sleeping = variant === "sleep";
   const mapOnly = sleeping || variant === "map";
+  const playButton = !mapOnly && onStart && (
+    <button ref={startRef} type="button" className="gf-start-go" onClick={onStart}>
+      Başla <span aria-hidden>▶</span>
+    </button>
+  );
 
   return (
     <div
-      className={`gf-start${sleeping ? " gf-start-sleep" : ""}`}
+      className={`gf-start${sleeping ? " gf-start-sleep" : ""}${cover ? " gf-start-cover" : ""}`}
+      style={cover ? { backgroundImage: `linear-gradient(0deg, #071f26 2%, #092c33a8 40%, transparent 78%), url("${assetPath(cover)}")` } : undefined}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -45,19 +55,18 @@ export function StartCard({ emoji, line, title, variant = "start", onStart, onMa
         <span aria-hidden>🗺️</span>
       </button>
       <div className="gf-start-card">
-        <div className="gf-start-emoji" aria-hidden>
-          {emoji}
-        </div>
+        {cover ? <h1>{title}</h1> : <div className="gf-start-emoji" aria-hidden>{emoji}</div>}
         <div className="gf-start-line">
           <p>{line}</p>
-          <SayButton text={line} size={56} />
+          <SayButton text={narration} size={56} />
         </div>
         {children}
-        {!mapOnly && onStart && (
-          <button ref={startRef} type="button" className="gf-start-go" onClick={onStart}>
-            Başla <span aria-hidden>▶</span>
-          </button>
-        )}
+        {onPickStage && playButton ? (
+          <div className="gf-start-choices">
+            {playButton}
+            <button type="button" className="gf-btn gf-pick-stage" onClick={onPickStage}>Bölüm seç</button>
+          </div>
+        ) : playButton}
         {mapOnly && (
           <button type="button" className="gf-start-go gf-start-go-map" onClick={onMap}>
             <span aria-hidden>🗺️</span> Harita

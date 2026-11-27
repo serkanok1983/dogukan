@@ -1,6 +1,7 @@
 import "./home.css";
 import type { CSSProperties } from "react";
 import { WORLDS } from "@/lib/worlds";
+import { HomeWordmark, SkyCover } from "./SkyCover";
 
 /**
  * Sunucuda çizilen harita iskeleti (MASTER_PLAN §2.4): JS gelmeden önce ekran
@@ -11,14 +12,11 @@ export function HomeSkeleton() {
   const worlds = WORLDS.filter((w) => w.gated !== "coplay");
   return (
     <div className="home-skeleton" aria-busy="true">
-      <div className="home-map">
+      <div className="home-map home-expedition">
         <div className="home-bar home-bar-skeleton" aria-hidden>
-          <span className="home-bear-btn">
-            <span className="home-bear" style={{ "--bear-size": "56px" } as CSSProperties}>
-              <span className="home-bear-face">🐻</span>
-            </span>
-          </span>
+          <HomeWordmark />
         </div>
+        <SkyCover />
         <ul className="home-islands">
           {worlds.map((w) => (
             <li key={w.id}>

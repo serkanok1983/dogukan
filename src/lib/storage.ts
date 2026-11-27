@@ -35,6 +35,10 @@ export function blocksKey(player: PlayerId): string {
   return `dogukan-blocks-v1:${player}`;
 }
 
+export function skyCheckpointKey(player: PlayerId): string {
+  return `dogukan-sky-v1:${player}`;
+}
+
 export function readRaw(key: string, area: Area = "local"): string | null {
   try {
     return getArea(area)?.getItem(key) ?? null;

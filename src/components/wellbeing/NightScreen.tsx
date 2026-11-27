@@ -1,17 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useRef, useState } from "react";
+import { ParentGate } from "@/components/auth/ParentGate";
 import { BearAvatar } from "@/components/home/BearAvatar";
 import { VOICE, VOICE_CLIPS } from "@/content/voice";
+import { loginAs } from "@/lib/auth";
 import { allowNightFor } from "@/lib/sessionClock";
-import { fillTemplate } from "@/lib/speech";
+import { fillTemplate, speak } from "@/lib/speech";
 import { ParentGear } from "./ParentGear";
 import { useOverlayVoice } from "./useOverlayVoice";
 
 const STARS = ["✦", "✧", "✦", "✧", "✦", "✧", "✦"];
+const FATHER_PLAY = "Baba olarak oyna";
 
-/** Gece: yatma saati ile uyanma saati arası. Yalnızca ebeveyn çarkı yanıt verir. */
 export function NightScreen() {
+  const [showFatherGate, setShowFatherGate] = useState(false);
+  const fatherButton = useRef<HTMLButtonElement>(null);
   const voice = useOverlayVoice([{ say: VOICE.night, clip: VOICE_CLIPS.night }]);
   return (
     <div
@@ -56,6 +61,26 @@ export function NightScreen() {
       <h2 className="wb-title" id="wb-night-title">
         {fillTemplate(VOICE.night)}
       </h2>
+      <button
+        type="button"
+        ref={fatherButton}
+        className="wb-btn wb-father-play"
+        onClick={() => {
+          speak(FATHER_PLAY, { interrupt: true });
+          setShowFatherGate(true);
+        }}
+      >
+        <span aria-hidden>🔒</span> {FATHER_PLAY}
+      </button>
+      {showFatherGate && (
+        <ParentGate
+          onPass={() => loginAs("serkan")}
+          onCancel={() => {
+            setShowFatherGate(false);
+            fatherButton.current?.focus();
+          }}
+        />
+      )}
     </div>
   );
 }

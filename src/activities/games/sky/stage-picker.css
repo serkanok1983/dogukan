@@ -1,0 +1,210 @@
+.gf-sky-picker {
+  position: fixed;
+  inset: 0;
+  z-index: calc(var(--z-sheet, 900) + 60);
+  display: flex;
+  align-items: safe center;
+  justify-content: center;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: max(16px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+    max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  background: #08252bfa;
+  color: #fff4d8;
+  text-align: start;
+}
+
+.gf-sky-picker-panel {
+  width: min(100%, 49rem);
+  margin-block: auto;
+  padding: clamp(12px, 2.5vw, 28px);
+  box-sizing: border-box;
+  border: 1px solid #68857b;
+  border-radius: 20px;
+  background: #14383c;
+  box-shadow: inset 0 3px #ebc987, 0 14px 35px #04181f66;
+}
+
+.gf-sky-picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gf-sky-picker h2 {
+  margin: 0;
+  color: #fff0ca;
+  font-size: clamp(1.65rem, 4vw, 2.5rem);
+  font-weight: 900;
+  line-height: 1.12;
+}
+
+.gf-sky-picker-panel > p {
+  max-width: 52ch;
+  margin: 3px 0 clamp(15px, 2.4vw, 23px);
+  color: #e2eae1;
+  font-size: 18px;
+  line-height: 1.35;
+}
+
+.gf-sky-picker button {
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.gf-sky-picker button:focus-visible {
+  outline: 4px solid #ffe599;
+  outline-offset: 3px;
+}
+
+.gf-sky-picker .gf-sky-picker-back {
+  display: inline-flex;
+  min-width: 72px;
+  min-height: 72px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 14px;
+  border: 1px solid #759c92;
+  border-radius: 13px;
+  background: #214b4d;
+  color: #fff2d5;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.gf-sky-picker-back span { font-size: 25px; }
+
+.gf-sky-picker-islands {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.gf-sky-picker .gf-sky-picker-island {
+  display: grid;
+  grid-template-rows: clamp(42px, 7.5vh, 74px) 1fr;
+  min-width: 0;
+  min-height: 72px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--frame);
+  border-radius: 12px;
+  background: #0d2e34;
+  color: #fff4da;
+  text-align: start;
+}
+
+.gf-sky-picker-name {
+  display: flex;
+  align-items: center;
+  padding: 10px 12px;
+  font-size: clamp(18px, 2.6vw, 23px);
+  font-weight: 850;
+  line-height: 1.16;
+}
+
+.gf-sky-picker-view {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-bottom: 2px solid var(--frame);
+  background: linear-gradient(165deg, var(--sky), var(--light));
+}
+
+.gf-sky-picker-view::before {
+  position: absolute;
+  inset: 21% -2% -1px;
+  background: var(--ridge);
+  clip-path: polygon(0 40%, 12% 62%, 24% 28%, 37% 48%, 45% 32%, 60% 68%, 74% 22%, 87% 41%, 100% 14%, 100% 100%, 0 100%);
+  content: "";
+}
+
+.gf-sky-picker-landmark {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 95%;
+}
+
+.gf-sky-picker-landmark::before,
+.gf-sky-picker-landmark::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  background: var(--stone);
+  clip-path: var(--shape);
+}
+
+.gf-sky-picker-landmark::after {
+  background: var(--accent);
+  clip-path: var(--detail);
+}
+
+.gf-sky-picker-island[data-biome="grove"] {
+  --frame: #8cbb98; --sky: #6fb5be; --light: #f5e6b7; --ridge: #91ba9c;
+  --stone: #396b5d; --accent: #245146;
+  --shape: polygon(0 95%, 27% 84%, 35% 81%, 35% 69%, 32% 69%, 37% 40%, 36% 40%, 41% 9%, 46% 40%, 44% 40%, 50% 70%, 46% 70%, 46% 80%, 77% 74%, 100% 90%, 100% 100%, 0 100%);
+  --detail: polygon(60% 96%, 60% 86%, 54% 86%, 59% 63%, 57% 63%, 62% 37%, 66% 63%, 65% 63%, 70% 86%, 66% 86%, 67% 95%);
+}
+
+.gf-sky-picker-island[data-biome="canyon"] {
+  --frame: #dfad76; --sky: #d9b593; --light: #ffdb9b; --ridge: #ce966e;
+  --stone: #935c45; --accent: #ba7953;
+  --shape: polygon(0 70%, 12% 68%, 16% 51%, 22% 49%, 26% 19%, 45% 19%, 48% 53%, 54% 55%, 58% 87%, 69% 90%, 73% 59%, 84% 58%, 86% 35%, 100% 35%, 100% 100%, 0 100%);
+  --detail: polygon(0 80%, 20% 74%, 24% 60%, 47% 58%, 49% 69%, 28% 71%, 25% 83%, 0 92%);
+}
+
+.gf-sky-picker-island[data-biome="frost"] {
+  --frame: #a0cdd9; --sky: #8baad0; --light: #e2eeee; --ridge: #afc5d2;
+  --stone: #5c839d; --accent: #eaf5ec;
+  --shape: polygon(0 98%, 19% 83%, 43% 3%, 58% 68%, 71% 22%, 90% 90%, 100% 86%, 100% 100%, 0 100%);
+  --detail: polygon(32% 40%, 43% 3%, 51% 39%, 46% 31%, 44% 41%, 40% 32%);
+}
+
+.gf-sky-picker-island[data-biome="wind"] {
+  --frame: #c9bc77; --sky: #8dbcc1; --light: #efdb98; --ridge: #acb675;
+  --stone: #826647; --accent: #fff0be;
+  --shape: polygon(0 96%, 38% 79%, 43% 24%, 50% 3%, 57% 24%, 62% 80%, 100% 96%, 100% 100%, 0 100%);
+  --detail: polygon(49% 42%, 33% 24%, 29% 36%, 48% 45%, 40% 77%, 45% 83%, 50% 47%, 68% 65%, 71% 54%, 52% 44%, 60% 14%, 55% 7%);
+}
+
+.gf-sky-picker-island[data-biome="echo"] {
+  --frame: #b3aecf; --sky: #797ca6; --light: #cdc2da; --ridge: #9a95b2;
+  --stone: #555575; --accent: #c4b6dd;
+  --shape: polygon(0 94%, 13% 79%, 23% 24%, 33% 9%, 63% 8%, 74% 28%, 79% 83%, 100% 97%, 100% 100%, 62% 100%, 58% 56%, 51% 39%, 42% 39%, 33% 55%, 29% 100%, 0 100%);
+  --detail: polygon(38% 30%, 55% 29%, 53% 60%, 50% 33%, 47% 66%, 44% 35%, 41% 54%);
+}
+
+.gf-sky-picker-island[data-biome="harbor"] {
+  --frame: #b9a388; --sky: #42527b; --light: #c8aba4; --ridge: #817c91;
+  --stone: #4d485c; --accent: #f1c988;
+  --shape: polygon(14% 70%, 32% 72%, 34% 57%, 48% 57%, 48% 11%, 50% 11%, 50% 57%, 58% 57%, 58% 39%, 64% 39%, 64% 57%, 70% 59%, 72% 70%, 84% 66%, 77% 92%, 30% 95%);
+  --detail: polygon(51% 12%, 65% 27%, 51% 36%);
+}
+
+@media (max-width: 580px) {
+  .gf-sky-picker-islands { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .gf-sky-picker-name { padding: 8px; }
+}
+
+@media (max-height: 440px) and (min-width: 520px) {
+  .gf-sky-picker { padding-block: max(7px, env(safe-area-inset-top)) max(7px, env(safe-area-inset-bottom)); }
+  .gf-sky-picker-panel { padding: 8px 13px 12px; }
+  .gf-sky-picker-panel > p { margin: 8px 0; font-size: 18px; }
+  .gf-sky-picker-islands { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .gf-sky-picker .gf-sky-picker-island { grid-template-rows: 31px 1fr; }
+  .gf-sky-picker-name { padding: 6px 9px; }
+}
+
+@media (hover: hover) {
+  .gf-sky-picker .gf-sky-picker-island:hover,
+  .gf-sky-picker .gf-sky-picker-back:hover { background: #225054; border-color: #ffdeb0; }
+}
+
+.gf-sky-picker .gf-sky-picker-island:active,
+.gf-sky-picker .gf-sky-picker-back:active { background: #2f5d5d; }

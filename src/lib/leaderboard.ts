@@ -15,6 +15,7 @@ import { getPlayerDisplayName, getRivalId } from "./auth";
 import { isFirebaseConfigured } from "./firebaseConfig";
 import { praise } from "./praise";
 import { getSettings } from "./settings";
+import { readJSON, writeJSON } from "./storage";
 
 /** Rakip (baba) sayısı yalnızca ebeveyn `settings.rivalVisible` açtıysa (CONTRACT §4). */
 function rivalAllowed(opt?: boolean): boolean {
@@ -62,23 +63,14 @@ function localKey(player: PlayerId) {
 }
 
 export function getScores(player: PlayerId): ScoreBoard {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(localKey(player));
-    return raw ? (JSON.parse(raw) as ScoreBoard) : {};
-  } catch {
-    return {};
-  }
+  const board = readJSON<ScoreBoard | null>(localKey(player), null);
+  return board && typeof board === "object" && !Array.isArray(board) ? board : {};
 }
 
 function setLocalScore(gameSlug: string, player: PlayerId, score: number) {
   const board = getScores(player);
   board[gameSlug] = score;
-  try {
-    localStorage.setItem(localKey(player), JSON.stringify(board));
-  } catch {
-    /* kota / gizli gezinme */
-  }
+  writeJSON(localKey(player), board);
 }
 
 function localHighs(gameSlug: string): Record<PlayerId, number> {
@@ -105,7 +97,8 @@ function absorbRemote(
 }
 
 export function getHighScore(gameSlug: string, player: PlayerId): number {
-  return getScores(player)[gameSlug] ?? 0;
+  const best = getScores(player)[gameSlug];
+  return Number.isFinite(best) ? best : 0;
 }
 
 /**

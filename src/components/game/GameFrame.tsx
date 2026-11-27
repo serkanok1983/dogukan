@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type MouseEventHandler } from "react";
+import dynamic from "next/dynamic";
 import { SayButton } from "@/components/SayButton";
 import { VOICE } from "@/content/voice";
 import { useGameActive, useGamePauseControl } from "@/lib/gameSession";
@@ -23,10 +24,12 @@ type Props = {
   /** RewardSheet açık mı (oyun zaten durmuştur; kaplama sonrası geri sayım gerekmez) */
   sheetOpen?: boolean;
   onExit: () => void;
+  onPickStage?: MouseEventHandler<HTMLButtonElement>;
   children: React.ReactNode;
 };
 
 const COUNT_WORDS = ["", "Bir", "İki", "Üç"];
+const SkyMoveGuide = dynamic(() => import("@/activities/games/sky/SkyMoveGuide").then(m => m.SkyMoveGuide));
 
 /**
  * Oyun çerçevesi (MASTER_PLAN §2.5): 48 px'lik opak üst çubuk (yalnızca ⏸),
@@ -46,11 +49,13 @@ export function GameFrame({
   started,
   sheetOpen = false,
   onExit,
+  onPickStage,
   children,
 }: Props) {
   const { paused, pause, resume } = useGamePauseControl();
   const active = useGameActive();
   const [count, setCount] = useState<number | null>(null);
+  const [showMoves, setShowMoves] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const heldByOverlay = useRef(false);
   const running = started && active;
@@ -88,8 +93,9 @@ export function GameFrame({
     if (!started || paused) return;
     clearTimers();
     setCount(null);
+    setShowMoves(false);
     pause();
-    speak(VOICE.exitAsk);
+    speak(slug === "gok-adalari" ? `${VOICE.exitAsk} Hareketleri de dinleyebilirsin.${onPickStage ? " Bölüm seç." : ""}` : VOICE.exitAsk);
   };
 
   const tick = (n: number) => {
@@ -178,6 +184,8 @@ export function GameFrame({
             <div className="gf-count" key={count} aria-live="assertive">
               {count}
             </div>
+          ) : showMoves ? (
+            <SkyMoveGuide onClose={() => { setShowMoves(false); speak(VOICE.exitAsk); }} />
           ) : (
             <div className="gf-pause-card">
               <div className="gf-pause-icon" aria-hidden>
@@ -203,6 +211,9 @@ export function GameFrame({
                   <span aria-hidden>▶</span> Devam
                 </button>
               </div>
+              {slug === "gok-adalari" && <button type="button" className="gf-btn gf-moves-button"
+                onClick={() => setShowMoves(true)}>Hareketler</button>}
+              {onPickStage && <button type="button" className="gf-btn gf-pick-stage" onClick={onPickStage}>Bölüm seç</button>}
             </div>
           )}
         </div>

@@ -8,7 +8,7 @@ import { SHELL } from "@/content/shell";
 import { VOICE, voiceLine } from "@/content/voice";
 import { COMPANION_NAMES, ensureFirstLaunch, updateSettings } from "@/lib/settings";
 import { speak } from "@/lib/speech";
-import { BearAvatar } from "./BearAvatar";
+import { SkyArt } from "./SkyCover";
 import { loadContinueRecord } from "./mapData";
 import { sayOnly } from "./spokenNav";
 
@@ -38,62 +38,64 @@ export function NameTheBear() {
 
   return (
     <main className="home-name">
-      <BearAvatar pose="wave" size={128} />
-      <div className="home-name-head">
-        <h1 className="home-name-title">{SHELL.nameTitle}</h1>
-        <SayButton text={`${VOICE.nameAsk} ${SHELL.nameOptions}`} />
-      </div>
+      <SkyArt />
+      <div className="home-name-panel">
+        <div className="home-name-head">
+          <h1 className="home-name-title">{SHELL.nameTitle}</h1>
+          <SayButton text={`${VOICE.nameAsk} ${SHELL.nameOptions}`} />
+        </div>
 
-      <div className="home-name-chips">
-        {COMPANION_NAMES.map((name) => (
-          <button key={name} type="button" className="home-name-chip" onClick={() => choose(name)}>
-            {name}
+        <div className="home-name-chips">
+          {COMPANION_NAMES.map((name) => (
+            <button key={name} type="button" className="home-name-chip" onClick={() => choose(name)}>
+              {name}
+            </button>
+          ))}
+          <button
+            type="button"
+            className="home-name-chip home-name-chip-parent"
+            onClick={() => {
+              sayOnly(SHELL.nameWriteSay);
+              setWriting("gate");
+            }}
+          >
+            <span aria-hidden>⭐</span> {SHELL.nameWrite}
           </button>
-        ))}
-        <button
-          type="button"
-          className="home-name-chip home-name-chip-parent"
-          onClick={() => {
-            sayOnly(SHELL.nameWriteSay);
-            setWriting("gate");
-          }}
-        >
-          <span aria-hidden>⭐</span> {SHELL.nameWrite}
-        </button>
-      </div>
+        </div>
 
-      {writing === "input" && (
-        <form
-          className="home-name-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            choose(custom);
-          }}
-        >
-          <label className="home-name-label" htmlFor="home-name-input">
-            Ayının adı
-          </label>
-          <input
-            id="home-name-input"
-            ref={inputRef}
-            className="home-name-input"
-            type="text"
-            value={custom}
-            maxLength={MAX_NAME_LENGTH}
-            autoComplete="off"
-            enterKeyHint="done"
-            onChange={(e) => setCustom(e.target.value)}
-          />
-          <div className="home-name-actions">
-            <button type="button" className="home-name-cancel" onClick={() => setWriting("none")}>
-              Vazgeç
-            </button>
-            <button type="submit" className="home-name-ok" disabled={!custom.trim()}>
-              Tamam ✓
-            </button>
-          </div>
-        </form>
-      )}
+        {writing === "input" && (
+          <form
+            className="home-name-form"
+            onSubmit={(e) => {
+              e.preventDefault();
+              choose(custom);
+            }}
+          >
+            <label className="home-name-label" htmlFor="home-name-input">
+              Ayının adı
+            </label>
+            <input
+              id="home-name-input"
+              ref={inputRef}
+              className="home-name-input"
+              type="text"
+              value={custom}
+              maxLength={MAX_NAME_LENGTH}
+              autoComplete="off"
+              enterKeyHint="done"
+              onChange={(e) => setCustom(e.target.value)}
+            />
+            <div className="home-name-actions">
+              <button type="button" className="home-name-cancel" onClick={() => setWriting("none")}>
+                Vazgeç
+              </button>
+              <button type="submit" className="home-name-ok" disabled={!custom.trim()}>
+                Tamam ✓
+              </button>
+            </div>
+          </form>
+        )}
+      </div>
 
       {writing === "gate" && (
         <ArithmeticGate title="Baban yazsın" onPass={() => setWriting("input")} onCancel={() => setWriting("none")} />

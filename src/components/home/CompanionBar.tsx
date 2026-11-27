@@ -12,6 +12,7 @@ import { useSettings } from "@/lib/settings";
 import { BearAvatar, type BearPose } from "./BearAvatar";
 import { selectCompanionName, selectEquipped, selectStreak } from "./mapData";
 import { sayOnly } from "./spokenNav";
+import { HOME_TITLE } from "./SkyCover";
 
 const PARENT_LONG_PRESS_MS = 3000;
 const WAVE_MS = 1600;
@@ -57,7 +58,7 @@ export function CompanionBar({
     }
     const next = items.find((q) => !q.done);
     sayOnly(
-      next ? shellLine(SHELL.bearQuest, { gorev: next.say }) : SHELL.bearGreeting,
+      `${HOME_TITLE}. ${next ? shellLine(SHELL.bearQuest, { gorev: next.say }) : SHELL.bearGreeting}`,
     );
     setWaving(true);
     setTimeout(() => setWaving(false), WAVE_MS);
@@ -97,6 +98,7 @@ export function CompanionBar({
           onContextMenu={(e) => e.preventDefault()}
         />
       </button>
+      <span className="home-bar-name">{HOME_TITLE}</span>
 
       <div className="home-bar-stats">
         <HoneyJar size="sm" />

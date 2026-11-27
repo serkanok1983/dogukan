@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { HoneyJar } from "@/components/wellbeing/HoneyJar";
 import { VOICE } from "@/content/voice";
+import { VOYAGE_ENDING, VOYAGE_HOME } from "@/activities/games/sky/dialogue";
 import { useWellbeing } from "@/hooks/useWellbeing";
 import { haptic } from "@/lib/haptics";
 import { praise } from "@/lib/praise";
@@ -100,6 +101,8 @@ export function RewardSheet(props: {
   // Bağlam bir kez, açılışta belirlenir; yalnızca düğme işleyicileri sonradan değiştirir.
   const [newStar] = useState(result.isNewStar);
   const [line] = useState(() => praise(newStar ? "new_star" : "run_end"));
+  const voyageEnded = slug === "gok-adalari" && result.level === 6;
+  const narration = voyageEnded ? `${VOYAGE_ENDING} ${VOYAGE_HOME} ${line}` : line;
   const [initialVariant] = useState<Variant>(() => decideVariant(wb, arcade));
   const [lateVariant, setLateVariant] = useState<Variant | null>(null);
   const variant = lateVariant ?? initialVariant;
@@ -116,7 +119,7 @@ export function RewardSheet(props: {
       if (suggest) markIslandSuggested();
     }
     notifyNaturalPause("run_end");
-    speak(line);
+    speak(narration);
     const jarLine = variantLine(initialVariant);
     if (jarLine) speak(jarLine, { interrupt: false });
     if (suggest) speak(SUGGEST_LINE, { interrupt: false });
@@ -127,7 +130,7 @@ export function RewardSheet(props: {
     const t = setTimeout(() => setCanSkip(true), SKIP_AFTER_MS);
     return () => clearTimeout(t);
     // Bağımlılıkların hepsi açılışta sabitlenir → yalnızca bir kez çalışır.
-  }, [line, initialVariant, suggest, newStar]);
+  }, [narration, initialVariant, suggest, newStar]);
 
   /** Sayfa açıkken akşam başladıysa / kavanoz bittiyse düğmeler yeniden seçilir. */
   const switchTo = (next: Variant) => {
@@ -180,10 +183,10 @@ export function RewardSheet(props: {
           type="button"
           className="pr-sheet-stage"
           onClick={() => {
-            if (skipped) speak(line);
+            if (skipped) speak(narration);
             else if (canSkip) setSkipped(true);
           }}
-          aria-label={line}
+          aria-label={narration}
         >
           <StarRow count={stars} newStar={result.isNewStar} skipped={skipped} />
           {result.isNewStar && (
@@ -194,6 +197,8 @@ export function RewardSheet(props: {
               ✨ Yeni yıldız! ✨
             </span>
           )}
+          {voyageEnded && <><strong className="pr-line">{VOYAGE_ENDING}</strong>
+            <span className="pr-voyage-home">{VOYAGE_HOME}</span></>}
           <span className="pr-line">{line}</span>
           <span className="pr-score" aria-hidden>
             🎯 {result.score}

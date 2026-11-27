@@ -1,0 +1,484 @@
+import { describe, expect, it } from "vitest";
+import { createWorld, isCrystalAvailable, MAX_HEALTH, STAGES, STARTING_LIVES, stepWorld, type SkyEvent, type SkyInput, type SkyWorld, type Vec3 } from "../world";
+
+const idle: SkyInput = { right: 0, forward: 0, yaw: 0, jump: false, build: false };
+const frame = 1 / 60;
+const mainRouteJumps = [[6.6], [6.7, 13.7], [6.7, 13.1, 19.8], [7.1], [7.1, 13.5], [7.1, 14.7]];
+
+function walkTo(world: SkyWorld, target: Vec3, jumpAtZ?: number) {
+  let jumped = false;
+  const events: SkyEvent[] = [];
+  for (let i = 0; i < 400; i++) {
+    const dx = target.x - world.player.x;
+    const dz = target.z - world.player.z;
+    if (world.won || (Math.hypot(dx, dz) < 0.15 && world.player.grounded)) return events;
+    const jump = jumpAtZ !== undefined && world.player.z >= jumpAtZ && !jumped;
+    if (jump) jumped = true;
+    events.push(...stepWorld(world, { ...idle, right: dx, forward: dz, jump }, frame));
+  }
+  throw new Error(`Could not reach ${target.x}, ${target.z} from ${world.player.x}, ${world.player.y}, ${world.player.z}`);
+}
+
+function helpFriendOnBank(world: SkyWorld, index: number) {
+  const { story } = world.stage;
+  if (!story) return;
+  for (const [i, mark] of story.marks.entries()) {
+    if (mark.y !== world.stage.platforms[index].y || world.storyDone[i]) continue;
+    walkTo(world, mark);
+    if (mark.symbol === "bell") stepWorld(world, { ...idle, punch: true }, frame);
+    expect(world.storyDone[i]).toBe(true);
+  }
+  walkTo(world, world.stage.crystals[index]);
+}
+
+describe("Gök Adaları parkuru", () => {
+  it.each(STAGES.map((stage, index) => [index, stage] as const))(
+    "%i adası yürüme, zıplama ve yapım girdileriyle tamamlanır", (index, stage) => {
+      const world = createWorld(index);
+      // Approach each launch with space to run up. These cover every main
+      // route, from spawn to the beacon, without editing any player state.
+      const launches = mainRouteJumps[index];
+      let jumps = 0;
+      for (let i = 0; i < stage.bridge.length; i++) {
+        const events = walkTo(world, stage.crystals[i], launches[i - 1]);
+        expect(events).not.toContain("respawn");
+        jumps += events.filter((event) => event === "jump").length;
+        helpFriendOnBank(world, i);
+      }
+      expect(jumps).toBe(stage.bridge.length - 1);
+      expect(world.inventory).toBe(stage.bridge.length);
+      expect(stepWorld(world, { ...idle, build: true }, frame)).not.toContain("build");
+      walkTo(world, stage.station);
+      expect(world.nearBuild).toBe(true);
+      for (let i = 0; i < stage.bridge.length; i++) {
+        expect(stepWorld(world, { ...idle, build: true }, frame)).toContain("build");
+        expect(world.inventory).toBe(stage.bridge.length - i - 1);
+        expect(world.built).toBe(i + 1);
+      }
+      const finish = walkTo(world, stage.beacon);
+      expect(finish.filter(e => e === "beaconCollect")).toHaveLength(1);
+      expect(finish).toContain("win");
+      expect(world.won).toBe(true);
+      expect(stepWorld(world, idle, frame)).toEqual([]);
+    },
+  );
+
+  it("düşüşte güvenli adaya dönülür ve toplanan kristal korunur", () => {
+    const world = createWorld();
+    walkTo(world, world.stage.crystals[0]);
+    let returns = 0;
+    for (let i = 0; i < 200 && !returns; i++) {
+      returns += Number(stepWorld(world, { ...idle, right: 1 }, frame).includes("respawn"));
+    }
+    expect(returns).toBe(1);
+    expect(world.player.grounded).toBe(true);
+    expect(world.inventory).toBe(1);
+    expect(world.collected[0]).toBe(true);
+    expect(world.won).toBe(false);
+  });
+
+  it.each(STAGES.map((stage, index) => [index, stage] as const))(
+    "%i adasında kayalardaki sandığı açıp tüm kristalleri toplayarak feneri yakmak mümkün", (index, stage) => {
+      const world = createWorld(index);
+      walkTo(world, stage.crystals[0]);
+      const steps = stage.platforms.filter((platform) => platform.kind === "rock");
+      const first = steps[0];
+      const launch = index === 0
+        ? { x: -4.9, y: 0, z: 5.5 }
+        : { x: first.x, y: 0, z: 6.8 };
+      walkTo(world, launch);
+      for (const step of steps.slice(0, 2)) {
+        expect(walkTo(world, step, -Infinity)).toContain("jump");
+      }
+      expect(world.collected[stage.crystals.length - 1]).toBe(false);
+      expect(stepWorld(world, { ...idle, punch: true }, frame)).toContain("release");
+      expect(world.collected[stage.crystals.length - 1]).toBe(true);
+      expect(world.inventory).toBe(2);
+      // Return from the side ledge and use the main banks to reach the
+      // remaining crystals, including the last loose one beyond the cost.
+      for (let i = 0; i < 30; i++) stepWorld(world, idle, frame);
+      for (const landing of [steps[0], launch]) {
+        expect(walkTo(world, landing, -Infinity)).not.toContain("respawn");
+      }
+      walkTo(world, stage.crystals[0]);
+      const launches = mainRouteJumps[index];
+      helpFriendOnBank(world, 0);
+      for (let i = 1; i < stage.bridge.length; i++) {
+        expect(walkTo(world, stage.crystals[i], launches[i - 1])).toContain("collect");
+        helpFriendOnBank(world, i);
+      }
+      expect(world.collected.every(Boolean)).toBe(true);
+      walkTo(world, stage.station);
+      for (let i = 0; i < stage.bridge.length; i++) {
+        expect(stepWorld(world, { ...idle, build: true }, frame)).toContain("build");
+      }
+      expect(stepWorld(world, { ...idle, build: true }, frame)).not.toContain("build");
+      expect(world.nearBuild).toBe(false);
+      expect(world.inventory).toBe(1);
+      expect(walkTo(world, stage.beacon)).toContain("win");
+    },
+  );
+
+  it("köprü bittikten sonra kapalı sandık açılırsa son kristal yalnız bir kez alınır", () => {
+    const world = createWorld();
+    world.built = world.stage.bridge.length;
+    world.collected.fill(true, 0, world.built);
+    const index = world.collected.length - 1;
+    const crate = world.targets.find(t => t.kind === "crate")!;
+    Object.assign(world.player, { x: crate.x, y: crate.y, z: crate.z });
+    expect(isCrystalAvailable(world, index)).toBe(false);
+    expect(stepWorld(world, idle, frame)).not.toContain("collect");
+    expect(stepWorld(world, { ...idle, punch: true }, frame)).toEqual(["punch", "hit", "release", "collect"]);
+    expect(stepWorld(world, idle, frame)).not.toContain("collect");
+    expect(isCrystalAvailable(world, index)).toBe(false);
+    expect(world.inventory).toBe(1);
+  });
+
+  it("Çam Koyu'nda iki kristalle hiç parça kurmadan kemere uçmak fener elmasını alıp bölümü bitirir", () => {
+    const world = createWorld();
+    const { stage } = world;
+    walkTo(world, stage.crystals[0]);
+    walkTo(world, stage.crystals[1], mainRouteJumps[0][0]);
+    walkTo(world, stage.station);
+    expect(world).toMatchObject({ built: 0, inventory: 2, beaconCollected: false });
+    const events: SkyEvent[] = [];
+    for (let i = 0; !world.won && i < 220; i++) {
+      events.push(...stepWorld(world, {
+        ...idle, right: stage.beacon.x - world.player.x, forward: stage.beacon.z - world.player.z,
+        jump: i === 0, jumpHeld: i < 65,
+      }, frame));
+    }
+    expect(events).not.toContain("respawn");
+    expect(events.slice(-4)).toEqual(["beaconCollect", "build", "build", "win"]);
+    expect(world).toMatchObject({ inventory: 0, built: 2, beaconCollected: true, won: true });
+    expect(stepWorld(world, idle, frame)).toEqual([]);
+  });
+
+  it.each(["istasyon", "kemer"])("erken alınan fener elması korunur; son kristalle %s üzerinden kazanılır", where => {
+    const world = createWorld();
+    walkTo(world, world.stage.crystals[0]);
+    Object.assign(world.player, world.stage.station);
+    expect(stepWorld(world, { ...idle, build: true }, frame)).toContain("build");
+    expect(stepWorld(world, { ...idle, build: true }, frame)).not.toContain("build");
+    Object.assign(world.player, world.stage.beacon);
+    expect(stepWorld(world, idle, frame)).toEqual(["beaconCollect"]);
+    expect(stepWorld(world, idle, frame)).toEqual([]);
+    expect(world).toMatchObject({ won: false, inventory: 0, built: 1, beaconCollected: true });
+    expect(world.checkpoint.z).toBeLessThan(world.stage.bridge[0].z);
+    const crystal = world.stage.crystals[1];
+    Object.assign(world.player, { x: crystal.x, y: crystal.y - 0.95, z: crystal.z });
+    expect(stepWorld(world, idle, frame)).toEqual(["collect"]);
+    Object.assign(world.player, where === "istasyon" ? world.stage.station : world.stage.beacon);
+    expect(stepWorld(world, { ...idle, build: where === "istasyon" }, frame)).toEqual(["build", "win"]);
+    expect(world).toMatchObject({ inventory: 0, built: 2, beaconCollected: true, won: true });
+    expect(stepWorld(world, idle, frame)).toEqual([]);
+  });
+
+  it("eksik malzemeyle kaidenin kenarına dokunmak yalnızca fener elmasını alır", () => {
+    const world = createWorld(1);
+    world.inventory = 1;
+    world.collected[0] = true;
+    const goal = world.stage.beacon;
+    Object.assign(world.player, goal, { z: goal.z - 1.25 });
+    expect(stepWorld(world, idle, frame)).toEqual(["beaconCollect"]);
+    expect(world).toMatchObject({ inventory: 1, built: 0, won: false });
+  });
+
+  it.each(["zıplayarak", "süzülerek"])("hazır fenerin kemerinden %s geçilince fener havadayken yanar", move => {
+    const world = createWorld(1);
+    const goal = world.stage.beacon;
+    world.built = world.stage.bridge.length;
+    Object.assign(world.player, goal, { z: goal.z - 2.5 });
+    for (let i = 0; i < 50 && !world.won; i++) {
+      stepWorld(world, { ...idle, forward: 1, jump: i === 0 || (move === "süzülerek" && i === 6) }, frame);
+    }
+    expect(world.player.grounded).toBe(false);
+    expect(world.player.gliding).toBe(move === "süzülerek");
+    expect(world.player.y).toBeGreaterThan(goal.y + 0.8);
+    expect(world.won).toBe(true);
+  });
+
+  it.each([
+    { side: 0, height: 4.8, missing: 0 },
+    { side: 0, height: -5.9, missing: 0 },
+    { side: 1.8, height: 0, missing: 0 },
+    { side: 0, height: 0.9, missing: 1 },
+  ])("kemere girmeyen veya köprüsü eksik oyuncu feneri yakamaz ($side, $height, $missing)", ({ side, height, missing }) => {
+    const world = createWorld(1);
+    const goal = world.stage.beacon;
+    world.built = world.stage.bridge.length - missing;
+    Object.assign(world.player, { x: goal.x + side, y: goal.y + height, z: goal.z, grounded: false });
+    expect(stepWorld(world, idle, frame)).not.toContain("win");
+    expect(world.won).toBe(false);
+    expect(world.beaconCollected).toBe(missing === 1);
+  });
+
+  it("kamera döndüğünde ileri hareket de döner, çapraz koşu hız kazandırmaz", () => {
+    const a = createWorld();
+    const b = createWorld();
+    for (let i = 0; i < 20; i++) {
+      stepWorld(a, { ...idle, forward: 1, yaw: Math.PI / 2 }, frame);
+      stepWorld(b, { ...idle, right: 1, forward: 1 }, frame);
+    }
+    expect(a.player.x).toBeGreaterThan(1);
+    expect(a.player.z).toBeCloseTo(0);
+    expect(Math.hypot(a.player.vx, a.player.vz)).toBeCloseTo(Math.hypot(b.player.vx, b.player.vz));
+  });
+
+  it("planör ikinci adada açılır, düşüşü yavaşlatır ve yere inince kapanır", () => {
+    function jumpDistance(stageIndex: number, deploy: boolean) {
+      const world = createWorld(stageIndex);
+      world.player.z = -2.5;
+      const events: SkyEvent[] = [];
+      let sink = 0;
+      for (let i = 0; i < 120; i++) {
+        // A further tap while already gliding must not add lift or redeploy.
+        const jump = i === 0 || (deploy && (i === 12 || i === 23));
+        events.push(...stepWorld(world, { ...idle, forward: 1, jump }, frame));
+        if (world.player.gliding) sink = Math.min(sink, world.player.vy);
+        if (world.player.grounded) {
+          expect(world.player.gliding).toBe(false);
+          return { distance: world.player.z + 2.5, sink, events };
+        }
+      }
+      throw new Error("Süzülme sonrası yere inilemedi");
+    }
+    expect(jumpDistance(0, true).events).not.toContain("glide");
+    const jump = jumpDistance(1, false);
+    for (const stageIndex of [1, 2]) {
+      const glide = jumpDistance(stageIndex, true);
+      expect(glide.events.filter(e => e === "glide")).toHaveLength(1);
+      expect(glide.distance).toBeGreaterThan(jump.distance + 1);
+      expect(glide.sink).toBeLessThan(0);
+      expect(glide.sink).toBeGreaterThan(-3);
+    }
+  });
+
+  it("kenardan ayrılır ayrılmaz ilk basış zıplatır, sonraki basış planörü açar", () => {
+    const world = createWorld(1);
+    for (let i = 0; world.player.grounded && i < 120; i++) {
+      stepWorld(world, { ...idle, right: 1 }, frame);
+    }
+    expect(world.player.grounded).toBe(false);
+    const tap = { ...idle, jump: true };
+    expect(stepWorld(world, tap, frame)).toContain("jump");
+    expect(world.player.gliding).toBe(false);
+    expect(stepWorld(world, tap, frame)).toContain("glide");
+  });
+
+  it("Buz Sırtı'nın taşında duruş mesafesi uzar, ahşap köprüde normal kalır", () => {
+    function stoppingDistance(stageIndex: number, bridge = false) {
+      const world = createWorld(stageIndex);
+      if (bridge) {
+        world.built = world.stage.bridge.length;
+        Object.assign(world.player, world.stage.bridge[0]);
+      }
+      for (let i = 0; i < 20; i++) stepWorld(world, { ...idle, forward: 1 }, frame);
+      const release = world.player.z;
+      for (let i = 0; i < 40; i++) stepWorld(world, idle, frame);
+      expect(world.player.vz).toBe(0);
+      return world.player.z - release;
+    }
+    const meadow = stoppingDistance(0);
+    const ice = stoppingDistance(2);
+    expect(ice - meadow).toBeGreaterThan(0.4);
+    expect(ice - meadow).toBeLessThan(0.9);
+    expect(stoppingDistance(2, true)).toBeCloseTo(meadow);
+  });
+});
+
+describe("Gök Adaları arkadaş görevleri", () => {
+  it("Pera'nın sağ çarkı önce tek uyarı verir; sol ve sağ çarklara yürümek değirmeni çalıştırır", () => {
+    const world = createWorld(3);
+    const [left, right] = world.stage.story!.marks;
+    expect(walkTo(world, right).filter(e => e === "storyMiss")).toHaveLength(1);
+    for (let i = 0; i < 30; i++) {
+      expect(stepWorld(world, idle, frame)).not.toContain("storyMiss");
+    }
+    expect(world.storyDone).toEqual([false, false]);
+    walkTo(world, world.stage.crystals[0]);
+    expect(walkTo(world, right).filter(e => e === "storyMiss")).toHaveLength(1);
+    expect(walkTo(world, left)).toContain("storyStep");
+    expect(world.storyDone).toEqual([true, false]);
+    expect(walkTo(world, right)).toContain("storyStep");
+    expect(world.storyDone).toEqual([true, true]);
+    expect(world.won).toBe(false);
+  });
+
+  it("Tıkır'ın çanları yakında yumruk ister, serbest sırada çalışır ve aynı çan iki kere sayılmaz", () => {
+    const world = createWorld(4);
+    const [first, second, third] = world.stage.story!.marks;
+    const punch = { ...idle, punch: true };
+    expect(stepWorld(world, punch, frame)).not.toContain("storyStep");
+    expect(walkTo(world, second)).not.toContain("storyStep");
+    expect(stepWorld(world, punch, frame)).toContain("storyStep");
+    expect(stepWorld(world, punch, frame)).not.toContain("storyStep");
+    expect(world.storyDone).toEqual([false, true, false]);
+    expect(walkTo(world, first)).not.toContain("storyStep");
+    expect(stepWorld(world, punch, frame)).toContain("storyStep");
+    walkTo(world, third, 7.1);
+    expect(stepWorld(world, punch, frame)).toContain("storyStep");
+    expect(world.storyDone).toEqual([true, true, true]);
+    expect(world.won).toBe(false);
+  });
+
+  it.each([[0, 2], [2, 0]])("Köpük'ün %i. mühründeki ay önce seçilebilir; ikinci ay güneşi bekler", (first, last) => {
+    const world = createWorld(5);
+    const marks = world.stage.story!.marks;
+    expect(walkTo(world, marks[1]).filter(e => e === "storyMiss")).toHaveLength(1);
+    expect(walkTo(world, marks[first])).toContain("storyStep");
+    const oneMoon = [...world.storyDone];
+    expect(walkTo(world, marks[last]).filter(e => e === "storyMiss")).toHaveLength(1);
+    expect(world.storyDone).toEqual(oneMoon);
+    expect(walkTo(world, marks[1])).toContain("storyStep");
+    expect(walkTo(world, marks[last])).toContain("storyStep");
+    expect(world.storyDone).toEqual([true, true, true]);
+    expect(world.won).toBe(false);
+  });
+
+  it("mührün üzerinden havada geçmek onu yakmaz, ayağın güverteye değmesi gerekir", () => {
+    const w = createWorld(5);
+    const moon = w.stage.story!.marks[2];
+    walkTo(w, { x: moon.x, y: 0, z: moon.z - 2.1 });
+    for (let i = 0; i < 28; i++) {
+      const events = stepWorld(w, { ...idle, forward: moon.z - w.player.z, jump: i === 0 }, frame);
+      expect(events).not.toContain("storyStep");
+    }
+    expect(w.player.grounded).toBe(false);
+    expect(Math.abs(w.player.z - moon.z)).toBeLessThan(1.05);
+    expect(walkTo(w, moon)).toContain("storyStep");
+    expect(w.storyDone).toEqual([false, false, true]);
+  });
+
+  it("fener taşı ve köprü hazır beklerken son çarka dokunmak adayı bir defa bitirir", () => {
+    const w = createWorld(3);
+    walkTo(w, w.stage.crystals[0]);
+    walkTo(w, w.stage.crystals[1], 7.1);
+    walkTo(w, w.stage.station);
+    for (let i = 0; i < 2; i++) stepWorld(w, { ...idle, build: true }, frame);
+    expect(walkTo(w, w.stage.beacon)).toContain("beaconCollect");
+    expect(w).toMatchObject({ beaconCollected: true, built: 2, inventory: 0, won: false });
+    walkTo(w, { x: -1, y: 0.7, z: 10 });
+    expect(walkTo(w, w.stage.crystals[0], -Infinity)).not.toContain("respawn");
+    const [left, right] = w.stage.story!.marks;
+    expect(walkTo(w, left)).not.toContain("win");
+    const finish = walkTo(w, right);
+    expect(finish.slice(-2)).toEqual(["storyStep", "win"]);
+    expect(stepWorld(w, idle, frame)).toEqual([]);
+  });
+});
+
+describe("Gök Adaları canları ve yaratıklar", () => {
+  function waitFor(world: SkyWorld, predicate: () => boolean, input = idle) {
+    const events: SkyEvent[] = [];
+    for (let i = 0; i < 360 && !predicate(); i++) events.push(...stepWorld(world, input, frame));
+    expect(predicate()).toBe(true);
+    return events;
+  }
+
+  it("ilk kristale yürüyen ayıya yaylı uyarı verir ve atıldığında bir kalp alır", () => {
+    const w = createWorld();
+    walkTo(w, w.stage.crystals[0]);
+    const spring = w.targets[0];
+    waitFor(w, () => spring.phase === "warn");
+    const warning = [spring.x, spring.z, spring.heading];
+    for (let i = 0; i < 28; i++) stepWorld(w, idle, frame);
+    expect([spring.x, spring.z, spring.heading]).toEqual(warning);
+    expect(w.health).toBe(MAX_HEALTH);
+    const attack = waitFor(w, () => w.health < MAX_HEALTH);
+    expect(attack.filter(e => e === "hurt")).toHaveLength(1);
+    expect(w.invulnerableTime).toBeGreaterThan(1);
+    const recovery = waitFor(w, () => spring.phase === "rest");
+    expect(recovery).not.toContain("hurt");
+    expect(w.lives).toBe(STARTING_LIVES);
+    expect(w.health).toBe(2);
+    expect(walkTo(w, w.stage.heart)).toContain("heal");
+    expect(w.health).toBe(3);
+    w.health = 2;
+    expect(stepWorld(w, idle, frame)).not.toContain("heal");
+  });
+
+  it("atılma yönü sabitlendikten sonra havaya sıçramak hasarı önler", () => {
+    const w = createWorld();
+    walkTo(w, w.stage.crystals[0]);
+    const spring = w.targets[0];
+    waitFor(w, () => spring.phase === "warn" && spring.phaseTime < 0.15);
+    expect(stepWorld(w, { ...idle, jump: true }, frame)).toContain("jump");
+    const events = waitFor(w, () => spring.phase === "rest");
+    expect(events).not.toContain("hurt");
+    expect(w.health).toBe(MAX_HEALTH);
+  });
+
+  it("kanyon muhafızının yer halkasından sıçranır, yakın yumrukla uyarı kesilir ve muhafız yenilir", () => {
+    const w = createWorld(1);
+    const guard = w.targets.find(t => t.kind === "guardian")!;
+    walkTo(w, w.stage.crystals[0]);
+    walkTo(w, w.stage.crystals[1], 6.7);
+    walkTo(w, w.stage.crystals[2], 13.7);
+    waitFor(w, () => guard.phase === "warn" && guard.phaseTime < 0.14);
+    stepWorld(w, { ...idle, jump: true }, frame);
+    const evade = waitFor(w, () => guard.phase === "rest");
+    expect(evade).not.toContain("hurt");
+    walkTo(w, guard);
+    const groundAttack = waitFor(w, () => guard.phase === "attack");
+    expect(groundAttack).toContain("hurt");
+    waitFor(w, () => guard.phase === "warn");
+    const encounter: SkyEvent[] = [];
+    for (let i = 0; i < 3; i++) {
+      encounter.push(...stepWorld(w, { ...idle, punch: true }, frame));
+      expect(guard.phase).toBe("rest");
+      expect(guard.health).toBe([3, 2, 0][i]);
+      for (let f = 0; f < 7; f++) encounter.push(...stepWorld(w, idle, frame));
+    }
+    expect(encounter.filter(e => e === "defeat")).toHaveLength(1);
+    expect(encounter).not.toContain("hurt");
+    expect(encounter).not.toContain("win");
+    expect(guard.alive).toBe(false);
+    expect(w.stageIndex).toBe(1);
+  });
+
+  it("kazanma ve ölüm aynı fizik adımına gelirse fener bölümü tek seferde bitirir", () => {
+    const w = createWorld();
+    w.health = w.lives = 1;
+    w.invulnerableTime = 0;
+    w.built = w.stage.bridge.length;
+    const goal = w.stage.beacon;
+    Object.assign(w.player, goal);
+    const spring = w.targets[0];
+    Object.assign(spring, { ...goal, phase: "attack", phaseTime: 0.36, anchor: goal,
+      warnX: goal.x, warnZ: goal.z, bank: w.stage.platforms.find(p => p.kind === "island" && p.z > w.stage.bridge.at(-1)!.z) });
+    expect(stepWorld(w, idle, frame)).toEqual(["beaconCollect", "win"]);
+    expect(w).toMatchObject({ health: 1, lives: 1, won: true, gameOver: false });
+    expect(stepWorld(w, idle, frame)).toEqual([]);
+  });
+
+  it("tam sağlıktayken kalp saklanır; dokuz düşüşte son can tükenir ve oyun bekler", () => {
+    const w = createWorld();
+    expect(walkTo(w, w.stage.heart)).not.toContain("heal");
+    expect(w.heartTaken).toBe(false);
+    walkTo(w, w.stage.crystals[0]);
+    for (let i = 1; i <= 9; i++) {
+      const events: SkyEvent[] = [];
+      for (let f = 0; f < 160 && !events.includes("hurt"); f++) {
+        events.push(...stepWorld(w, { ...idle, forward: -1 }, frame));
+      }
+      expect(events.filter(e => e === "hurt")).toHaveLength(1);
+      expect(events.includes("lifeLost")).toBe(i % 3 === 0);
+      expect(events.includes("respawn")).toBe(i < 9);
+      expect(w.lives).toBe(3 - Math.floor(i / 3));
+      expect(w.health).toBe(i === 9 ? 0 : 3 - i % 3);
+      expect(w.inventory).toBe(1);
+      expect(w.collected[0]).toBe(true);
+      expect(w.gameOver).toBe(i === 9);
+      if (i < 9) {
+        expect(w.player.grounded).toBe(true);
+        expect(w.invulnerableTime).toBeGreaterThan(1);
+      }
+    }
+    const stopTime = w.clock;
+    expect(stepWorld(w, { ...idle, punch: true, jump: true }, frame)).toEqual([]);
+    expect(w.clock).toBe(stopTime);
+    expect(createWorld(w.stageIndex)).toMatchObject({ lives: 3, health: 3, gameOver: false });
+    expect(createWorld(2, 1)).toMatchObject({ lives: 1, health: 3, heartTaken: false });
+  });
+});

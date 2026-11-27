@@ -17,7 +17,7 @@ import { trackEvent } from "@/lib/progress/events";
 import { ensureTodayQuests } from "@/lib/quests";
 import { setClockContext, startCoplay } from "@/lib/sessionClock";
 import { useSettings } from "@/lib/settings";
-import { WORLDS, type World } from "@/lib/worlds";
+import { getActivityInfo, WORLDS, type World } from "@/lib/worlds";
 import type { BearPose } from "./BearAvatar";
 import { CompanionBar } from "./CompanionBar";
 import { ContinueTile } from "./ContinueTile";
@@ -31,6 +31,7 @@ import {
   trackAppOpenOnce,
 } from "./mapData";
 import { QuestTile } from "./QuestTile";
+import { SkyLaunch } from "./SkyLaunch";
 import { sayOnly } from "./spokenNav";
 
 type Overlay = "none" | "parent" | "parentChoice" | "album" | "baba";
@@ -81,7 +82,7 @@ export function WorldMap() {
 
   return (
     <>
-      <div className={evening ? "home-map is-evening" : "home-map"}>
+      <main className={evening ? "home-map home-expedition is-evening" : "home-map home-expedition"}>
         <CompanionBar
           pose={bearPose}
           onParent={() => setOverlay("parent")}
@@ -107,6 +108,8 @@ export function WorldMap() {
           </section>
         )}
 
+        <SkyLaunch sleeping={evening && !coplay && getActivityInfo("gok-adalari")?.kind === "arcade"} />
+
         <section className="home-hero" aria-label="Bugün">
           <ContinueTile />
           <QuestTile />
@@ -130,7 +133,7 @@ export function WorldMap() {
             })}
           </ul>
         </nav>
-      </div>
+      </main>
 
       <NoticeToaster />
 

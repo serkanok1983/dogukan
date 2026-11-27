@@ -9,9 +9,9 @@ import { ACTIVITY_INFO, activitiesInWorld, getWorld, WORLDS } from "@/lib/worlds
 const menuSlugs = MENU.flatMap((c) => c.items.map((i) => i.slug)).sort();
 
 describe("worlds ve katalog eşliği", () => {
-  it("73 etkinlik: MENU = ACTIVITY_INFO = ACTIVITY_MAP = GUIDES = bilgi kataloğu", () => {
-    expect(menuSlugs).toHaveLength(73);
-    expect(new Set(menuSlugs).size).toBe(73);
+  it("74 etkinlik: MENU = ACTIVITY_INFO = ACTIVITY_MAP = GUIDES = bilgi kataloğu", () => {
+    expect(menuSlugs).toHaveLength(74);
+    expect(new Set(menuSlugs).size).toBe(74);
     expect(Object.keys(ACTIVITY_INFO).sort()).toEqual(menuSlugs);
     expect(Object.keys(ACTIVITY_MAP).sort()).toEqual(menuSlugs);
     expect(Object.keys(GUIDES).sort()).toEqual(menuSlugs);
@@ -37,12 +37,12 @@ describe("worlds ve katalog eşliği", () => {
     expect(activitiesInWorld("baba")).toContain("dovus-arenasi");
   });
 
-  it("6 amiral oyun ve yeni slug'lar", () => {
+  it("7 amiral oyun ve yeni slug'lar", () => {
     const flagships = Object.entries(ACTIVITY_INFO).filter(([, i]) => i.flagship).map(([s]) => s).sort();
     expect(flagships).toEqual(
-      ["balon-patlat", "flappy-bird", "hafiza-kartlari", "kosu-macera", "kostebek-vur", "super-ayi"].sort(),
+      ["balon-patlat", "flappy-bird", "gok-adalari", "hafiza-kartlari", "kosu-macera", "kostebek-vur", "super-ayi"].sort(),
     );
     const fresh = Object.entries(ACTIVITY_INFO).filter(([, i]) => i.isNew).map(([s]) => s).sort();
-    expect(fresh).toEqual(["blok-dunyasi", "dur-git", "guvenli-yol", "ses-avi"]);
+    expect(fresh).toEqual(["blok-dunyasi", "dur-git", "gok-adalari", "guvenli-yol", "ses-avi"]);
   });
 });

@@ -24,6 +24,7 @@ import { generateStaticParams } from "@/app/ada/[world]/page";
 import { IslandScreen } from "@/components/home/IslandScreen";
 import { islandProgress, mostRecentSlug } from "@/components/home/mapData";
 import { NameTheBear } from "@/components/home/NameTheBear";
+import { SkyLaunch } from "@/components/home/SkyLaunch";
 import { WorldMap } from "@/components/home/WorldMap";
 import { loginAs, logout } from "@/lib/auth";
 import { _resetProgressForTests } from "@/lib/progress/store";
@@ -67,6 +68,22 @@ afterEach(() => {
 });
 
 describe("WorldMap", () => {
+  it("Gök Adaları düğmesi oyunu sesli açar, uyku saatinde aynı giriş dinlenebilir", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<SkyLaunch sleeping={false} />);
+    const link = screen.getByRole("link", { name: "Maceraya başla" });
+    fireEvent.click(link);
+    expect(speak).toHaveBeenCalledWith("Gök Adaları. Maceraya başla.", expect.anything());
+    act(() => vi.advanceTimersByTime(600));
+    expect(push).toHaveBeenCalledWith("/aktivite/gok-adalari/");
+
+    rerender(<SkyLaunch sleeping />);
+    expect(screen.queryByRole("link")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Sabah oynayalım" }));
+    expect(vi.mocked(speak).mock.lastCall?.[0]).toMatch(/sabah/i);
+    expect(push).toHaveBeenCalledTimes(1);
+  });
+
   it("altı adayı gösterir; Baba ile kapalıyken gizlidir", () => {
     render(<WorldMap />);
     const nav = islandsNav();

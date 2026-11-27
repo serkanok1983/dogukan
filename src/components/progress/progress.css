@@ -101,6 +101,7 @@
 }
 
 /* ---------- RewardSheet ---------- */
+.pr-voyage-home { font-size: 18px; line-height: 1.35; color: var(--ink, #173f5f); }
 .pr-sheet {
   position: fixed;
   inset: 0;

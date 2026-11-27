@@ -8,6 +8,23 @@ export type Guide = {
 };
 
 export const GUIDES: Record<string, Guide> = {
+  "gok-adalari": {
+    type: "Üç boyutlu keşif oyunu",
+    intro: "Ayınla turuncu kristalleri topla. Her kristal bir köprü parçası. Karşı kıyıdaki kemerin altına girip altın elması al.",
+    short: "Kristalleri topla, köprüyü kur ve feneri yak!",
+    controls: [
+      "Sol çubukla yürü, ekranı sürükleyip çevrene bak. Tutamaklı duvara doğru yürüyerek tırman.",
+      "Sarı A düğmesi zıplatır. Basılı tutunca kanatların çırpar ve yükselirsin. İlk fenerden sonra havada ikinci kısa dokunuşla süzülürsün.",
+      "Turkuaz B ile yumruk at. Yerde peş peşe üç kez basarak üçlü yumruk, koşarken basarak atılma yap.",
+      "Yaylı yaratık sana atılmadan önce hazırlanır. Yana kaçabilir veya yaklaşarak yumruklarla onu yenebilirsin. Taş muhafız yere vururken zıpla.",
+      "Her darbe bir kalp götürür. Adadaki kırmızı kalp bir kalbini doldurur. Kalplerin bitince bir can harcayıp güvenli adaya dönersin.",
+      "Önce yumruk, sonra zıplama yükselen yumruğu başlatır. Önce zıplama, sonra yumruk dalış vuruşunu başlatır.",
+      "Köprü başında Kur düğmesine dokun. Klavyede oklarla yürü, A veya boşlukla zıpla, B ile vur, E ile köprüyü kur. Q ve R kamerayı çevirir.",
+      "Karşıya uçarak da geçebilirsin. Çantanda yeterli kristal varsa altın elmasa dokunduğunda köprü tamamlanır.",
+      "Üçüncü fenerde Pera seni Yıldız vapuruna götürür. Çarkları soldan sağa çalıştır. Tıkır'la üç ayrı çanı sayarak çal. Köpük'le iskeleyi ay, güneş, ay sırasıyla aydınlat. Arkadaşının resmine dokunarak onu tekrar dinleyebilirsin.",
+    ],
+    learn: "Her kristal bir köprü parçasına dönüşür. Pera ile sol ve sağı kullanır, Tıkır ile üç çanı birer kez sayar, Köpük ile iskeleyi bir şekil örüntüsüyle aydınlatırsın.",
+  },
   // ==================== 🎮 OYUNLAR ====================
   "hafiza-kartlari": {
     type: "Oyun",

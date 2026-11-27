@@ -47,6 +47,7 @@ function a(world: WorldId, kind: ActivityKind, skill: SkillId | null, flags: Omi
 
 export const ACTIVITY_INFO: Readonly<Record<string, ActivityInfo>> = {
   // macera
+  "gok-adalari": a("macera", K, "mat.uzamsal", { flagship: true, isNew: true }),
   "super-ayi": a("macera", K, "ef.refleks", { flagship: true }),
   "flappy-bird": a("macera", K, "ef.refleks", { flagship: true }),
   "kosu-macera": a("macera", K, "ef.refleks", { flagship: true }),

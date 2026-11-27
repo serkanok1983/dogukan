@@ -20,6 +20,7 @@ export type StarRule =
 export const DEFAULT_THRESHOLDS: Thresholds = [1, 50, 200];
 
 export const STAR_TABLE: Readonly<Record<string, StarRule>> = {
+  "gok-adalari": { measure: "level", t: [1, 2, 3], fallback: [2, 5, 9] },
   // game-designer §2.1 tablosu
   // Süper Ayı: ulaşılan seviye 2/4/7. Puan yedeği: seviye başına ~10 toplanan (30–80) + bitiş bonusu.
   "super-ayi": { measure: "level", t: [2, 4, 7], fallback: [500, 1800, 4500] },
