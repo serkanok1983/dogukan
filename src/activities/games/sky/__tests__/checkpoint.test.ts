@@ -99,21 +99,42 @@ it("ikinci aydan başlayan iskele sırasını ve hangi çanın çalındığını
   expect(loadCheckpoint("serkan").storyDone).toEqual([false, true, false]);
 });
 
-it.each(["seviye", "puan"])("Yıldız Limanı'nı bitirmiş eski kaydı %s ile tanır ve yalnız o oyuncuyu Lila'ya götürür", source => {
+it.each([
+  { level: 6, score: 17, next: "Mercan Geçidi", source: "seviye" },
+  { level: 6, score: 17, next: "Mercan Geçidi", source: "puan" },
+  { level: 9, score: 27, next: "Sazlık Deltası", source: "seviye" },
+  { level: 9, score: 27, next: "Sazlık Deltası", source: "puan" },
+])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
-  const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [] };
+  const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level === 9 && { islandCount: 9 }) };
   writeJSON(key, reset);
   if (source === "seviye") {
-    writeJSON(progressKey("serkan"), { v: 1, activities: { "gok-adalari": { bestLevel: 6 } } });
+    writeJSON(progressKey("serkan"), { v: 1, activities: { "gok-adalari": { bestLevel: level } } });
   } else {
-    writeJSON("dogukan-scores-serkan", { "gok-adalari": 17 });
+    writeJSON("dogukan-scores-serkan", { "gok-adalari": score });
   }
-  expect(loadCheckpoint("serkan").stage.name).toBe("Mercan Geçidi");
+  expect(loadCheckpoint("serkan").stage.name).toBe(next);
   expect(loadCheckpoint("dogukan").stageIndex).toBe(0);
   writeJSON(key, { ...reset, collected: [false, true, false] });
   expect(loadCheckpoint("serkan")).toMatchObject({ stageIndex: 0, inventory: 1 });
   saveCheckpoint("serkan", createWorld());
   expect(loadCheckpoint("serkan").stageIndex).toBe(0);
+});
+
+it("aynı yöne bakan durakların sırasını ve yalnız geçerli durağın tekrar sayısını yükler", () => {
+  const world = createWorld(9, 2);
+  world.storyDone[0] = true;
+  world.routeCount = 1;
+  saveCheckpoint("dogukan", world);
+  expect(loadCheckpoint("dogukan")).toMatchObject({ stageIndex: 9, lives: 2, storyDone: [true, false, false], routeCount: 1 });
+  expect(loadCheckpoint("serkan")).toMatchObject({ stageIndex: 0, routeCount: 0 });
+  world.routeCount = 2;
+  saveCheckpoint("dogukan", world);
+  expect(loadCheckpoint("dogukan")).toMatchObject({ storyDone: [true, false, false], routeCount: 0 });
+  world.storyDone = [false, false, true];
+  world.routeCount = 1;
+  saveCheckpoint("dogukan", world);
+  expect(loadCheckpoint("dogukan")).toMatchObject({ storyDone: [false, false, false], routeCount: 0 });
 });
 
 it.each([6, 7, 8])("yeni adada %i için görev sırası ve canlar kayıttan sürer", index => {

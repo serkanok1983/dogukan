@@ -1,4 +1,14 @@
 import {
+  heron,
+  deltaMooring,
+  firstBed,
+  beaver,
+  bee,
+  routeStation,
+  seedLandmark,
+  seedSignals,
+} from "./seedMesh";
+import {
   buoy,
   drum,
   goat,
@@ -195,7 +205,10 @@ function friend(
   else if (name === "kopuk") otter(mesh, time, waving);
   else if (name === "lila") turtle(mesh, time);
   else if (name === "gumbur") goat(mesh, time);
-  else polarFox(mesh, time);
+  else if (name === "poyraz") polarFox(mesh, time);
+  else if (name === "mavi") heron(mesh, time);
+  else if (name === "talas") beaver(mesh, time);
+  else bee(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -335,6 +348,8 @@ function instrument(
   mesh: Mesh,
   mark: StoryMark,
   who: IslandStory["friend"],
+  biome: Stage["biome"],
+  routeCount: number,
   index: number,
   done: boolean,
   ready: boolean,
@@ -342,7 +357,17 @@ function instrument(
 ) {
   const { x, y, z, symbol } = mark;
   markBase(mesh, mark, done, ready);
-  if (who === "lila" && (symbol === "left" || symbol === "right")) {
+  if (mark.route) {
+    routeStation(
+      mesh,
+      mark,
+      biome,
+      done,
+      ready,
+      done ? mark.route.count : ready ? routeCount : 0,
+      time,
+    );
+  } else if (who === "lila" && (symbol === "left" || symbol === "right")) {
     buoy(mesh, mark, symbol, done, ready, time);
   } else if (symbol === "one" || symbol === "two" || symbol === "three") {
     drum(mesh, mark, symbol, done, ready);
@@ -495,12 +520,32 @@ export function storyCharactersAndMarks(
       time + 1.43,
       true,
     );
+  } else if (active === story.marks.length && story.friend === "mavi") {
+    const p = deltaMooring(world.stage);
+    friend(
+      mesh,
+      story.friend,
+      { x: p.x - 0.47, y: p.y + 0.41, z: p.z + 0.1 },
+      world.player,
+      time,
+    );
+  } else if (active === story.marks.length && story.friend === "polen") {
+    const p = firstBed(world.stage);
+    friend(
+      mesh,
+      story.friend,
+      { x: p.x, y: p.y + 0.93, z: p.z },
+      world.player,
+      time,
+    );
   } else friend(mesh, story.friend, story.friendAt, world.player, time);
   story.marks.forEach((mark, i) =>
     instrument(
       mesh,
       mark,
       story.friend,
+      world.stage.biome,
+      world.routeCount,
       i,
       world.storyDone[i],
       isStoryMarkReady(world, i),
@@ -563,7 +608,8 @@ export function storyCharactersAndMarks(
         );
       }
     }
-  } else voyageSignals(mesh, world, active, time);
+  } else if (story.marks[0]?.route) seedSignals(mesh, world, time);
+  else voyageSignals(mesh, world, active, time);
 }
 
 export function storyLandmark(mesh: Mesh, stage: Stage) {
@@ -682,5 +728,6 @@ export function storyLandmark(mesh: Mesh, stage: Stage) {
           "#aa916c",
         );
     }
-  } else voyageLandmark(mesh, stage);
+  } else if (stage.story.marks[0]?.route) seedLandmark(mesh, stage);
+  else voyageLandmark(mesh, stage);
 }

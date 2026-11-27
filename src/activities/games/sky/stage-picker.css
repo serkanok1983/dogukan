@@ -230,3 +230,22 @@
 @media (max-width: 580px) and (min-height: 441px) {
   .gf-sky-picker-island:nth-child(odd):last-child { grid-column: 1 / -1; }
 }
+
+.gf-sky-picker-island[data-biome="delta"] {
+  --frame: #a9bea3; --sky: #88bcb7; --light: #ecdebd; --ridge: #aab99c;
+  --stone: #746a54; --accent: #c6ae75;
+  --shape: polygon(5% 91%,25% 88%,25% 35%,21% 35%,21% 22%,67% 22%,67% 35%,63% 35%,63% 84%,100% 87%,100% 100%,55% 100%,55% 35%,33% 35%,33% 98%,5% 98%);
+  --detail: polygon(34% 47%,54% 47%,54% 70%,34% 70%);
+}
+.gf-sky-picker-island[data-biome="yard"] {
+  --frame: #c9b08b; --sky: #96b2c3; --light: #ebd0ac; --ridge: #b8ada1;
+  --stone: #5c7379; --accent: #e6b67f;
+  --shape: polygon(0 95%,25% 86%,61% 88%,61% 43%,44% 28%,29% 28%,29% 20%,77% 12%,77% 21%,68% 22%,68% 88%,100% 90%,100% 100%,0 100%,0 95%,61% 34%,61% 24%,50% 26%,61% 34%);
+  --detail: polygon(23% 40%,26% 30%,34% 27%,40% 35%,41% 47%,37% 58%,33% 66%,34% 71%,30% 71%,31% 65%,26% 58%,23% 49%);
+}
+.gf-sky-picker-island[data-biome="dawn"] {
+  --frame: #d7b59b; --sky: #c1abc4; --light: #f8dab1; --ridge: #c0b698;
+  --stone: #738b69; --accent: #cc8c91;
+  --shape: polygon(0 92%,32% 82%,47% 83%,47% 67%,38% 52%,47% 56%,47% 36%,51% 36%,51% 70%,61% 54%,60% 63%,51% 78%,51% 84%,74% 78%,100% 92%,100% 100%,0 100%);
+  --detail: polygon(48% 16%,51% 7%,54% 19%,59% 18%,58% 27%,64% 33%,58% 39%,58% 46%,52% 42%,48% 49%,46% 41%,40% 45%,41% 37%,36% 31%,42% 26%,42% 17%);
+}

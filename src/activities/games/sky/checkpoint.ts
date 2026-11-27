@@ -2,13 +2,14 @@ import type { PlayerId } from "@/lib/auth";
 import { getHighScore } from "@/lib/leaderboard";
 import { readProgressSnapshot } from "@/lib/progress/store";
 import { readJSON, skyCheckpointKey, writeJSON } from "@/lib/storage";
-import { FIRST_VOYAGE_STAGE, NORTH_VOYAGE_STAGE } from "./dialogue";
+import { FIRST_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, SEED_VOYAGE_STAGE } from "./dialogue";
 import { createWorld, MAX_HEALTH, STAGES, STARTING_LIVES, type SkyWorld } from "./world";
 
 type Checkpoint = {
   stage: number; collected: boolean[]; built: number; island: number; cleared?: boolean[]; beaconCollected?: boolean;
   health?: number; lives?: number; heartTaken?: boolean;
   storyDone?: boolean[];
+  routeCount?: number;
   islandCount?: number;
 };
 
@@ -20,6 +21,7 @@ export function saveCheckpoint(player: PlayerId | null, world: SkyWorld) {
     cleared: world.targets.map(target => !target.alive),
     health: world.health, lives: world.lives, heartTaken: world.heartTaken,
     storyDone: world.storyDone, islandCount: STAGES.length,
+    routeCount: world.routeCount,
   };
   writeJSON(skyCheckpointKey(player), checkpoint);
 }
@@ -27,9 +29,9 @@ export function saveCheckpoint(player: PlayerId | null, world: SkyWorld) {
 export function loadCheckpoint(player: PlayerId | null): SkyWorld {
   if (!player) return createWorld();
   const saved = readJSON<Checkpoint | null>(skyCheckpointKey(player), null);
-  // Both older endings wrote a fresh first island. Migrate only that reset
+  // Earlier endings wrote a fresh first island. Migrate only that reset
   // point, never an active trip or a replay started in the current edition.
-  const oldReset = !saved || (saved.islandCount === undefined && saved.stage === 0 &&
+  const oldReset = !saved || ((saved.islandCount === undefined || saved.islandCount === SEED_VOYAGE_STAGE) && saved.stage === 0 &&
     (saved.storyDone === undefined || (Array.isArray(saved.storyDone) && saved.storyDone.length === 0)) &&
     (saved.island === -1 || saved.island === 0) && saved.built === 0 &&
     Array.isArray(saved.collected) && saved.collected.length === STAGES[0].crystals.length && saved.collected.every(v => v === false) &&
@@ -38,10 +40,12 @@ export function loadCheckpoint(player: PlayerId | null): SkyWorld {
   if (oldReset) {
     const bestLevel = readProgressSnapshot(player).activities["gok-adalari"]?.bestLevel ?? 0;
     const bestScore = getHighScore("gok-adalari", player);
-    // The published three- and six-island editions awarded 9 and 17 points.
-    if (bestLevel >= STAGES.length) return createWorld();
-    if (bestLevel >= NORTH_VOYAGE_STAGE || bestScore >= 17) return createWorld(NORTH_VOYAGE_STAGE);
-    if (saved?.storyDone === undefined && (bestLevel >= FIRST_VOYAGE_STAGE || bestScore >= 9)) {
+    // Each published finale had a fixed score. Some older players have only
+    // the local score, others have only a completed level in their profile.
+    if (bestLevel >= STAGES.length || bestScore > 27) return createWorld();
+    if (bestLevel >= SEED_VOYAGE_STAGE || bestScore === 27) return createWorld(SEED_VOYAGE_STAGE);
+    if (saved?.islandCount === undefined && (bestLevel >= NORTH_VOYAGE_STAGE || bestScore >= 17)) return createWorld(NORTH_VOYAGE_STAGE);
+    if (saved?.islandCount === undefined && saved?.storyDone === undefined && (bestLevel >= FIRST_VOYAGE_STAGE || bestScore >= 9)) {
       return createWorld(FIRST_VOYAGE_STAGE);
     }
   }
@@ -63,7 +67,15 @@ export function loadCheckpoint(player: PlayerId | null): SkyWorld {
     // Ordered missions accept only shapes that could have been activated so far.
     const expected = story.marks.slice(0, activated).map(mark => mark.symbol).sort().join();
     const actual = story.marks.filter((_, i) => done[i]).map(mark => mark.symbol).sort().join();
-    if (expected === actual) world.storyDone = done;
+    const validOrder = story.marks[0]?.route ? done.every((lit, i) => lit === (i < activated)) : expected === actual;
+    if (validOrder) {
+      world.storyDone = done;
+      const route = story.marks[activated]?.route;
+      const repeats = saved.routeCount;
+      if (route && typeof repeats === "number" && Number.isInteger(repeats) && repeats >= 0 && repeats < route.count) {
+        world.routeCount = repeats;
+      }
+    }
   }
   const { lives, health } = saved;
   if (typeof lives === "number" && Number.isInteger(lives) && lives >= 0 && lives <= STARTING_LIVES) world.lives = lives;

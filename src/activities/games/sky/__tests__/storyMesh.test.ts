@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rgb, type Mesh } from "../geometry";
 import { storyCharactersAndMarks } from "../storyMesh";
+import { seedSignals } from "../seedMesh";
 import { drum } from "../voyageMesh";
 import { createWorld, type SkyWorld } from "../world";
 
@@ -89,6 +90,55 @@ describe("öykü adalarının çizimi", () => {
     world.storyDone[2] = true;
     expect(markHasColor(world, 2, "#b6f6dd")).toBe(true);
   });
+
+  it.each([9, 10, 11])(
+    "ada %i üzerindeki dolu halkalar yalnız doğru istasyonun vuruş ve adımlarını gösterir",
+    (index) => {
+      const world = createWorld(index),
+        marks = world.stage.story!.marks;
+      const samples = () => {
+        const mesh = frame(world),
+          color = rgb("#8ef0ca");
+        return marks.map((mark) => {
+          let count = 0;
+          for (let v = 0; v < mesh.length; v += 6) {
+            if (
+              Math.abs(mesh[v] - mark.x) > 0.8 ||
+              Math.abs(mesh[v + 2] - mark.z) > 0.8
+            )
+              continue;
+            if (color.every((c, j) => mesh[v + 3 + j] === c)) count++;
+          }
+          // Each filled, ten-sided face contains eight triangles.
+          return count / 24;
+        });
+      };
+      const first = marks[0].route!.count;
+      expect(samples()).toEqual([0, 0, 0]);
+      world.routeCount = first - 1;
+      expect(samples()).toEqual([first - 1, 0, 0]);
+      world.storyDone[0] = true;
+      world.routeCount = 0;
+      expect(samples()).toEqual([first, 0, 0]);
+    },
+  );
+
+  it.each([9, 10, 11])(
+    "ada %i her ara hareketi uzaktaki dekorda da gösterir",
+    (index) => {
+      const world = createWorld(index);
+      const mark = world.stage.story!.marks.findIndex(
+        (m) => m.route!.count >= 2,
+      );
+      for (let i = 0; i < mark; i++) world.storyDone[i] = true;
+      const before: Mesh = [],
+        after: Mesh = [];
+      seedSignals(before, world, 0);
+      world.routeCount = 1;
+      seedSignals(after, world, 0);
+      expect(after).not.toEqual(before);
+    },
+  );
 
   it("eski adaların oyun alanına öykü nesnesi eklemez", () => {
     expect(frame(createWorld(0))).toEqual([]);

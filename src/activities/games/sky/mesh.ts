@@ -1,3 +1,4 @@
+import { reeds } from "./seedMesh";
 import { createTargets, GUARDIAN_RADIUS, type SkyTarget } from "./moves";
 import { coralFan } from "./voyageMesh";
 import { storyCharactersAndMarks, storyLandmark } from "./storyMesh";
@@ -35,6 +36,48 @@ type Palette = {
   horizon: string;
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  delta: {
+    turf: "#91b095",
+    grass: "#b1c5a0",
+    tuft: "#7d9f88",
+    lip: "#788e73",
+    stone: "#a5977f",
+    dark: "#667e75",
+    vein: "#c4b48c",
+    leaf: "#658667",
+    tip: "#bdad76",
+    flower: "#e1c88d",
+    sky: "#83bebd",
+    horizon: "#e8deba",
+  },
+  yard: {
+    turf: "#a69b80",
+    grass: "#bfac8d",
+    tuft: "#948d7a",
+    lip: "#8d806d",
+    stone: "#88858a",
+    dark: "#626c74",
+    vein: "#bea07e",
+    leaf: "#788f8e",
+    tip: "#cba478",
+    flower: "#e7c586",
+    sky: "#81a7bd",
+    horizon: "#f1d3b1",
+  },
+  dawn: {
+    turf: "#b4ba88",
+    grass: "#c8ca98",
+    tuft: "#9da77e",
+    lip: "#939e74",
+    stone: "#bf9983",
+    dark: "#8e7d7e",
+    vein: "#ddbb98",
+    leaf: "#799574",
+    tip: "#acbd8c",
+    flower: "#e6a5a4",
+    sky: "#a99cb8",
+    horizon: "#f8d2b0",
+  },
   reef: {
     turf: "#a2c3ab",
     grass: "#c4d5b2",
@@ -338,7 +381,39 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "reef") {
+    if (stage.biome === "delta") {
+      reeds(mesh, px, y, pz, height * 0.68);
+    } else if (stage.biome === "yard") {
+      for (let k = -1; k <= 1; k++) {
+        box(
+          mesh,
+          px,
+          y + 0.13 * (k + 1),
+          pz,
+          0.76,
+          0.13,
+          1.05,
+          k % 2 ? "#af916e" : "#a08363",
+          0.11 * k,
+        );
+      }
+    } else if (stage.biome === "dawn") {
+      for (let k = -1; k <= 1; k++) {
+        const h = 0.35 + k * 0.09;
+        prism(mesh, px + k * 0.22, y, pz, 0.03, h, 0.03, p.leaf, 5);
+        prism(
+          mesh,
+          px + k * 0.22,
+          y + h,
+          pz,
+          0.14,
+          0.095,
+          0.09,
+          k % 2 ? "#d4a0ac" : "#e9c78d",
+          6,
+        );
+      }
+    } else if (stage.biome === "reef") {
       coralFan(mesh, px, y, pz, height * 0.55, i % 2 ? "#cf867a" : "#ae83a0");
     } else if (stage.biome === "basalt") {
       for (let j = 0; j < 3; j++) {

@@ -215,7 +215,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
         <RewardSheet slug={slug} result={result} onRestart={restart} onMap={goMap} />
       )}
       {gate}
-      <NoticeToaster />
+      <NoticeToaster rewardSlug={sheetOpen && slug === "gok-adalari" ? slug : undefined} />
     </div>
     {picking && canPickStage && !wellbeing.blocking && <SkyStagePicker onBack={closePicker} onSelect={playStage} />}
   </>);

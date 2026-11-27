@@ -15,7 +15,7 @@ import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
-import { FIRST_VOYAGE_STAGE, friendDialogue, HARBOR_ARRIVAL, islandMessage, NORTH_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
+import { FIRST_VOYAGE_STAGE, friendDialogue, HARBOR_ARRIVAL, islandMessage, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
 import { createSkyRenderer } from "./render";
 import { SkyStageSelection } from "./stageSelection";
 import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, STARTING_LIVES, STAGES, stepWorld, type SkyEvent, type SkyWorld } from "./world";
@@ -69,14 +69,14 @@ function readHud(w: SkyWorld) {
     index: w.stageIndex, inventory: w.inventory, built: w.built, beaconCollected: w.beaconCollected,
     destination: destination(w),
     near: w.nearBuild, won: w.won, motion, fuel: Math.ceil(p.fuel * 10), hint: nearbyHint(w),
-    health: w.health, lives: w.lives, gameOver: w.gameOver, storyCount: w.storyDone.filter(Boolean).length,
+    health: w.health, lives: w.lives, gameOver: w.gameOver, storyCount: w.storyDone.filter(Boolean).length, routeCount: w.routeCount,
   };
 }
 
 function objective(hud: ReturnType<typeof readHud>) {
   if (hud.won) return "Fener yanıyor!";
   const story = STAGES[hud.index].story;
-  if (story && hud.destination === "story") return friendDialogue(story.friend, hud.storyCount).goal;
+  if (story && hud.destination === "story") return friendDialogue(story, hud.storyCount, hud.routeCount).goal;
   if (hud.destination === "beacon") return hud.beaconCollected ? "Fenere dön" : "Fener elmasını al";
   if (hud.destination === "station") return hud.near ? "Köprüyü kur" : "Köprü başına git";
   return "Kristalleri topla";
@@ -126,13 +126,14 @@ function stageTip(index: number) {
 function stageGreeting(w: SkyWorld) {
   const story = w.stage.story;
   if (!story) return `${instruction(w)} ${stageTip(w.stageIndex)}`;
-  const friend = friendDialogue(story.friend, w.storyDone.filter(Boolean).length);
+  const friend = friendDialogue(story, w.storyDone.filter(Boolean).length, w.routeCount);
   return `${w.stage.name}. ${friend.intro} ${friend.hint}`;
 }
 
 function nextButton(index: number) {
   if (index === FIRST_VOYAGE_STAGE - 1) return "Pera ile uç";
   if (index === NORTH_VOYAGE_STAGE - 1) return "Lila ile yola çık";
+  if (index === SEED_VOYAGE_STAGE - 1) return "Mavi ile deltaya git";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -245,9 +246,10 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     const won = events.includes("win");
     const combat = combatFeedback(events, w);
     const learned = events.includes("storyStep");
+    const counted = events.includes("routeBeat");
     const misstep = events.includes("storyMiss");
     const story = w.stage.story;
-    const dialogue = story && (learned || misstep) ? friendDialogue(story.friend, w.storyDone.filter(Boolean).length) : null;
+    const dialogue = story && (learned || misstep || counted) ? friendDialogue(story, w.storyDone.filter(Boolean).length, w.routeCount) : null;
     const storyLine = dialogue && (learned ? dialogue.step : dialogue.goal);
     const line = gotGem ? "Fener elmasını aldın!" : combat?.text || storyLine || moveFeedback(events, w);
     if (line && (combat || gotGem || storyLine || time.current >= priorityUntil.current)) {
@@ -292,14 +294,21 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     }
     if (!wasNear && w.nearBuild && w.inventory > 0) speak("Köprü başındasın. Kur düğmesine dokun.");
     if (storyLine && !won && !combat) {
+      const mark = story?.marks[w.storyContact];
       if (learned) {
-        const symbol = story?.marks[w.storyContact]?.symbol;
         if (story?.friend === "gumbur") sounds.drum(w.storyDone.filter(Boolean).length);
-        else if (symbol === "bell" || symbol === "star") sounds.bell(w.storyContact);
+        else if (mark?.symbol === "bell" || mark?.symbol === "star" || (story?.friend === "polen" && mark?.route?.action === "punch")) sounds.bell(w.storyContact);
         else sounds.success();
         haptic("tick");
       }
-      speak(learned ? `${storyLine} ${dialogue?.hint ?? ""}` : dialogue?.hint ?? storyLine);
+      if (counted) {
+        sounds.combo(w.routeCount);
+        haptic("tick");
+        speak(`${numberWord(w.routeCount)}!`);
+      } else if (learned) {
+        const lastBeat = mark?.route ? `${numberWord(mark.route.count)}! ` : "";
+        speak(`${lastBeat}${storyLine} ${dialogue?.hint ?? ""}`);
+      } else speak(dialogue?.hint ?? storyLine);
     }
     if (combat && !won) {
       combat.sound();
@@ -307,15 +316,15 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       speak(combat.say);
       if (score && w.gameOver) notifyNaturalPause("card_end");
     }
-    if (score && !won && (learned || combat || gotGem || events.includes("collect") || events.includes("build") || events.includes("hit") || lastSafe !== w.checkpoint)) {
+    if (score && !won && (learned || counted || combat || gotGem || events.includes("collect") || events.includes("build") || events.includes("hit") || lastSafe !== w.checkpoint)) {
       saveCheckpoint(score.player, w);
     }
     if (won) {
       sounds.levelUp();
       haptic("win");
       const last = w.stageIndex === STAGES.length - 1;
-      const line = last ? VOYAGE_ENDING : w.stageIndex === NORTH_VOYAGE_STAGE - 1
-        ? HARBOR_ARRIVAL : `${w.stage.name} feneri yanıyor!`;
+      const milestone = { [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL }[w.stageIndex];
+      const line = last ? VOYAGE_ENDING : milestone ?? `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;
       const detail = [gotGem ? "Fener elmasını aldın!" : "",
         builtNow ? `Köprüye ${numberWord(builtNow)} kristal koydun.` : ""].filter(Boolean).join(" ");
@@ -340,7 +349,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     if (nextHud.inventory !== hud.inventory || nextHud.built !== hud.built || nextHud.near !== hud.near ||
       nextHud.motion !== hud.motion || nextHud.fuel !== hud.fuel || nextHud.hint !== hud.hint ||
       nextHud.destination !== hud.destination || nextHud.health !== hud.health ||
-      nextHud.lives !== hud.lives || nextHud.gameOver !== hud.gameOver || learned || gotGem || won) setHud(nextHud);
+      nextHud.lives !== hud.lives || nextHud.gameOver !== hud.gameOver || learned || counted || gotGem || won) setHud(nextHud);
     const target = aimAt(w, nextHud.destination);
     if (compass.current) {
       const angle = Math.atan2(target.x - w.player.x, target.z - w.player.z) - pad.yaw;
@@ -350,7 +359,8 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
   });
 
   const stage = STAGES[hud.index];
-  const friend = stage.story && friendDialogue(stage.story.friend, hud.storyCount);
+  const friend = stage.story && friendDialogue(stage.story, hud.storyCount, hud.routeCount);
+  const currentRoute = stage.story?.marks[hud.storyCount]?.route;
   const last = hud.index === STAGES.length - 1;
   const discovery = last ? VOYAGE_HOME : islandMessage(hud.index);
   const canBuild = hud.near && hud.inventory > 0;
@@ -405,9 +415,12 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
           <button type="button" aria-label="Arkadaşını dinle" onClick={() => speak(`${friend.intro} ${friend.hint}`)}>
             <span className="gf-sky-portrait" aria-hidden>{friend.portrait}</span>
             <span>{friend.name}<span className="gf-sky-ear" aria-hidden> 🔊</span></span>
-            <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}`}>
-              {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-lit={i < hud.storyCount}>
+            <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}${currentRoute ? `. Bu işarette ${hud.routeCount}/${currentRoute.count} hareket` : ""}`}>
+              {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined} data-lit={i < hud.storyCount}>
                 {{ left: "←", right: "→", bell: "♪", moon: "☾", sun: "☀", one: "⚀", two: "⚁", three: "⚂", star: "★" }[mark.symbol]}
+                {mark.route && <span className="gf-sky-beats">
+                  {Array.from({ length: mark.route.count }, (_, beat) => <i key={beat} data-lit={i < hud.storyCount || (i === hud.storyCount && beat < hud.routeCount)} />)}
+                </span>}
               </b>)}
             </span>
           </button>

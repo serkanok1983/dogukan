@@ -404,7 +404,7 @@ export function voyageLandmark(mesh: Mesh, stage: Stage) {
   }
 }
 
-function skiff(
+export function skiff(
   mesh: Mesh,
   x: number,
   y: number,

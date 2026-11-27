@@ -308,6 +308,22 @@ describe("useLastRunResult", () => {
 });
 
 describe("NoticeToaster", () => {
+  it("final kartındaki yıldızı bir kez gösterir, diğer ödülleri kart kapanana kadar saklar", () => {
+    vi.useFakeTimers();
+    act(() => {
+      endRun("flappy-bird", 8);
+      endRun("gok-adalari", 37);
+    });
+    const waiting = getProgress().inbox.filter(n => !(n.kind === "new_star" && n.slug === "gok-adalari"));
+    expect(waiting.length).toBeLessThan(getProgress().inbox.length);
+    const view = render(<NoticeToaster rewardSlug="gok-adalari" />);
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(document.querySelector(".pr-toast")).toBeNull();
+    expect(getProgress().inbox).toEqual(waiting);
+    view.rerender(<NoticeToaster />);
+    expect(document.querySelector(".pr-toast")).not.toBeNull();
+  });
+
   it("bildirimleri tek tek gösterir ve notices_ack ile onaylar", () => {
     vi.useFakeTimers();
     const acks = vi.fn();

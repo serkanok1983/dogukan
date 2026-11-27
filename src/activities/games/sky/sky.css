@@ -51,6 +51,10 @@
   font: 800 18px/1 sans-serif;
 }
 .gf-sky-signs b[data-lit="true"] { background: #fed185; border-color: #ffebc1; color: #173c3a; }
+.gf-sky-signs b[data-route] { height: 28px; grid-template-rows: 18px 7px; align-content: center; }
+.gf-sky-beats { display: flex; gap: 2px; }
+.gf-sky-beats i { width: 5px; height: 5px; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; }
+.gf-sky-beats i[data-lit="true"] { background: currentColor; }
 .gf-sky-shade {
   pointer-events: none;
   background: linear-gradient(180deg, #04293442 0, transparent 22%, transparent 68%, #113e492e);
@@ -259,6 +263,7 @@
 .gf-sky-arrival-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
 .gf-sky-arrival-actions .say-btn { background: #225357; border-color: #a7d4c9; padding: 0; box-shadow: 0 5px #183f41; }
 .gf-sheet-open .gf-sky-arrival { display: none; }
+.gf-expedition.gf-sheet-open .gf-toast { display: none; }
 .gf-expedition .pr-toaster { top: calc(max(12px, var(--safe-top)) + 80px); }
 @media (max-width: 560px) {
   .gf-expedition .pr-toaster { top: calc(max(12px, var(--safe-top)) + 152px); }

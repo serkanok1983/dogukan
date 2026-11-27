@@ -39,9 +39,10 @@ function ack(ids: string[]) {
 }
 
 /** Gösterilmeden onaylanacaklar. */
-function silentIds(inbox: Notice[], today: string): string[] {
+function silentIds(inbox: Notice[], today: string, rewardSlug?: string): string[] {
   return inbox
     .filter((n, i) => {
+      if (rewardSlug && n.kind === "new_star" && n.slug === rewardSlug) return true;
       if (n.kind === "quests_all_done") return dayKey(n.at) !== today;
       if (n.kind !== "sticker") return false;
       if (!n.stickerId || !getSticker(n.stickerId)) return true;
@@ -82,13 +83,14 @@ function noticeVisual(n: Notice): { emoji: string; label: string } {
   }
 }
 
-export function NoticeToaster() {
+export function NoticeToaster({ rewardSlug }: { rewardSlug?: string }) {
   const inbox = useProgress(selectInbox);
   const [revealedId, setRevealedId] = useState<string | null>(null);
 
   const today = dayKey();
-  const silent = silentIds(inbox, today);
-  const current =
+  const silent = silentIds(inbox, today, rewardSlug);
+  // The reward card presents its star. Keep other notices queued for later.
+  const current = rewardSlug ? null :
     inbox.find((n) => n.kind !== "quests_all_done" && !silent.includes(n.id)) ??
     null;
   const silentKey = silent.join("|");
