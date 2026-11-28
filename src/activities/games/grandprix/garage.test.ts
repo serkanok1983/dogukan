@@ -44,7 +44,7 @@ describe("Viraj GP garajından piste", () => {
   for (const track of CIRCUIT_IDS)
     it(
       track +
-        " yarış haritası kapanır ve üç araç normal sürüşle iki tur tamamlar",
+        " yarış haritası kapanır ve her araç normal sürüşle iki tur tamamlar",
       () => {
         const course = CIRCUITS[track],
           a = course.roadAt(0),

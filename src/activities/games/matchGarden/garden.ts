@@ -6,19 +6,26 @@ export const REPAIRS = [
   "Gül kemeri",
   "Limon serası",
   "Saray köşkü",
+  "Fener yolu",
+  "Buzlu şadırvan",
+  "Nilüfer köprüsü",
+  "Yıldız kulesi",
 ] as const;
 const PALETTE = MOTIFS.length;
 const EMPTY = -1;
+export const LANTERN = -2;
 export const motif = (tile: number) => tile % PALETTE;
 export const power = (tile: number) => Math.floor(tile / PALETTE);
 export type Garden = {
-  version: 1;
+  version: 2;
+  expansionStart: number;
   level: number;
   best: number;
   score: number;
   moves: number;
   board: number[];
   moss: number[];
+  ice: number[];
   targets: number[];
   rng: number;
   status: "play" | "won" | "lost";
@@ -32,6 +39,10 @@ export type Wave = {
   made: number[];
   moss: number[];
   mossAfter: number[];
+  ice: number[];
+  iceAfter: number[];
+  lit: number[];
+  melted: number[];
 };
 export type Turn = {
   state: Garden;
@@ -39,22 +50,71 @@ export type Turn = {
   waves: Wave[];
   shuffled: boolean;
 };
-const MASKS = [[], [0, 5, 30, 35], [0, 5, 14, 21], [0, 5, 12, 17, 30, 35]];
-const MOSS = [[], [20, 21, 26], [13, 16, 25, 28], [8, 9, 20, 21, 32, 33]];
+const COURTS = [
+  { holes: [], moss: [], lanterns: [], ice: [], moves: 14 },
+  {
+    holes: [0, 5, 30, 35],
+    moss: [20, 21, 26],
+    lanterns: [],
+    ice: [],
+    moves: 17,
+  },
+  {
+    holes: [0, 5, 14, 21],
+    moss: [13, 16, 25, 28],
+    lanterns: [],
+    ice: [],
+    moves: 21,
+  },
+  {
+    holes: [0, 5, 12, 17, 30, 35],
+    moss: [8, 9, 20, 21, 32, 33],
+    lanterns: [],
+    ice: [],
+    moves: 23,
+  },
+  { holes: [], moss: [], lanterns: [14, 22, 26], ice: [], moves: 17 },
+  { holes: [0, 5], moss: [], lanterns: [], ice: [8, 10, 19, 22], moves: 23 },
+  {
+    holes: [0, 17, 18, 35],
+    moss: [],
+    lanterns: [13, 28],
+    ice: [10, 20, 27],
+    moves: 25,
+  },
+  {
+    holes: [0, 5, 30, 35],
+    moss: [14, 21],
+    lanterns: [13, 16, 26],
+    ice: [8, 20, 27],
+    moves: 28,
+  },
+];
 
-export const stageIndex = (level: number) => (level - 1) % REPAIRS.length;
-export function gardenPlan(level: number) {
-  const stage = stageIndex(level);
-  const chapter = Math.floor((level - 1) / REPAIRS.length);
+export function gardenPlan(level: number, expansionStart = 5) {
+  // A returning player may already be midway through a later, repeating courtyard.
+  // Keep that board's original rules, then open the lantern path on their next win.
+  const journey =
+    level < expansionStart ? level - 1 : level - expansionStart + 4;
+  const stage = journey % (level < expansionStart ? 4 : REPAIRS.length);
+  const chapter = Math.floor(
+    journey / (level < expansionStart ? 4 : REPAIRS.length),
+  );
   const targets = Array<number>(PALETTE).fill(0);
   targets[(stage + chapter) % PALETTE] = 6 + Math.min(4, chapter);
-  if (stage >= 2)
+  if (stage === 2 || stage === 3 || stage === 7)
     targets[(stage + chapter + 2) % PALETTE] = 4 + Math.min(3, chapter);
   return {
-    holes: MASKS[stage],
-    moss: MOSS[stage],
+    ...COURTS[stage],
+    night: stage >= 4,
+    stageInCourt: stage % 4,
+    courtNumber:
+      level < expansionStart
+        ? Math.ceil(level / 4)
+        : Math.ceil((expansionStart - 1) / 4) +
+          Math.floor((level - expansionStart) / 4) +
+          1,
     targets,
-    moves: [14, 17, 21, 23][stage],
     repair: REPAIRS[stage],
   };
 }
@@ -120,27 +180,32 @@ export function gardenHint(
   board: number[],
   targets: number[],
   moss: number[],
+  ice: number[] = [],
 ): [number, number] | null {
   let pair: [number, number] | null = null;
   let best = 0;
   for (let a = 0; a < SQUARES; a++) {
     for (const b of [a + 1, a + SIDE]) {
-      if (!neighbours(a, b) || board[a] < 0 || board[b] < 0) continue;
+      if (
+        !neighbours(a, b) ||
+        board[a] < 0 ||
+        board[b] < 0 ||
+        ice.includes(a) ||
+        ice.includes(b)
+      )
+        continue;
       const swapped = exchange(board, a, b);
       const chains = lines(swapped);
-      const clears = new Set(chains.flatMap((run) => run.cells));
-      let value = 0;
-      for (const i of [a, b])
-        if (power(swapped[i])) {
-          value += 3;
-          blastCells(i, power(swapped[i])).forEach((n) => clears.add(n));
-        }
-      for (const i of clears)
-        if (swapped[i] >= 0)
-          value +=
-            1 +
-            (targets[motif(swapped[i])] > 0 ? 2 : 0) +
-            (moss.includes(i) ? 5 : 0);
+      const triggers = [a, b].filter((i) => power(swapped[i]) > 0);
+      if (!chains.length && !triggers.length) continue;
+      const impact = strike(swapped, chains, triggers);
+      let value = 3 * impact.blasted.length + 12 * impact.lit.length;
+      for (const i of impact.cleared)
+        value +=
+          1 +
+          (targets[motif(swapped[i])] > 0 ? 2 : 0) +
+          (moss.includes(i) ? 5 : 0) +
+          (ice.includes(i) ? 16 : 0);
       if (value > best) {
         best = value;
         pair = [a, b];
@@ -150,8 +215,12 @@ export function gardenHint(
   return pair;
 }
 
-function newBoard(level: number, random: ReturnType<typeof dice>): number[] {
-  const { holes } = gardenPlan(level);
+function newBoard(
+  level: number,
+  holes: number[],
+  lanterns: number[],
+  random: ReturnType<typeof dice>,
+): number[] {
   const board: number[] = [];
   // A quiet starting board always contains a playable four. Its guaranteed
   // pattern changes colour each deal; the first garden teaches a red rocket.
@@ -165,8 +234,8 @@ function newBoard(level: number, random: ReturnType<typeof dice>): number[] {
   ]);
   for (;;) {
     for (let i = 0; i < SQUARES; i++) {
-      if (holes.includes(i)) {
-        board[i] = EMPTY;
+      if (holes.includes(i) || lanterns.includes(i)) {
+        board[i] = holes.includes(i) ? EMPTY : LANTERN;
         continue;
       }
       const options = Array.from({ length: PALETTE }, (_, n) => n).filter(
@@ -184,18 +253,25 @@ function newBoard(level: number, random: ReturnType<typeof dice>): number[] {
   }
 }
 
-export function newGarden(level = 1, seed = 0x57345, best = 0): Garden {
+export function newGarden(
+  level = 1,
+  seed = 0x57345,
+  best = 0,
+  expansionStart = 5,
+): Garden {
   const random = dice(seed);
-  const plan = gardenPlan(level);
+  const plan = gardenPlan(level, expansionStart);
   return {
-    version: 1,
+    version: 2,
+    expansionStart,
     level,
     best,
     score: 0,
     moves: plan.moves,
-    board: newBoard(level, random),
+    board: newBoard(level, plan.holes, plan.lanterns, random),
     targets: plan.targets,
     moss: [...plan.moss],
+    ice: [...plan.ice],
     rng: random.state(),
     status: "play",
   };
@@ -216,6 +292,24 @@ function blastCells(index: number, kind: number): number[] {
       picked.push(i);
   }
   return picked;
+}
+
+function strike(board: number[], runs: Run[], triggers: number[]) {
+  const cleared = new Set([...runs.flatMap((run) => run.cells), ...triggers]);
+  const blasted: number[] = [];
+  const lit = new Set<number>();
+  // Set iteration also visits newly hit pieces, including chained boosters.
+  for (const i of cleared) {
+    for (const near of [i - 1, i + 1, i - SIDE, i + SIDE])
+      if (board[near] === LANTERN && neighbours(i, near)) lit.add(near);
+    if (power(board[i]) <= 0) continue;
+    blasted.push(i);
+    for (const hit of blastCells(i, power(board[i]))) {
+      if (board[hit] === LANTERN) lit.add(hit);
+      if (board[hit] >= 0) cleared.add(hit);
+    }
+  }
+  return { cleared, blasted, lit: [...lit] };
 }
 
 // Join overlapping lines before awarding a booster. A T or L is one flower
@@ -259,27 +353,24 @@ function cascade(
   triggers: number[],
   preferred: number[],
   moss: number[],
+  ice: number[],
   random: ReturnType<typeof dice>,
 ): Wave {
-  const cleared = new Set([...runs.flatMap((run) => run.cells), ...triggers]);
+  const { cleared, blasted, lit } = strike(board, runs, triggers);
   const made = rewardGroups(runs, preferred, board);
-  const blasted: number[] = [];
-  // Set iteration also visits newly added pieces, allowing chained rockets.
-  for (const index of cleared) {
-    if (power(board[index]) > 0) {
-      blasted.push(index);
-      blastCells(index, power(board[index])).forEach((i) => {
-        if (board[i] >= 0) cleared.add(i);
-      });
-    }
-  }
+  const melted = ice.filter((i) => cleared.has(i));
+  const iceAfter = ice.filter((i) => !cleared.has(i));
   const after = [...board],
     fall = Array<number>(SQUARES).fill(0);
   for (let col = 0; col < SIDE; col++) {
     let wr = SIDE - 1;
     for (let row = SIDE - 1; row >= -1; row--) {
       const i = row * SIDE + col;
-      if (row < 0 || board[i] === EMPTY) {
+      if (
+        row < 0 ||
+        (board[i] < 0 && !lit.includes(i)) ||
+        iceAfter.includes(i)
+      ) {
         const distance = wr - row;
         while (wr > row) {
           const j = wr-- * SIDE + col;
@@ -287,7 +378,7 @@ function cascade(
           fall[j] = distance;
         }
         wr = row - 1;
-      } else if (!cleared.has(i) || made.has(i)) {
+      } else if ((board[i] >= 0 && !cleared.has(i)) || made.has(i)) {
         const j = wr * SIDE + col;
         after[j] = made.get(i) ?? board[i];
         fall[j] = wr - row;
@@ -304,6 +395,10 @@ function cascade(
     fall,
     moss,
     mossAfter: moss.filter((i) => !cleared.has(i)),
+    ice,
+    iceAfter,
+    lit,
+    melted,
   };
 }
 
@@ -318,7 +413,9 @@ export function playGarden(state: Garden, a: number, b: number): Turn {
     state.status !== "play" ||
     !neighbours(a, b) ||
     state.board[a] < 0 ||
-    state.board[b] < 0
+    state.board[b] < 0 ||
+    state.ice.includes(a) ||
+    state.ice.includes(b)
   )
     return unchanged;
   const swapped = exchange(state.board, a, b);
@@ -327,7 +424,8 @@ export function playGarden(state: Garden, a: number, b: number): Turn {
   let runs = lines(board);
   if (!runs.length && !triggers.length) return { ...unchanged, swapped };
   let score = state.score,
-    moss = state.moss;
+    moss = state.moss,
+    ice = state.ice;
   const targets = [...state.targets],
     waves: Wave[] = [];
   const random = dice(state.rng);
@@ -338,30 +436,52 @@ export function playGarden(state: Garden, a: number, b: number): Turn {
       triggers,
       waves.length ? [] : [b, a],
       moss,
+      ice,
       random,
     );
     for (const i of wave.cleared)
       targets[motif(board[i])] = Math.max(0, targets[motif(board[i])] - 1);
     score +=
-      (waves.length + 1) * 10 * wave.cleared.length + 25 * wave.blasted.length;
+      (waves.length + 1) * 10 * wave.cleared.length +
+      25 * wave.blasted.length +
+      35 * wave.lit.length +
+      20 * wave.melted.length;
     waves.push(wave);
     board = wave.after;
     moss = wave.mossAfter;
+    ice = wave.iceAfter;
     runs = lines(board);
     triggers = [];
   }
   const moves = state.moves - 1;
   const status =
-    !targets.some(Boolean) && !moss.length ? "won" : moves ? "play" : "lost";
+    !targets.some(Boolean) &&
+    !moss.length &&
+    !ice.length &&
+    !board.includes(LANTERN)
+      ? "won"
+      : moves
+        ? "play"
+        : "lost";
   const shuffled =
-    status === "play" && (runs.length > 0 || !gardenHint(board, targets, moss));
-  if (shuffled) board = newBoard(state.level, random);
+    status === "play" &&
+    (runs.length > 0 || !gardenHint(board, targets, moss, ice));
+  if (shuffled) {
+    const plan = gardenPlan(state.level, state.expansionStart);
+    board = newBoard(
+      state.level,
+      plan.holes,
+      plan.lanterns.filter((i) => board[i] === LANTERN),
+      random,
+    );
+  }
   if (status === "won") score += moves * 15;
   return {
     state: {
       ...state,
       board,
       moss,
+      ice,
       moves,
       targets,
       score,
@@ -381,22 +501,32 @@ export function nextGarden(state: Garden) {
     state.status === "won" ? state.level + 1 : state.level,
     state.rng,
     state.best,
+    state.expansionStart,
   );
 }
 
 export function restoreGarden(value: unknown): Garden {
   if (!value || typeof value !== "object") return newGarden();
-  const s = value as Garden;
+  const s = value as Omit<Garden, "version"> & { version: number };
   if (
-    s.version !== 1 ||
+    (s.version !== 1 && s.version !== 2) ||
     !Number.isSafeInteger(s.level) ||
     s.level < 1 ||
     s.level > 1000000
   )
     return newGarden();
   const best = Number.isSafeInteger(s.best) && s.best >= 0 ? s.best : 0;
-  const fresh = () => newGarden(s.level, undefined, best);
-  const plan = gardenPlan(s.level);
+  const expansionStart =
+    s.version === 1 ? Math.max(5, s.level + 1) : s.expansionStart;
+  if (
+    !Number.isInteger(expansionStart) ||
+    expansionStart < 5 ||
+    expansionStart > Math.max(5, s.level + 1)
+  )
+    return newGarden(s.level, undefined, best);
+  const ice = s.version === 1 ? [] : s.ice;
+  const fresh = () => newGarden(s.level, undefined, best, expansionStart);
+  const plan = gardenPlan(s.level, expansionStart);
   if (
     !Number.isInteger(s.rng) ||
     s.rng < 0 ||
@@ -411,7 +541,10 @@ export function restoreGarden(value: unknown): Garden {
     !s.board.every(
       (n, i) =>
         Number.isInteger(n) &&
-        (plan.holes.includes(i) ? n === EMPTY : n >= 0 && n < 4 * PALETTE),
+        (plan.holes.includes(i)
+          ? n === EMPTY
+          : (n >= 0 && n < 4 * PALETTE) ||
+            (n === LANTERN && plan.lanterns.includes(i))),
     ) ||
     !Array.isArray(s.targets) ||
     s.targets.length !== PALETTE ||
@@ -420,22 +553,29 @@ export function restoreGarden(value: unknown): Garden {
     ) ||
     !Array.isArray(s.moss) ||
     !s.moss.every((i) => plan.moss.includes(i)) ||
-    new Set(s.moss).size !== s.moss.length
+    new Set(s.moss).size !== s.moss.length ||
+    !Array.isArray(ice) ||
+    !ice.every((i) => plan.ice.includes(i)) ||
+    new Set(ice).size !== ice.length
   )
     return fresh();
   const status =
-    !s.targets.some(Boolean) && !s.moss.length
+    !s.targets.some(Boolean) &&
+    !s.moss.length &&
+    !ice.length &&
+    !s.board.includes(LANTERN)
       ? "won"
       : s.moves
         ? "play"
         : "lost";
   if (
     status === "play" &&
-    (lines(s.board).length || !gardenHint(s.board, s.targets, s.moss))
+    (lines(s.board).length || !gardenHint(s.board, s.targets, s.moss, ice))
   )
     return fresh();
   return {
-    version: 1,
+    version: 2,
+    expansionStart,
     level: s.level,
     best: Math.max(best, s.score),
     rng: s.rng,
@@ -443,6 +583,7 @@ export function restoreGarden(value: unknown): Garden {
     moves: s.moves,
     board: [...s.board],
     moss: [...s.moss],
+    ice: [...ice],
     targets: [...s.targets],
     status,
   };

@@ -1,4 +1,4 @@
-import { angleDelta, CIRCUITS, ROAD, roadAt } from "./circuit";
+import { angleDelta, CIRCUITS, ROAD, roadAt, type CircuitId } from "./circuit";
 import { clamp, GP_CARS, type PrixCar, type Prix } from "./race";
 import { addTrackside } from "./trackside";
 
@@ -7,6 +7,70 @@ type Pixel = { x: number; y: number; depth: number };
 type Project = (x: number, y: number, z: number) => Pixel;
 type Surface = ReturnType<typeof roadAt>;
 const TREE = ["#1b4941", "#285e4c", "#3b7351"];
+type Landscape = {
+  sky: string;
+  haze: string;
+  sun: string;
+  ridge: [string, string];
+  relief: number;
+  ground: [string, string, string];
+  grass: [string, string];
+  kerb: string;
+};
+const headland: Landscape = {
+  sky: "#476e83",
+  haze: "#dfdbbb",
+  sun: "#f3eac1",
+  ridge: ["#a3b0a1", "#7e9082"],
+  relief: 0.22,
+  ground: ["#899b8b", "#7c916c", "#71865d"],
+  grass: ["#89986a", "#87966a"],
+  kerb: "#b85137",
+};
+const landscapes: Record<CircuitId, Landscape> = {
+  fener: headland,
+  kemer: { ...headland, kerb: "#408c83" },
+  tuz: {
+    sky: "#4b718e",
+    haze: "#f9d4ad",
+    sun: "#ffe5b4",
+    ridge: ["#b2acb0", "#b9aca0"],
+    relief: 0.09,
+    ground: ["#c8c4af", "#e0d5bc", "#c3baa4"],
+    grass: ["#ded5b9", "#dbd1b6"],
+    kerb: "#5082a1",
+  },
+  tersane: {
+    sky: "#111b36",
+    haze: "#895e79",
+    sun: "#fff2da",
+    ridge: ["#514961", "#35394d"],
+    relief: 0.09,
+    ground: ["#354957", "#3b4651", "#3a4650"],
+    grass: ["#485963", "#465660"],
+    kerb: "#dc922f",
+  },
+  yayla: {
+    sky: "#698bb4",
+    haze: "#ffc99e",
+    sun: "#ffefba",
+    ridge: ["#ce9a84", "#a77568"],
+    relief: 0.24,
+    ground: ["#ba9070", "#d7a27d", "#b88160"],
+    grass: ["#d9a67f", "#d7a07a"],
+    kerb: "#298d94",
+  },
+};
+const carShape: Record<
+  PrixCar,
+  [width: number, height: number, length: number]
+> = {
+  mercan: [1, 1, 1],
+  kartal: [1.14, 0.73, 1.13],
+  bora: [0.93, 1.25, 0.91],
+  akim: [1.13, 0.81, 1.06],
+  tufan: [1.08, 1.32, 1.07],
+};
 const STEP = 4;
 const groundPoint = (r: Surface, side: number, height = 0): Point => ({
   x: r.x + side * r.nx,
@@ -54,10 +118,8 @@ function paintCar(
     a = r.yaw + turn,
     co = Math.cos(a),
     si = Math.sin(a);
+  const [width, height, length] = carShape[model];
   const at = (x: number, y: number, z: number) => {
-    const width = model === "kartal" ? 1.14 : model === "bora" ? 0.93 : 1;
-    const height = model === "kartal" ? 0.73 : model === "bora" ? 1.25 : 1;
-    const length = model === "kartal" ? 1.13 : model === "bora" ? 0.91 : 1;
     return project(
       base.x + x * width * co + z * length * si,
       base.y + y * height,
@@ -200,10 +262,57 @@ function paintCar(
     [0.58, 1.31, 0.45],
     [-0.58, 1.31, 0.45],
   );
-  for (const side of [-1, 1]) {
-    box("#172229", side * 0.67 - 0.045, 0.77, -2.0, 0.09, 0.36, 0.19);
+  if (model !== "akim" && model !== "tufan") {
+    for (const side of [-1, 1])
+      box("#172229", side * 0.67 - 0.045, 0.77, -2.0, 0.09, 0.36, 0.19);
+    box("#242f36", -1.13, 1.12, -2.19, 2.26, 0.087, 0.38, "#556066");
   }
-  box("#242f36", -1.13, 1.12, -2.19, 2.26, 0.087, 0.38, "#556066");
+  if (model === "akim") {
+    box("#28434d", -0.49, 1.32, -0.46, 0.98, 0.05, 0.86, "#466c79");
+    for (const side of [-1, 1]) {
+      const x = side * 1.01;
+      face(color, [x, 0.75, -2.15], [x, 1.17, -1.4], [x, 0.79, 0.45]);
+      box("#152e3a", x - 0.09, 0.29, -2.16, 0.18, 0.19, 2.36);
+    }
+  }
+  if (model === "tufan") {
+    // The tray sits below the roll bar and is open to the chase camera.
+    box("#364348", -0.95, 0.85, -2.02, 1.9, 0.045, 1.14, "#38474c");
+    for (const x of [-1.02, 0.91]) box(color, x, 0.81, -2.07, 0.11, 0.25, 1.2);
+    box(color, -1.02, 0.81, -2.1, 2.04, 0.23, 0.12);
+    for (const x of [-0.85, 0.74])
+      box("#242f37", x, 0.86, -0.99, 0.11, 0.68, 0.14);
+    box("#33414a", -0.85, 1.47, -1.01, 1.7, 0.09, 0.17);
+    for (const x of [-0.56, 0.4])
+      box("#ffefb0", x, 1.56, -0.98, 0.16, 0.13, 0.12);
+    const rim = (side: number, radius: number, y: number): Vertex => [
+      -0.2 + Math.cos((side * Math.PI) / 4) * radius,
+      y,
+      -1.53 + Math.sin((side * Math.PI) / 4) * radius,
+    ];
+    for (let side = 0; side < 8; side++) {
+      face(
+        "#242d32",
+        rim(side, 0.39, 0.89),
+        rim(side + 1, 0.39, 0.89),
+        rim(side + 1, 0.39, 1.05),
+        rim(side, 0.39, 1.05),
+      );
+      face(
+        "#303c40",
+        rim(side, 0.39, 1.05),
+        rim(side + 1, 0.39, 1.05),
+        rim(side + 1, 0.17, 1.05),
+        rim(side, 0.17, 1.05),
+      );
+      face(
+        "#929b98",
+        rim(side, 0.17, 1.05),
+        rim(side + 1, 0.17, 1.05),
+        [-0.2, 0.99, -1.53],
+      );
+    }
+  }
   if (model === "kartal") {
     for (const side of [-1, 1]) {
       box(color, side * 1.13 - 0.11, 0.45, -1.98, 0.22, 0.67, 1.28);
@@ -239,6 +348,8 @@ function paintCar(
     flat(c, part.color, part.points);
     if (part !== rear) continue;
     rearTrim(-0.97, 0.56, 1.94, 0.18, "#443633");
+    if (model === "akim")
+      rearTrim(-0.92, 0.65, 1.84, 0.07, brake ? "#fff5d7" : "#ff6760");
     for (const x of [-0.9, 0.45]) {
       rearTrim(x, 0.585, 0.45, 0.122, brake ? "#ffc98a" : "#ef654f");
       rearTrim(x + 0.06, 0.65, 0.33, 0.033, brake ? "#fff4b7" : "#ffb887");
@@ -253,6 +364,8 @@ export function renderPrix(
   braking: boolean,
 ) {
   const { length: LENGTH, roadAt } = CIRCUITS[s.track];
+  const land = landscapes[s.track];
+  const night = s.track === "tersane";
   const w = c.canvas.width,
     h = c.canvas.height;
   if (!w || !h) return;
@@ -283,7 +396,7 @@ export function renderPrix(
       depth,
     };
   };
-  c.fillStyle = "#94b9bf";
+  c.fillStyle = s.track === "fener" ? "#94b9bf" : land.ridge[1];
   c.fillRect(0, 0, w, h);
   if (s.track === "fener" && sky?.complete && sky.naturalWidth) {
     const imageH = horizon * 1.26,
@@ -300,17 +413,29 @@ export function renderPrix(
     c.drawImage(sky, sampleX, sampleY, sampleW, sampleH, 0, 0, w, imageH);
   }
   if (s.track !== "fener") {
-    const salt = s.track === "tuz",
-      gradient = c.createLinearGradient(0, 0, 0, horizon);
-    gradient.addColorStop(0, salt ? "#4b718e" : "#476e83");
-    gradient.addColorStop(1, salt ? "#f9d4ad" : "#dfdbbb");
+    const gradient = c.createLinearGradient(0, 0, 0, horizon);
+    gradient.addColorStop(0, land.sky);
+    gradient.addColorStop(1, land.haze);
     c.fillStyle = gradient;
     c.fillRect(0, 0, w, horizon + 2);
     const x = w * (0.55 + 0.34 * Math.sin(yaw + 0.9)),
       y = horizon * 0.44;
-    c.fillStyle = salt ? "#ffe5b4" : "#f3eac1";
+    if (night) {
+      c.fillStyle = "#d3dce9";
+      for (let star = 0; star < 72; star++) {
+        const angle = angleDelta(star * 2.39996, yaw);
+        if (Math.abs(angle) > 0.74) continue;
+        c.fillRect(
+          w * (0.5 + angle / 1.48),
+          horizon * (0.06 + ((star * 43) % 67) / 100),
+          1.6,
+          1.6,
+        );
+      }
+    }
+    c.fillStyle = land.sun;
     c.beginPath();
-    c.arc(x, y, h * 0.043, 0, Math.PI * 2);
+    c.arc(x, y, h * (night ? 0.027 : 0.043), 0, Math.PI * 2);
     c.fill();
     for (let layer = 0; layer < 2; layer++) {
       c.beginPath();
@@ -318,24 +443,37 @@ export function renderPrix(
       for (let i = 0; i <= 64; i++) {
         const angle = yaw + (i / 64 - 0.5) * 1.3;
         const jag =
-          (0.5 + 0.5 * Math.cos(angle * (salt ? 7 : 11) + layer * 3)) * 0.56 +
+          (0.5 +
+            0.5 * Math.cos(angle * (s.track === "tuz" ? 7 : 11) + layer * 3)) *
+            0.56 +
           (0.5 + 0.5 * Math.cos(angle * 19 + 1)) * 0.33 +
           (0.5 + 0.5 * Math.sin(angle * 47)) * 0.11;
         c.lineTo(
           (i * w) / 64,
-          horizon - h * (salt ? 0.09 : 0.22) * jag * (layer ? 0.58 : 1),
+          horizon - h * land.relief * jag * (layer ? 0.58 : 1),
         );
       }
       c.lineTo(w, horizon + 6);
       c.closePath();
-      c.fillStyle = salt
-        ? layer
-          ? "#b9aca0"
-          : "#b2acb0"
-        : layer
-          ? "#7e9082"
-          : "#a3b0a1";
+      c.fillStyle = land.ridge[layer];
       c.fill();
+    }
+    if (night) {
+      // A ring of dock buildings and navigation lights stays fixed to the world as the camera turns.
+      for (let block = 0; block < 44; block++) {
+        const angle = angleDelta((block * 2 * Math.PI) / 44, yaw);
+        if (Math.abs(angle) > 0.87) continue;
+        const left = w * (0.5 + angle / 1.48);
+        const width = w * (0.035 + ((block * 7) % 6) * 0.009);
+        const top = horizon - h * (0.014 + ((block * 11) % 9) * 0.005);
+        c.fillStyle = "#293744";
+        c.fillRect(left, top, width, horizon - top + 4);
+        c.fillStyle = block % 3 ? "#dbb17c" : "#8bb7bd";
+        for (let window = 1; window <= 4; window++) {
+          if ((window + block) % 3)
+            c.fillRect(left + (width * window) / 5, top + 2, width * 0.1, 1.4);
+        }
+      }
     }
   }
   const verge = c.createLinearGradient(
@@ -345,9 +483,9 @@ export function renderPrix(
     horizon + h * 0.21,
   );
   verge.addColorStop(0, "#87999100");
-  verge.addColorStop(0.24, s.track === "tuz" ? "#c8c4af" : "#899b8b");
-  verge.addColorStop(0.66, s.track === "tuz" ? "#e0d5bc" : "#7c916c");
-  verge.addColorStop(1, s.track === "tuz" ? "#c3baa4" : "#71865d");
+  verge.addColorStop(0.24, land.ground[0]);
+  verge.addColorStop(0.66, land.ground[1]);
+  verge.addColorStop(1, land.ground[2]);
   c.fillStyle = verge;
   c.fillRect(0, horizon + h * 0.01, w, h);
   function pixel(row: Surface, x: number, height = 0) {
@@ -378,34 +516,22 @@ export function renderPrix(
       near = roadAt(d),
       roadS = ((d % LENGTH) + LENGTH) % LENGTH;
     const alt = Math.abs(i % 2) === 0;
+    band(near, far, -ROAD - 8, ROAD + 8, land.grass[alt ? 0 : 1]);
     band(
       near,
       far,
-      -ROAD - 8,
-      ROAD + 8,
-      s.track === "tuz"
-        ? alt
-          ? "#ded5b9"
-          : "#dbd1b6"
-        : alt
-          ? "#89986a"
-          : "#87966a",
+      -ROAD - 3.6,
+      ROAD + 3.6,
+      night ? "#65727a" : alt ? "#beab85" : "#c0ac87",
     );
-    band(near, far, -ROAD - 3.6, ROAD + 3.6, alt ? "#beab85" : "#c0ac87");
+    band(near, far, -ROAD - 0.6, ROAD + 0.6, alt ? "#f5e3bb" : land.kerb);
     band(
       near,
       far,
-      -ROAD - 0.6,
-      ROAD + 0.6,
-      alt
-        ? "#f5e3bb"
-        : s.track === "kemer"
-          ? "#408c83"
-          : s.track === "tuz"
-            ? "#5082a1"
-            : "#b85137",
+      -ROAD,
+      ROAD,
+      night ? (alt ? "#38414d" : "#39424f") : alt ? "#555b5e" : "#575d60",
     );
-    band(near, far, -ROAD, ROAD, alt ? "#555b5e" : "#575d60");
     for (const side of [-1, 1]) {
       band(near, far, side * ROAD, side * (ROAD - 0.14), "#e1dfca");
       band(
@@ -449,7 +575,7 @@ export function renderPrix(
       for (const side of [-1, 1])
         band(near, far, side * 2.15, side * 2.24, "#e5ddbd");
     if (
-      s.track !== "tuz" &&
+      (s.track === "fener" || s.track === "kemer") &&
       Math.abs(i % 4) === 0 &&
       roadS > 89 &&
       roadS < LENGTH - 16

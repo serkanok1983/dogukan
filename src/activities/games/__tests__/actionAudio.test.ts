@@ -23,6 +23,11 @@ function audioRig() {
   const out = {} as AudioNode;
   const ac = {
     state: "running",
+    currentTime: 3,
+    createGain: vi.fn(() => ({
+      connect: vi.fn(), disconnect: vi.fn(),
+      gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+    })),
     createBuffer: vi.fn((_channels: number, length: number) => {
       const samples = new Float32Array(length);
       return { getChannelData: () => samples };
@@ -57,14 +62,17 @@ describe("Aksiyon efektleri", () => {
     expect(ac.createBuffer).toHaveBeenCalledTimes(2);
     expect(sources[0].buffer).toBe(sources[1].buffer);
     expect(sources[2].buffer).not.toBe(sources[0].buffer);
-    for (const s of sources) {
+    for (const [index, s] of sources.entries()) {
       const wave = s.buffer!.getChannelData(0);
       expect(wave.some((v) => Math.abs(v) > 0.04)).toBe(true);
       expect(wave.every((v) => Math.abs(v) < 0.7)).toBe(true);
       expect(s.start).toHaveBeenCalledOnce();
-      expect(s.connect).toHaveBeenCalledWith(out);
+      const gain = ac.createGain.mock.results[index].value;
+      expect(s.connect).toHaveBeenCalledWith(gain);
+      expect(gain.connect).toHaveBeenCalledWith(out);
       s.onended?.();
       expect(s.disconnect).toHaveBeenCalledOnce();
+      expect(gain.disconnect).toHaveBeenCalledOnce();
     }
     expect(sources[1].playbackRate.value).toBe(0.8);
   });
@@ -78,10 +86,11 @@ describe("Aksiyon efektleri", () => {
     playActionCue("nitro");
     expect(sources).toHaveLength(0);
   });
-  it("üst üste çok sayıda temasta en eski sesi bırakır", () => {
-    const { sources } = audioRig();
+  it("üst üste çok sayıda temasta en eski sesi sıfıra indirip sonra bırakır", () => {
+    const { ac, sources } = audioRig();
     for (let i = 0; i < 14; i++) playActionCue("rail");
-    expect(sources[0].stop).toHaveBeenCalledOnce();
+    expect(ac.createGain.mock.results[0].value.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0, 3.008);
+    expect(sources[0].stop).toHaveBeenCalledWith(3.009);
     expect(sources[1].stop).toHaveBeenCalledOnce();
     expect(sources[2].stop).not.toHaveBeenCalled();
   });

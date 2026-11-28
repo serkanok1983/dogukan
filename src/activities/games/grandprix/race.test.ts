@@ -1,7 +1,43 @@
 import { describe, expect, it } from "vitest";
 import { angleDelta, LENGTH, ROAD, roadAt } from "./circuit";
-import { cornerAdvice, FINISH, newPrix, stepPrix } from "./race";
+import { cornerAdvice, FINISH, newPrix, stepPrix, type PrixCar } from "./race";
 describe("Viraj GP sürüşü", () => {
+  it("elektrikli araç gaz kesince daha hızlı yavaşlar, pikap çakılda daha çok hız korur", () => {
+    const coast = (car: PrixCar, offset: number) => {
+      const s = newPrix("tersane", car);
+      Object.assign(s, {
+        lights: 0,
+        distance: 30,
+        offset,
+        speed: 25,
+        rivals: [],
+      });
+      for (let i = 0; i < 30; i++)
+        stepPrix(s, { gas: false, brake: false, steer: 0 }, 1 / 60);
+      return s.speed;
+    };
+    expect(coast("akim", 0)).toBeLessThan(coast("mercan", 0) - 2);
+    expect(coast("tufan", ROAD + 2)).toBeGreaterThan(
+      coast("mercan", ROAD + 2) + 3,
+    );
+  });
+  it("rakibin arkasındaki hava koridoruna girmek hızlanmayı artırır, yana çıkmak etkiyi keser", () => {
+    const line = (offset: number) => {
+      const s = newPrix("yayla", "akim");
+      Object.assign(s, { lights: 0, distance: 25, offset: 0, speed: 29 });
+      s.rivals = [s.rivals[0]];
+      Object.assign(s.rivals[0], { distance: 37, speed: 29, offset });
+      stepPrix(s, { gas: true, brake: false, steer: 0 }, 1 / 60);
+      return s;
+    };
+    const slip = line(0),
+      beside = line(5);
+    expect(slip.drafting).toBe(true);
+    expect(beside.drafting).toBe(false);
+    expect(slip.speed).toBeGreaterThan(beside.speed);
+    stepPrix(slip, { gas: false, brake: true, steer: 0 }, 1 / 60);
+    expect(slip.drafting).toBe(false);
+  });
   it("finiş çizgisinin iki yanında konum ve teğet birleşir", () => {
     const start = roadAt(0.01),
       end = roadAt(LENGTH - 0.01);

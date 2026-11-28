@@ -245,9 +245,105 @@ function makeTrackside(id: CircuitId) {
     board(corner - 50, side, 50);
   }
 
-  for (const fraction of [0.14, 0.38, 0.71, 0.87]) {
+  const landmarks = [0.14, 0.38, 0.71, 0.87];
+  for (const [index, fraction] of landmarks.entries()) {
     const { box, face } = station(length * fraction, 0, 4, 25);
-    if (id === "kemer") {
+    if (id === "tersane") {
+      // Twin dock cranes carry a lit trolley above the S bends.
+      const amber: Palette = ["#dc9b4d", "#856444", "#f9cb77"];
+      const x = (index % 2 ? -1 : 1) * (ROAD + 6);
+      const reach = -Math.sign(x);
+      for (const z of [-2.8, 2.8]) {
+        box(x - 0.38, 0, z - 0.4, 0.76, 12, 0.8, amber);
+        face("#ae814f", [x, 3, z], [x, 4.1, z], [x, 10, -z], [x, 8.9, -z]);
+      }
+      box(x - 0.58, 11.64, -3.25, 1.16, 0.74, 6.5, amber);
+      const end = x + reach * 17;
+      box(Math.min(end, x), 11.9, -0.46, 17, 0.94, 0.92, amber);
+      for (let step = 0; step < 4; step++) {
+        const a = x + reach * step * 4,
+          b = a + reach * 4;
+        face(
+          "#765a43",
+          [a, 12, -0.47],
+          [a + reach * 0.5, 12, -0.47],
+          [b, 12.78, -0.47],
+          [b - reach * 0.5, 12.78, -0.47],
+        );
+      }
+      box(end - 0.87, 10.84, -0.82, 1.74, 1.08, 1.64, navy);
+      box(end - 0.7, 10.76, -0.83, 1.4, 0.2, 1.66, [
+        "#fff4be",
+        "#ffbc70",
+        "#fff4be",
+      ]);
+      const quay = -x;
+      for (const [stack, colors] of [navy, orange, steel].entries()) {
+        const z = stack * 5 - 8;
+        box(quay - 1.6, 0, z, 3.2, 2.4, 4.9, colors);
+        if (stack === 1) box(quay - 1.6, 2.42, z, 3.2, 2.4, 4.9, navy);
+        for (let rib = 0; rib < 4; rib++) {
+          const y = stack === 1 ? 2.42 : 0;
+          const panelX = quay + (quay < 0 ? 1.6 : -1.6);
+          face(
+            "#719093",
+            [panelX, y + 0.16, z + rib + 0.35],
+            [panelX, y + 2.22, z + rib + 0.35],
+            [panelX, y + 2.22, z + rib + 0.47],
+            [panelX, y + 0.16, z + rib + 0.47],
+          );
+        }
+      }
+    } else if (id === "yayla") {
+      // Curved, striped envelopes over baskets can be seen from both sides of the circuit.
+      const x = (index % 2 ? 1 : -1) * (ROAD + 9);
+      const lift = 3.8 + (index % 3) * 2.9;
+      const bands =
+        index % 2
+          ? ["#d57152", "#ffcf85", "#ac5055", "#ffe1a4"]
+          : ["#267882", "#73cbbe", "#f2bf77", "#f8d897"];
+      const rings = [
+        [0.54, 0],
+        [2.85, 3.25],
+        [3.45, 5.2],
+        [2.55, 7.25],
+        [0.3, 8.25],
+      ];
+      const point = (side: number, [radius, height]: number[]): Vertex => {
+        const angle = (side * Math.PI) / 4;
+        return [
+          x + Math.cos(angle) * radius,
+          lift + 1.8 + height,
+          Math.sin(angle) * radius,
+        ];
+      };
+      for (let side = 0; side < 8; side++) {
+        for (let ring = 0; ring < rings.length - 1; ring++) {
+          face(
+            bands[(side + (ring === 1 ? 2 : 0)) % bands.length],
+            point(side, rings[ring]),
+            point(side + 1, rings[ring]),
+            point(side + 1, rings[ring + 1]),
+            point(side, rings[ring + 1]),
+          );
+        }
+      }
+      box(x - 0.56, lift, -0.44, 1.12, 0.63, 0.88, [
+        "#996145",
+        "#76493b",
+        "#edc189",
+      ]);
+      for (const side of [-1, 1]) {
+        const rope = x + side * 0.45;
+        face(
+          "#655145",
+          [rope, lift + 0.63, -0.4],
+          [rope + 0.07, lift + 0.63, -0.4],
+          [rope + 0.07, lift + 1.81, 0],
+          [rope, lift + 1.81, 0],
+        );
+      }
+    } else if (id === "kemer") {
       // Stone viaduct with a large central span over the road.
       for (const side of [-1, 1]) {
         const x = side * (ROAD + 3);
@@ -281,6 +377,51 @@ function makeTrackside(id: CircuitId) {
               h + Math.sin(a) * 2.9 + Math.cos(a) * 0.58,
               z,
             ],
+          );
+        }
+      }
+    }
+  }
+  if (id === "yayla") {
+    const sandstone = [
+      "#c89271",
+      "#a77158",
+      "#ddaa83",
+      "#bc8364",
+      "#a87155",
+      "#cd9674",
+    ];
+    for (const [group, fraction] of [
+      0.12, 0.25, 0.42, 0.61, 0.77, 0.93,
+    ].entries()) {
+      const side = group % 2 ? -1 : 1;
+      const x = side * (ROAD + 14);
+      const { face } = station(length * fraction, x, 5, 15);
+      for (let spire = 0; spire < 3; spire++) {
+        const cx = x + (spire - 1) * 3.9,
+          cz = (spire % 2) * 3.8;
+        const height = 5.5 + ((spire + group) % 3) * 2.1;
+        const ring = (index: number, radius: number, y: number): Vertex => {
+          const angle = (index * Math.PI) / 3;
+          return [
+            cx + Math.cos(angle) * radius,
+            y,
+            cz + Math.sin(angle) * radius,
+          ];
+        };
+        for (let j = 0; j < 6; j++) {
+          face(
+            sandstone[j],
+            ring(j, 2.25, 0),
+            ring(j + 1, 2.25, 0),
+            ring(j + 1, 1.05, height * 0.72),
+            ring(j, 1.05, height * 0.72),
+          );
+          face(
+            j % 2 ? "#8c6357" : "#a47866",
+            ring(j, 1.39, height * 0.72),
+            ring(j + 1, 1.39, height * 0.72),
+            [cx + 0.28, height, cz],
           );
         }
       }

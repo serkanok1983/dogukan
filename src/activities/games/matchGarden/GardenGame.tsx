@@ -17,6 +17,7 @@ import { flushProgress } from "@/lib/progress/store";
 import { haptic } from "@/lib/haptics";
 import { playActionCue } from "../actionAudio";
 import {
+  LANTERN,
   MOTIFS,
   gardenHint,
   gardenPlan,
@@ -26,7 +27,6 @@ import {
   playGarden,
   restoreGarden,
   SIDE,
-  stageIndex,
   type Garden,
 } from "./garden";
 import {
@@ -35,14 +35,17 @@ import {
   center,
   drawPiece,
   gleam,
+  icePane,
   INKS,
   paintGarden,
+  paintMoonCourt,
 } from "./art";
 import "./garden.css";
 
 type Frame = {
   board: number[];
   moss: number[];
+  ice: number[];
   time: number;
   kind: "swap" | "spark" | "fall";
   pair?: [number, number];
@@ -50,10 +53,14 @@ type Frame = {
   blasted?: number[];
   fall?: number[];
   combo?: number;
+  lit?: number[];
+  melted?: number[];
 };
 type Animation = { frames: Frame[]; elapsed: number; cue: number };
 const ICONS = ["🌷", "🍃", "☀️", "💧", "🍇"];
 const CELL = BOARD_SIZE / SIDE;
+const ICE_TIP = "Buzlu taşı aynı renkle eşleştir.";
+const LANTERN_TIP = "Fenerin yanında taş eşleştir.";
 
 function drawFrame(
   c: CanvasRenderingContext2D,
@@ -62,9 +69,20 @@ function drawFrame(
   t: number,
   selected: number | null,
   hint: number[],
+  night: boolean,
 ) {
   const board = frame?.board ?? world.board;
-  boardBed(c, board, frame?.moss ?? world.moss, selected, hint);
+  const ice = frame?.ice ?? world.ice;
+  boardBed(
+    c,
+    board,
+    frame?.moss ?? world.moss,
+    selected,
+    hint,
+    night,
+    frame?.lit ?? [],
+    t,
+  );
   const eased = t * t * (3 - 2 * t);
   for (let i = 0; i < board.length; i++) {
     if (board[i] < 0) continue;
@@ -83,7 +101,12 @@ function drawFrame(
       c.save();
       const col = i % SIDE;
       let upper = i;
-      while (upper >= SIDE && board[upper - SIDE] >= 0) upper -= SIDE;
+      while (
+        upper >= SIDE &&
+        board[upper - SIDE] >= 0 &&
+        !ice.includes(upper - SIDE)
+      )
+        upper -= SIDE;
       c.beginPath();
       c.rect(
         col * CELL,
@@ -96,8 +119,11 @@ function drawFrame(
       c.restore();
     } else drawPiece(c, board[i], x, y, scale);
   }
+  for (const i of ice) icePane(c, i, frame?.melted?.includes(i) ? t : 0);
   if (frame?.kind === "spark") {
     frame.cleared?.forEach((i) => gleam(c, i, t, INKS[board[i] % 5][0]));
+    frame.melted?.forEach((i) => gleam(c, i, t, "#a6eaff"));
+    frame.lit?.forEach((i) => gleam(c, i, t, "#ffc159"));
     for (const i of frame.blasted ?? []) {
       const kind = Math.floor(board[i] / 5),
         [x, y] = center(i);
@@ -118,17 +144,24 @@ function drawFrame(
   }
 }
 
-function Pavilion({ level, won }: { level: number; won: boolean }) {
+function Pavilion({
+  plan,
+  won,
+}: {
+  plan: ReturnType<typeof gardenPlan>;
+  won: boolean;
+}) {
   const ref = useRef<HTMLCanvasElement>(null);
-  const done = stageIndex(level) + (won ? 1 : 0);
-  const chapter = Math.floor((level - 1) / 4);
+  const done = plan.stageInCourt + (won ? 1 : 0);
+  const { courtNumber, night } = plan;
   useEffect(() => {
     const canvas = ref.current,
       c = canvas?.getContext("2d");
     if (!canvas || !c) return;
     c.setTransform(2, 0, 0, 2, 0, 0);
-    paintGarden(c, done, chapter);
-  }, [done, chapter]);
+    if (night) paintMoonCourt(c, done);
+    else paintGarden(c, done, courtNumber - 1);
+  }, [done, courtNumber, night]);
   return (
     <canvas
       className="gf-garden-painting"
@@ -136,7 +169,7 @@ function Pavilion({ level, won }: { level: number; won: boolean }) {
       width={1360}
       height={364}
       role="img"
-      aria-label={`${chapter + 1}. avlu, dört yapıdan ${done} tanesi onarıldı`}
+      aria-label={`${courtNumber}. avlu, dört yapıdan ${done} tanesi onarıldı`}
     />
   );
 }
@@ -146,6 +179,7 @@ export default function GardenGame() {
   const { resetMilestones, reportLevel, submitFinal } =
     useGameScore("royal-match");
   const [world, setWorld] = useState(newGarden);
+  const plan = gardenPlan(world.level, world.expansionStart);
   const [selected, setSelected] = useState<number | null>(null);
   const [hint, setHint] = useState<number[]>([]);
   const [message, setMessage] = useState("");
@@ -208,10 +242,20 @@ export default function GardenGame() {
           if (frame.kind === "spark") {
             const combo = frame.combo ?? 1;
             playActionCue(
-              frame.blasted?.length ? "overload" : "glassBrick",
+              frame.blasted?.length
+                ? "overload"
+                : frame.lit?.length
+                  ? "checkpoint"
+                  : frame.melted?.length
+                    ? "prism"
+                    : "glassBrick",
               Math.min(1.5, 0.94 + combo * 0.09),
             );
-            haptic(frame.blasted?.length ? "hit" : "tick");
+            haptic(
+              frame.blasted?.length || frame.lit?.length || frame.melted?.length
+                ? "hit"
+                : "tick",
+            );
             if (combo > 1) setMessage(`${combo} zincir!`);
           }
         }
@@ -231,13 +275,13 @@ export default function GardenGame() {
         }
         if (frame) t = Math.min(1, anim.elapsed / frame.time);
       }
-      drawFrame(c, model.current, frame, t, selected, hint);
+      drawFrame(c, model.current, frame, t, selected, hint, plan.night);
       last = ts;
       if (animation.current && running) raf = requestAnimationFrame(render);
     };
     const resize = () => {
       size();
-      drawFrame(c, model.current, undefined, 0, selected, hint);
+      drawFrame(c, model.current, undefined, 0, selected, hint, plan.night);
     };
     size();
     raf = requestAnimationFrame(render);
@@ -248,7 +292,7 @@ export default function GardenGame() {
       cancelAnimationFrame(raf);
       observer.disconnect();
     };
-  }, [world, selected, hint, busy, running]);
+  }, [world, selected, hint, busy, running, plan.night]);
 
   const doMove = (a: number, b: number) => {
     if (
@@ -259,6 +303,18 @@ export default function GardenGame() {
     )
       return;
     const current = model.current;
+    if (
+      [a, b].some(
+        (i) => current.ice.includes(i) || current.board[i] === LANTERN,
+      )
+    ) {
+      setMessage(
+        [a, b].some((i) => current.ice.includes(i)) ? ICE_TIP : LANTERN_TIP,
+      );
+      setSelected(null);
+      setHint([]);
+      return;
+    }
     if (current.board[a] < 0 || current.board[b] < 0) return;
     setHint([]);
     setSelected(null);
@@ -268,6 +324,7 @@ export default function GardenGame() {
       {
         board: current.board,
         moss: current.moss,
+        ice: current.ice,
         kind: "swap",
         pair: [a, b],
         time: 130,
@@ -278,6 +335,7 @@ export default function GardenGame() {
       frames.push({
         board: turn.swapped,
         moss: current.moss,
+        ice: current.ice,
         kind: "swap",
         pair: [a, b],
         time: 150,
@@ -290,6 +348,9 @@ export default function GardenGame() {
         frames.push({
           board: wave.before,
           moss: wave.moss,
+          ice: wave.ice,
+          lit: wave.lit,
+          melted: wave.melted,
           kind: "spark",
           time: 210,
           cleared: wave.cleared,
@@ -299,6 +360,7 @@ export default function GardenGame() {
         frames.push({
           board: wave.after,
           moss: wave.mossAfter,
+          ice: wave.iceAfter,
           kind: "fall",
           time: 245,
           fall: wave.fall,
@@ -306,11 +368,15 @@ export default function GardenGame() {
       }
       note = turn.shuffled
         ? "Taşlar yeniden dizildi."
-        : turn.waves.length > 1
-          ? `${turn.waves.length} zincir!`
-          : turn.waves.some((w) => w.made.length)
-            ? "Özel taşı bir komşusuyla kaydır."
-            : "";
+        : turn.waves.some((w) => w.lit.length)
+          ? "Fener yandı!"
+          : turn.waves.some((w) => w.melted.length)
+            ? "Buz kırıldı!"
+            : turn.waves.length > 1
+              ? `${turn.waves.length} zincir!`
+              : turn.waves.some((w) => w.made.length)
+                ? "Özel taşı bir komşusuyla kaydır."
+                : "";
       if (turn.state.status !== "play") {
         if (turn.state.status === "won") reportLevel(turn.state.level);
         void submitFinal(turn.state.score, { level: turn.state.level });
@@ -323,13 +389,13 @@ export default function GardenGame() {
     setBusy(true);
   };
   const tap = (i: number) => {
-    if (
-      !running ||
-      busy ||
-      model.current.status !== "play" ||
-      model.current.board[i] < 0
-    )
+    if (!running || busy || model.current.status !== "play") return;
+    if (model.current.ice.includes(i) || model.current.board[i] === LANTERN) {
+      setMessage(model.current.ice.includes(i) ? ICE_TIP : LANTERN_TIP);
+      setSelected(null);
       return;
+    }
+    if (model.current.board[i] < 0) return;
     if (selected !== null && neighbours(selected, i)) {
       doMove(selected, i);
       return;
@@ -354,7 +420,11 @@ export default function GardenGame() {
     )
       return;
     const cell = cellAt(e);
-    if (cell < 0 || model.current.board[cell] < 0) return;
+    if (
+      cell < 0 ||
+      (model.current.board[cell] < 0 && model.current.board[cell] !== LANTERN)
+    )
+      return;
     e.currentTarget.focus({ preventScroll: true });
     e.currentTarget.setPointerCapture(e.pointerId);
     finger.current = { id: e.pointerId, x: e.clientX, y: e.clientY, cell };
@@ -403,7 +473,8 @@ export default function GardenGame() {
   };
   const showHint = () => {
     if (!running || busy || world.status !== "play") return;
-    const pair = gardenHint(world.board, world.targets, world.moss) ?? [];
+    const pair =
+      gardenHint(world.board, world.targets, world.moss, world.ice) ?? [];
     setSelected(null);
     setHint(pair);
     setMessage("İşaretli taşları kaydır.");
@@ -418,13 +489,14 @@ export default function GardenGame() {
     resetMilestones();
     playActionCue("checkpoint");
   };
-  const plan = gardenPlan(world.level),
-    done = world.status !== "play" && !busy;
+  const done = world.status !== "play" && !busy;
+  const lanterns = world.board.filter((tile) => tile === LANTERN).length;
   return (
     <section
       className="gf-garden"
       aria-label="Saray Bahçesi"
       data-level={world.level}
+      data-court={plan.night ? "ay" : "saray"}
     >
       <header className="gf-garden-header">
         <div>
@@ -437,8 +509,10 @@ export default function GardenGame() {
         </div>
       </header>
       <div className="gf-garden-panorama">
-        <Pavilion level={world.level} won={world.status === "won" && !busy} />
-        <span>{Math.floor((world.level - 1) / 4) + 1}. avlu</span>
+        <Pavilion plan={plan} won={world.status === "won" && !busy} />
+        <span>
+          {plan.night ? "Ay Işığı Avlusu" : `${plan.courtNumber}. avlu`}
+        </span>
       </div>
       <div className="gf-garden-targets" aria-label="Bölüm hedefleri">
         {plan.targets.map(
@@ -457,6 +531,18 @@ export default function GardenGame() {
           <span aria-label={`Yosun hedefi, kalan ${world.moss.length}`}>
             <i aria-hidden="true">🌿</i>
             {world.moss.length || "✓"}
+          </span>
+        )}
+        {plan.lanterns.length > 0 && (
+          <span aria-label={`Fener hedefi, kalan ${lanterns}`}>
+            <i aria-hidden="true">🏮</i>
+            {lanterns || "✓"}
+          </span>
+        )}
+        {plan.ice.length > 0 && (
+          <span aria-label={`Buz hedefi, kalan ${world.ice.length}`}>
+            <i aria-hidden="true">🧊</i>
+            {world.ice.length || "✓"}
           </span>
         )}
         <strong>{world.score} puan</strong>
@@ -497,9 +583,13 @@ export default function GardenGame() {
       <footer className="gf-garden-footer">
         <p aria-live="polite">
           {message ||
-            (world.moss.length
-              ? "Yosunlu karelerde taş eşleştir."
-              : "Üç aynı taşı yan yana getir.")}
+            (lanterns
+              ? LANTERN_TIP
+              : world.ice.length
+                ? ICE_TIP
+                : world.moss.length
+                  ? "Yosunlu karelerde taş eşleştir."
+                  : "Üç aynı taşı yan yana getir.")}
         </p>
         {!done && (
           <button

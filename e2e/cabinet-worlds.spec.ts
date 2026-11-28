@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { KEYS, frontierKey, gardenKey, progressKey, valleyKey } from "../src/lib/storage";
-import { SIDE, newGarden, gardenHint, type Garden } from "../src/activities/games/matchGarden/garden";
+import { LANTERN, SIDE, newGarden, gardenHint, type Garden } from "../src/activities/games/matchGarden/garden";
+import { commandChart } from "../src/activities/games/frontiers/commandView";
+import { MISSIONS } from "../src/activities/games/frontiers/command";
 import { act, valley } from "../src/activities/games/voxel/valley";
 
 test.beforeEach(async ({ page, context, baseURL }) => {
@@ -95,4 +97,100 @@ test("eski kıyı kaydı ormana gidiş dönüşte kendi adasını ve malzemeleri
   expect(saved.pack).toBe(original.pack);
   expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).world.bag.wood, frontierKey("serkan"))).toBe(6);
   expect(await page.evaluate(key => localStorage.getItem(key), frontierKey("dogukan"))).toBeNull();
+});
+
+test("Ada Komutanı tam ekran haritada döndürmeden sonra da doğru kuleye emir verir", async ({ page }) => {
+  await page.goto("aktivite/ada-komutani/");
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  const map = page.locator(".gf-frontier-command canvas");
+  for (const viewport of [{ width: 375, height: 547 }, { width: 568, height: 320 }]) {
+    await page.setViewportSize(viewport);
+    const rect = (await map.boundingBox())!;
+    const bar = (await page.locator(".gf-topbar").boundingBox())!;
+    expect(rect.width).toBe(viewport.width);
+    expect(rect.y).toBe(bar.y + bar.height);
+    expect(rect.y + rect.height).toBe(viewport.height);
+    await page.getByRole("button", { name: "Koru" }).tap();
+    const area = (await page.locator(".gf-command-map-area").boundingBox())!;
+    const chart = commandChart(area);
+    const point = chart.project(MISSIONS[0].relays[1]);
+    await page.touchscreen.tap(point.x, point.y - 13 * chart.scale);
+    await expect(page.getByText("Filo 2. kuleye gidiyor.")).toBeVisible();
+  }
+});
+
+test("Prizma Kalesi'nde geri kayarken ateş edilebilir ve bırakılan yön durur", async ({ page, context }) => {
+  await page.goto("aktivite/prizma-kalesi/");
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  const finger = async (name: string, id: number) => {
+    const rect = (await button(name).boundingBox())!;
+    return { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2, id };
+  };
+  // Read the white player arrow from the visible minimap to verify actual movement.
+  const marker = () => page.locator(".gf-frontier-prism canvas").evaluate(el => {
+    const canvas = el as HTMLCanvasElement;
+    const { data } = canvas.getContext("2d")!.getImageData(canvas.width - 77, 12, 65, 40);
+    let sum = 0, count = 0;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] < 247 || data[i+1] < 247 || data[i+2] < 247) continue;
+      count++;
+      sum += (i / 4) % 65;
+    }
+    return count ? sum / count : -1;
+  });
+  const cdp = await context.newCDPSession(page);
+  const forward = await finger("İleri", 1), back = await finger("Geri", 1), fire = await finger("Atış", 2);
+  await expect.poll(marker).toBeGreaterThan(0);
+  const start = await marker();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [forward] });
+  await expect.poll(marker).toBeGreaterThan(start + 6);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [forward, fire] });
+  const ahead = await marker();
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [back, fire] });
+  await expect(button("Geri")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("Atış")).toHaveAttribute("aria-pressed", "true");
+  await expect(button("İleri")).toHaveAttribute("aria-pressed", "false");
+  await expect.poll(marker).toBeLessThan(ahead - 3);
+  await cdp.send("Input.dispatchTouchEvent", { type: "touchCancel", touchPoints: [] });
+  await expect(button("Geri")).toHaveAttribute("aria-pressed", "false");
+  await expect(button("Atış")).toHaveAttribute("aria-pressed", "false");
+  const stop = await marker();
+  await page.waitForTimeout(200);
+  expect(await marker()).toBeCloseTo(stop, 1);
+});
+
+test("Ay Işığı Avlusu'nda fenerler ve buz dokunarak temizlenir, dört onarım kaydedilir", async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const key = gardenKey("serkan");
+  const saved = newGarden(5);
+  await page.addInitScript(({ key, saved }) => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(saved));
+  }, { key, saved });
+  await page.goto("aktivite/royal-match/");
+  const start = page.getByRole("button", { name: "Başla", exact: true });
+  await start.tap();
+  const read = (): Promise<Garden> => page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
+  for (let level = 5; level <= 8; level++) {
+    let game = await read();
+    expect(game.level).toBe(level);
+    while (game.status === "play") {
+      await expect(page.getByRole("button", { name: "Hamle ipucu" })).toBeEnabled();
+      const box = (await page.getByRole("application", { name: /Eşleştirme tahtası/ }).boundingBox())!;
+      const pair = gardenHint(game.board, game.targets, game.moss, game.ice);
+      expect(pair).toBeTruthy();
+      for (const i of pair!) await page.touchscreen.tap(box.x + (i % SIDE + 0.5) * box.width / SIDE,
+        box.y + (Math.floor(i / SIDE) + 0.5) * box.height / SIDE);
+      await expect.poll(async () => (await read()).moves).toBe(game.moves - 1);
+      game = await read();
+    }
+    expect(game.status).toBe("won");
+    expect(game.ice).toHaveLength(0);
+    expect(game.board).not.toContain(LANTERN);
+    await page.getByRole("button", { name: /Sonraki bölüm/ }).tap();
+  }
+  await page.reload();
+  await start.tap();
+  await expect(page.locator(".gf-garden")).toHaveAttribute("data-level", "9");
 });

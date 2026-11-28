@@ -2,6 +2,7 @@ import { getMasterOutput } from "@/lib/sounds";
 import type { CarId } from "./garage";
 
 export type RoadSurface = "asphalt" | "gravel" | "ice" | "sand";
+type EngineId = CarId | "akim" | "tufan";
 const engines = {
   mercan: {
     wave: "sawtooth",
@@ -27,8 +28,24 @@ const engines = {
     cutoff: 1100,
   },
   bora: { wave: "triangle", idle: 64, revs: 3.8, harmonic: 1.51, cutoff: 730 },
+  vasak: { wave: "sawtooth", idle: 59, revs: 3.9, harmonic: 1.48, cutoff: 830 },
+  kirlangic: {
+    wave: "triangle",
+    idle: 105,
+    revs: 4.2,
+    harmonic: 2.98,
+    cutoff: 1440,
+  },
+  akim: { wave: "sine", idle: 122, revs: 5.1, harmonic: 2.015, cutoff: 1980 },
+  tufan: {
+    wave: "sawtooth",
+    idle: 46,
+    revs: 2.65,
+    harmonic: 1.503,
+    cutoff: 590,
+  },
 } as const satisfies Record<
-  CarId,
+  EngineId,
   {
     wave: OscillatorType;
     idle: number;
@@ -38,10 +55,10 @@ const engines = {
   }
 >;
 const tread = {
-  asphalt: { hz: 1460, level: 0.018 },
-  gravel: { hz: 910, level: 0.095 },
-  ice: { hz: 2200, level: 0.041 },
-  sand: { hz: 620, level: 0.087 },
+  asphalt: { hz: 390, level: 0.015 },
+  gravel: { hz: 620, level: 0.045 },
+  ice: { hz: 920, level: 0.027 },
+  sand: { hz: 330, level: 0.04 },
 };
 const noiseCache = new WeakMap<AudioContext, AudioBuffer>();
 function roadNoise(ac: AudioContext) {
@@ -49,16 +66,20 @@ function roadNoise(ac: AudioContext) {
   if (ready) return ready;
   const sample = ac.createBuffer(1, 16384, 22050);
   const data = sample.getChannelData(0);
-  let seed = 375;
+  let seed = 375,
+    rolling = 0;
   for (let i = 0; i < data.length; i++) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    data[i] = seed / 2147483648 - 1;
+    rolling = rolling * 0.84 + 0.16 * (seed / 2147483648 - 1);
+    // A smooth loop seam keeps the continuous tire bed free of repeated ticks.
+    const edge = Math.min(1, i / 128, (data.length - 1 - i) / 128);
+    data[i] = rolling * edge * 1.8;
   }
   noiseCache.set(ac, sample);
   return sample;
 }
 
-export function startRallyEngine(car: CarId = "mercan") {
+export function startRallyEngine(car: EngineId = "mercan") {
   const output = getMasterOutput();
   if (!output) return;
   const { ac, out } = output;
@@ -72,7 +93,10 @@ export function startRallyEngine(car: CarId = "mercan") {
     tireGain = ac.createGain();
   motor.type = voice.wave;
   exhaust.type = "triangle";
+  motor.frequency.value = voice.idle;
+  exhaust.frequency.value = voice.idle * voice.harmonic;
   filter.type = "lowpass";
+  filter.frequency.value = voice.cutoff;
   filter.Q.value = 0.55;
   gain.gain.value = 0;
   tires.buffer = roadNoise(ac);
@@ -97,12 +121,13 @@ export function startRallyEngine(car: CarId = "mercan") {
       surface: RoadSurface = "asphalt",
       handlingLoad = 0,
       throttle = true,
+      airborne = false,
     ) {
       const time = ac.currentTime;
       if (stopped || time < nextUpdate) return;
       nextUpdate = time + 0.05;
       const gear =
-        car === "poyraz"
+        car === "poyraz" || car === "akim"
           ? 0
           : speed < 18
             ? 0
@@ -128,9 +153,14 @@ export function startRallyEngine(car: CarId = "mercan") {
       );
       const load = Math.min(1, Math.abs(handlingLoad)),
         bed = tread[surface];
-      contact.frequency.setTargetAtTime(bed.hz + load * 780, time, 0.06);
+      tires.playbackRate.setTargetAtTime(
+        0.6 + Math.min(speed, 88) / 95,
+        time,
+        0.16,
+      );
+      contact.frequency.setTargetAtTime(bed.hz + load * 420, time, 0.08);
       tireGain.gain.setTargetAtTime(
-        Math.min(1, speed / 32) * (bed.level + load * 0.082),
+        airborne ? 0 : Math.min(1, speed / 32) * (bed.level + load * 0.03),
         time,
         0.055,
       );
@@ -140,7 +170,7 @@ export function startRallyEngine(car: CarId = "mercan") {
       stopped = true;
       const time = ac.currentTime;
       for (const bus of [gain, tireGain]) {
-        bus.gain.cancelScheduledValues(time);
+        // The active target must stay continuous until the release begins.
         bus.gain.setTargetAtTime(0, time, 0.008);
       }
       tires.onended = () => {
@@ -155,7 +185,7 @@ export function startRallyEngine(car: CarId = "mercan") {
         ])
           node.disconnect();
       };
-      for (const source of [motor, exhaust, tires]) source.stop(time + 0.04);
+      for (const source of [motor, exhaust, tires]) source.stop(time + 0.08);
     },
   };
 }

@@ -6,6 +6,7 @@ import {
   TRACKS,
   lapTime,
   readGarage,
+  sectionAt,
   type RouteId,
 } from "./garage";
 import {
@@ -101,7 +102,7 @@ describe("Yarış garajı", () => {
   }
 
   for (const route of ROUTES) {
-    it(`${route} dört araçla normal direksiyon ve nitro girişleriyle biter`, () => {
+    it(`${route} her araçla normal direksiyon ve nitro girişleriyle biter`, () => {
       for (const car of CAR_IDS) {
         const s = newRace(car, route as RouteId),
           events: RaceEvent[] = [];
@@ -127,4 +128,67 @@ describe("Yarış garajı", () => {
       }
     });
   }
+
+  it("rampayı bulunca kaya havada aşılır, yere inince aynı engele giren yavaşlar", () => {
+    const air = newRace("vasak", "lav");
+    const ground = newRace("kirlangic", "lav");
+    expect(ground.cells).toBe(2);
+    expect(air.body).toBe(4);
+    for (const s of [air, ground]) {
+      s.nextAt = s.finish;
+      s.distance = s.gateAt - 0.1;
+    }
+    steer(ground, 1);
+    ground.lateral = 1;
+    expect(stepRace(ground, 1 / 60)).not.toContain("launch");
+    steer(ground, -1);
+    expect(stepRace(air, 1 / 60)).toContain("launch");
+    const landed: RaceEvent[] = [];
+    const slowed: RaceEvent[] = [];
+    for (let i = 0; i < 90; i++) {
+      landed.push(...stepRace(air, 1 / 60));
+      slowed.push(...stepRace(ground, 1 / 60));
+    }
+    expect(landed.filter((e) => e === "clear")).toHaveLength(1);
+    expect(landed).toContain("land");
+    expect(landed).not.toContain("scuff");
+    expect(slowed).toContain("scuff");
+    expect(slowed).not.toContain("clear");
+  });
+
+  it("iki fenerin ikisi de geçilince kalkan verir, kırık çift bir sonrakine taşınmaz", () => {
+    const s = newRace("kirlangic", "bogaz");
+    s.nextAt = s.finish;
+    const cross = (hit: boolean) => {
+      const gate = nextGate(s)!;
+      s.distance = gate.at - 0.1;
+      s.lane = s.lateral = hit ? gate.lane : gate.lane === 0 ? 1 : 0;
+      return stepRace(s, 1 / 60);
+    };
+    expect(cross(true)).toContain("lit");
+    expect(cross(false)).not.toContain("pair");
+    expect(s.beaconLit).toBe(false);
+    cross(false);
+    expect(cross(true)).not.toContain("pair");
+    expect(s.shield).toBe(false);
+    cross(true);
+    expect(cross(true)).toContain("pair");
+    expect(s.pairs).toBe(1);
+    expect(s.shield).toBe(true);
+  });
+
+  it("yeni pistlerin üç etabı ayrı zeminden geçer ve yalnız kendi derecesini yükler", () => {
+    for (const route of ["lav", "bogaz"] as const) {
+      const length = TRACKS[route].length;
+      const stages = [0, length / 2, length].map((d) => sectionAt(route, d)!);
+      expect(new Set(stages.map((s) => s.name)).size).toBe(3);
+      expect(stages[0].surface).not.toEqual(stages[1].surface);
+    }
+    const garage = {
+      car: "vasak",
+      route: "bogaz",
+      records: { cam: 36, lav: 38, bogaz: 41 },
+    };
+    expect(readGarage(garage)).toEqual(garage);
+  });
 });

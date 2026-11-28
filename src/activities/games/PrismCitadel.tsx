@@ -15,17 +15,11 @@ import {
   type Citadel,
 } from "./frontiers/citadel";
 import { FrontierPanel, useMotionPreference } from "./frontiers/FrontierPanel";
+import { PrismControls, type PrismAction as Action } from "./frontiers/PrismControls";
 import { drawCitadel } from "./frontiers/prismView";
 
 const HELP =
-  "Sol ve sağ ile dön. İleri ile yürü. Ekranda yana sürükle ve dön. Yukarı sürükleyip tutunca ilerlersin, aşağı sürükleyince geri çekilirsin. Atışla gözcüleri uzaklaştır. Klavyede okları ve boşluğu kullan.";
-const CONTROLS = [
-  { key: "left", label: "Sol", icon: "↶" },
-  { key: "forward", label: "İleri", icon: "↑" },
-  { key: "right", label: "Sağ", icon: "↷" },
-  { key: "fire", label: "Atış", icon: "✧" },
-] as const;
-type Action = "left" | "forward" | "right" | "fire" | "back";
+  "İleri ve Geri ile yürü. Sol ve Sağ ile dön. Parmağını yönler arasında kaydırarak yürürken dön. Öbür elinle Atış düğmesini tut, yana sürükleyerek nişan al. Klavyede okları ve boşluğu kullan.";
 const KEYS: Record<string, Action> = {
   ArrowLeft: "left",
   KeyA: "left",
@@ -238,34 +232,18 @@ export default function PrismCitadel() {
       onUp={(e) => {
         if (swipe.current?.id === e.pointerId) swipe.current = null;
       }}
-      controls={CONTROLS.map((a) => (
-        <button
-          key={a.key}
-          type="button"
-          aria-label={a.label}
-          onPointerDown={(e) => {
-            if (!running || end) return;
-            e.currentTarget.setPointerCapture(e.pointerId);
-            input.current.set(`p${e.pointerId}`, a.key);
-            taps.current.set(a.key, 0.11);
-          }}
-          onLostPointerCapture={(e) => {
-            input.current.delete(`p${e.pointerId}`);
-          }}
-          onPointerUp={(e) => {
-            input.current.delete(`p${e.pointerId}`);
-          }}
-          onPointerCancel={(e) => {
-            input.current.delete(`p${e.pointerId}`);
-          }}
-          onClick={(e) => {
-            if (!e.detail && running && !end) taps.current.set(a.key, 0.16);
-          }}
-        >
-          <span aria-hidden>{a.icon}</span>
-          {a.label}
-        </button>
-      ))}
+      controls={<PrismControls active={running && !end}
+        hold={(id, actions) => {
+          input.current.delete(`pad:${id}:0`);
+          input.current.delete(`pad:${id}:1`);
+          actions.forEach((action, axis) => input.current.set(`pad:${id}:${axis}`, action));
+        }}
+        tap={action => taps.current.set(action, 0.11)}
+        aim={dx => {
+          if (world.current && canvas.current)
+            world.current.player.angle += dx * 3 / canvas.current.clientWidth;
+        }}
+      />}
     />
   );
 }

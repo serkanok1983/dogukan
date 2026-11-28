@@ -1,4 +1,4 @@
-import { motif, power, SIDE } from "./garden";
+import { LANTERN, motif, power, SIDE } from "./garden";
 
 export const INKS = [
   ["#ff9ca0", "#e74c5a", "#87213f"],
@@ -317,12 +317,180 @@ export const center = (i: number): Pt => [
   (Math.floor(i / SIDE) + 0.5) * cell,
 ];
 
+function lantern(c: Ctx, x: number, y: number, scale: number, glow: number) {
+  c.save();
+  c.translate(x, y);
+  c.scale(scale, scale);
+  if (glow > 0) {
+    const halo = c.createRadialGradient(0, 0, 2, 0, 0, 53);
+    halo.addColorStop(0, `rgba(255,221,120,${glow * 0.9})`);
+    halo.addColorStop(1, "rgba(255,206,96,0)");
+    oval(c, 0, 0, 53, 53, halo);
+  }
+  oval(c, 0, 26, 23, 5, "#09242e85");
+  polygon(
+    c,
+    [
+      [-18, -14],
+      [17, -14],
+      [13, 17],
+      [0, 25],
+      [-13, 18],
+    ],
+    "#5b402e",
+  );
+  polygon(
+    c,
+    [
+      [-14, -12],
+      [12, -12],
+      [9, 14],
+      [0, 19],
+      [-9, 14],
+    ],
+    glow ? "#ffdf73" : "#566f77",
+  );
+  polygon(
+    c,
+    [
+      [-12, -11],
+      [-2, -11],
+      [-2, 14],
+      [-8, 11],
+    ],
+    glow ? "#fff3aa" : "#93abad",
+  );
+  line(
+    c,
+    [
+      [1, -12],
+      [1, 19],
+    ],
+    "#ac834a",
+    3,
+  );
+  line(
+    c,
+    [
+      [-18, -14],
+      [-12, 17],
+      [0, 23],
+      [13, 16],
+      [17, -14],
+    ],
+    "#d2a364",
+    3.3,
+  );
+  polygon(
+    c,
+    [
+      [-23, -14],
+      [0, -29],
+      [23, -14],
+      [15, -11],
+      [-15, -11],
+    ],
+    "#ce9654",
+  );
+  line(
+    c,
+    [
+      [-21, -14],
+      [1, -25],
+      [16, -16],
+    ],
+    "#ffe4a1",
+    2.4,
+  );
+  oval(c, 0, -30, 2.8, 4, "#f0c377");
+  c.restore();
+}
+
+export function icePane(c: Ctx, index: number, melting: number) {
+  const [x, y] = center(index);
+  c.save();
+  c.translate(x, y);
+  c.globalAlpha = 1 - melting;
+  polygon(
+    c,
+    [
+      [-33, -22],
+      [-24, -33],
+      [25, -33],
+      [34, -22],
+      [34, 25],
+      [24, 34],
+      [-24, 34],
+      [-34, 24],
+    ],
+    "#b3f6ff38",
+  );
+  line(
+    c,
+    [
+      [-33, 23],
+      [-33, -22],
+      [-23, -33],
+      [25, -33],
+      [33, -24],
+    ],
+    "#d9fcff",
+    3.5,
+  );
+  line(
+    c,
+    [
+      [33, -23],
+      [33, 24],
+      [23, 33],
+      [-23, 33],
+      [-32, 25],
+    ],
+    "#76d7fe",
+    3.8,
+  );
+  polygon(
+    c,
+    [
+      [-29, -23],
+      [-22, -29],
+      [-1, -29],
+      [-29, -5],
+    ],
+    "#d8fbff87",
+  );
+  line(
+    c,
+    [
+      [30, 3],
+      [21, 9],
+      [24, 18],
+      [13, 25],
+    ],
+    "#e7ffff",
+    2.2,
+  );
+  line(
+    c,
+    [
+      [21, 9],
+      [12, 7],
+    ],
+    "#e7ffff",
+    1.8,
+  );
+  c.restore();
+}
+
 export function boardBed(
   c: Ctx,
   board: number[],
   moss: number[],
   selected: number | null,
   hint: number[],
+  night: boolean,
+  lit: number[],
+  spark: number,
 ) {
   c.clearRect(0, 0, BOARD_SIZE, BOARD_SIZE);
   c.fillStyle = "#183e3e";
@@ -332,6 +500,12 @@ export function boardBed(
       left = x - cell / 2,
       top = y - cell / 2;
     if (board[i] < 0) {
+      if (board[i] === LANTERN) {
+        stone(c, "#284655", left + 1, top + 1, cell - 2, cell - 2);
+        oval(c, x, y + 24, 27, 6, "#192e3a");
+        lantern(c, x, y + 3, 1.02, lit.includes(i) ? spark : 0);
+        continue;
+      }
       stone(c, "#193631", left, top, cell, cell);
       polygon(
         c,
@@ -357,7 +531,13 @@ export function boardBed(
     }
     stone(
       c,
-      (i + Math.floor(i / SIDE)) % 2 ? "#36625b" : "#426e65",
+      (i + Math.floor(i / SIDE)) % 2
+        ? night
+          ? "#365972"
+          : "#36625b"
+        : night
+          ? "#456c80"
+          : "#426e65",
       left + 1,
       top + 1,
       cell - 2,
@@ -449,6 +629,215 @@ function dome(c: Ctx, x: number, y: number, w: number, h: number, ink: string) {
   c.fillStyle = ink;
   c.fill();
 }
+
+// The second courtyard is built along a canal. Each repair changes the skyline
+// or its reflection so children can see their progress between boards.
+export function paintMoonCourt(c: Ctx, repairs: number) {
+  const sky = c.createLinearGradient(0, 0, 0, 182);
+  sky.addColorStop(0, "#172d50");
+  sky.addColorStop(0.58, "#668793");
+  sky.addColorStop(1, "#aabca1");
+  c.fillStyle = sky;
+  c.fillRect(0, 0, 680, 182);
+  for (let k = 0; k < 50; k++) {
+    const x = (k * 89 + 51) % 680,
+      y = (k * 23 + 5) % 63;
+    oval(c, x, y, k % 6 ? 0.9 : 1.5, k % 6 ? 0.9 : 1.5, "#f9e4b9");
+  }
+  oval(c, 402, 31, 17, 17, "#ffe4ad");
+  oval(c, 407, 26, 15, 15, "#314c69");
+  for (let i = 0; i < 22; i++) {
+    const x = i * 33 - 18,
+      y = 72 + Math.cos(i * 2.7) * 10;
+    stone(c, "#456476", x, y, 32, 28);
+    dome(c, x + 16, y, 18, 14 + (i % 3) * 3, "#496b7c");
+  }
+  polygon(
+    c,
+    [
+      [0, 92],
+      [680, 82],
+      [680, 182],
+      [0, 182],
+    ],
+    "#405e5d",
+  );
+  polygon(
+    c,
+    [
+      [0, 116],
+      [680, 88],
+      [680, 105],
+      [0, 163],
+    ],
+    "#76a4a0",
+  );
+  polygon(
+    c,
+    [
+      [0, 138],
+      [680, 100],
+      [680, 126],
+      [0, 182],
+    ],
+    "#346479",
+  );
+  for (let k = 0; k < 40; k++) {
+    const x = (k * 91) % 683,
+      y = 145 - x * 0.068 + (k % 5) * 4;
+    line(
+      c,
+      [
+        [x, y],
+        [x + 5 + (k % 19), y],
+      ],
+      k % 4 ? "#6faaa9" : "#a5bfad",
+      1.4,
+    );
+  }
+  for (let k = 0; k < 7; k++) {
+    const x = 80 + k * 48,
+      y = 124 - k * 2.6;
+    const lit = repairs > 0;
+    stone(c, "#344e4b", x - 2, y - (lit ? 19 : 3), 4, lit ? 20 : 4);
+    stone(c, "#c6ae87", x - 5, y, 10, 3);
+    if (lit) {
+      lantern(c, x, y - 24, 0.29, 1);
+      line(
+        c,
+        [
+          [x - 3, y + 15],
+          [x + 4, y + 15],
+        ],
+        "#ecd58a",
+        2.5,
+      );
+    }
+  }
+  // Stone ablution fountain, finished with scalloped roof and falling water.
+  for (const x of [223, 273])
+    masonry(c, x, repairs > 1 ? 73 : 96, 5, repairs > 1 ? 35 : 12);
+  oval(c, 250, 108, 36, 6, "#d2bb94");
+  oval(c, 250, 106, 29, 4, repairs > 1 ? "#7ed7d4" : "#817d71");
+  if (repairs > 1) {
+    dome(c, 250, 72, 38, 29, "#89b3ad");
+    line(
+      c,
+      [
+        [212, 73],
+        [288, 73],
+      ],
+      "#f4d7a1",
+      3,
+    );
+    masonry(c, 247, 87, 5, 18);
+    oval(c, 250, 87, 14, 3, "#f0dabb");
+    for (const s of [-1, 1]) {
+      c.beginPath();
+      c.moveTo(250, 87);
+      c.quadraticCurveTo(250 + s * 13, 77, 250 + s * 17, 104);
+      c.strokeStyle = "#b9eff0";
+      c.lineWidth = 2;
+      c.stroke();
+    }
+  }
+  const waterline = 124;
+  masonry(c, 375, waterline - 6, 17, 11);
+  masonry(c, 461, waterline - 13, 17, 11);
+  if (repairs > 2) {
+    c.beginPath();
+    c.moveTo(384, waterline);
+    c.quadraticCurveTo(420, 83, 469, waterline - 8);
+    c.strokeStyle = "#e0c69e";
+    c.lineWidth = 8;
+    c.stroke();
+    for (let i = 0; i < 7; i++) {
+      const t = i / 6,
+        x = 384 + t * 85,
+        y = waterline - 8 * t - Math.sin(Math.PI * t) * 16;
+      line(
+        c,
+        [
+          [x, y],
+          [x, y - 8],
+        ],
+        "#e2cca6",
+        2.5,
+      );
+      oval(c, x, y - 8, 2, 2, "#ffe5aa");
+    }
+    for (const x of [395, 408, 443, 459]) {
+      oval(c, x, 136 - (x % 5), 6, 2.2, "#76af96");
+      oval(c, x, 132 - (x % 5), 2.5, 2.7, "#f2a3a9");
+    }
+  }
+  masonry(c, 525, 95, 53, 7);
+  if (repairs > 3) {
+    masonry(c, 535, 47, 32, 49);
+    stone(c, "#344b60", 544, 58, 13, 20);
+    dome(c, 551, 47, 23, 23, "#89a2ad");
+    line(
+      c,
+      [
+        [551, 24],
+        [551, 14],
+      ],
+      "#f4d495",
+      2,
+    );
+    for (let i = 0; i < 4; i++) {
+      c.save();
+      c.translate(551, 14);
+      c.rotate((i * Math.PI) / 2);
+      polygon(
+        c,
+        [
+          [0, -7],
+          [2, 0],
+          [0, 3],
+          [-2, 0],
+        ],
+        "#ffe5a9",
+      );
+      c.restore();
+    }
+    line(
+      c,
+      [
+        [539, 67],
+        [562, 67],
+      ],
+      "#bf9e77",
+      2,
+    );
+  } else masonry(c, 538, 85, 27, 12);
+  for (const x of [18, 50, 614, 656]) {
+    const y = 120 - (x % 3) * 7;
+    polygon(
+      c,
+      [
+        [x - 15, y],
+        [x - 9, y - 30],
+        [x, y - 58],
+        [x + 9, y - 30],
+        [x + 15, y],
+      ],
+      "#2c5154",
+    );
+    line(
+      c,
+      [
+        [x - 8, y - 6],
+        [x, y - 43],
+      ],
+      "#577b73",
+      2,
+    );
+  }
+  for (let k = 0; k < 18; k++)
+    shrub(c, k * 42 - 10, 186 + (k % 3) * 2, 15 + ((k * 7) % 16), "#395e59");
+}
+
 export function paintGarden(c: Ctx, repairs: number, chapter: number) {
   const w = 680,
     h = 182;

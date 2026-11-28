@@ -67,6 +67,28 @@ export const CARS = {
     boostTime: 2.6,
     hull: 3,
   },
+  vasak: {
+    name: "Vaşak Buggy",
+    feature: "Kumda ve çakılda tam tutuş",
+    paint: "#ff9962",
+    cruise: 43,
+    turbo: 72,
+    shift: 15,
+    accel: 4.7,
+    boostTime: 2.5,
+    hull: 4,
+  },
+  kirlangic: {
+    name: "Kırlangıç Sprint",
+    feature: "İki nitroyla kalkış",
+    paint: "#ce8cde",
+    cruise: 48,
+    turbo: 80,
+    shift: 12,
+    accel: 4.1,
+    boostTime: 3,
+    hull: 3,
+  },
 } as const;
 export type CarId = keyof typeof CARS;
 export const CAR_IDS: readonly CarId[] = [
@@ -76,6 +98,8 @@ export const CAR_IDS: readonly CarId[] = [
   "kaya",
   "kartal",
   "bora",
+  "vasak",
+  "kirlangic",
 ];
 
 export const TRACKS = {
@@ -143,6 +167,22 @@ export const TRACKS = {
     surface: "gravel",
     scenery: 7,
   },
+  lav: {
+    name: "Lav Geçidi",
+    label: "Rampadan uç, kayaları aş",
+    length: 1824,
+    seconds: 50,
+    surface: "gravel",
+    scenery: 8,
+  },
+  bogaz: {
+    name: "Sisli Boğaz",
+    label: "İki feneri yak, kalkan kazan",
+    length: 1980,
+    seconds: 53,
+    surface: "asphalt",
+    scenery: 9,
+  },
 } as const satisfies Record<
   string,
   {
@@ -166,8 +206,32 @@ export const ROUTES: readonly RouteId[] = [
   "liman",
   "ruzgar",
   "kemer",
+  "lav",
+  "bogaz",
 ];
 export const CLASSIC: readonly TrackId[] = ["kiyi", "gecit", "liman"];
+
+const SECTIONS = {
+  lav: [
+    { name: "Bazalt Sırtı", surface: "gravel" },
+    { name: "Kül Ovası", surface: "sand" },
+    { name: "Krater Yolu", surface: "asphalt" },
+  ],
+  bogaz: [
+    { name: "Sazlık Kıyısı", surface: "asphalt" },
+    { name: "Sis Burnu", surface: "gravel" },
+    { name: "Çifte Fener", surface: "asphalt" },
+  ],
+} as const;
+
+export function sectionAt(track: TrackId, distance: number) {
+  if (track !== "lav" && track !== "bogaz") return null;
+  const index = Math.min(
+    2,
+    Math.max(0, Math.floor((distance * 3) / TRACKS[track].length)),
+  );
+  return SECTIONS[track][index];
+}
 export const routeName = (id: RouteId) =>
   id === "klasik" ? "Klasik Kupa" : TRACKS[id].name;
 export const routeHint = (id: RouteId) =>

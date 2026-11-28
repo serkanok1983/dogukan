@@ -32,6 +32,18 @@ test("iki parmakla gaz ve analog direksiyon, ardından fren ve yeniden gaz", asy
   }, KEYS);
   await page.goto("aktivite/viraj-gp/");
   await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  await page.getByRole("button", { name: "Garaj", exact: true }).tap();
+  const garage = page.getByRole("dialog", { name: "Viraj GP garajı" });
+  for (let i = 0; i < 2; i++) {
+    await garage.getByRole("button", { name: "Önceki araba" }).tap();
+    await garage.getByRole("button", { name: "Önceki pist" }).tap();
+  }
+  await expect(garage.getByText("Akım E", { exact: true })).toBeVisible();
+  await expect(
+    garage.getByText("Gece Tersanesi", { exact: true }),
+  ).toBeVisible();
+  await garage.getByRole("button", { name: /Yarışa çık/ }).tap();
+  await expect(page.getByLabel("Gece Tersanesi yarış pisti")).toBeVisible();
   await expect(page.getByText("Gazı basılı tut")).toBeVisible({
     timeout: 10_000,
   });
@@ -128,4 +140,19 @@ test("garaj seçimi çizilen otomobili, haritayı ve sonraki girişi değiştiri
   await expect(page.getByLabel("Tuz Ovası yarış pisti")).toBeVisible();
   await page.getByRole("button", { name: "Garaj", exact: true }).tap();
   await expect(garage.getByText("Kartal Prototip")).toBeVisible();
+  for (let i = 0; i < 2; i++) {
+    await garage.getByRole("button", { name: "Önceki araba" }).tap();
+    await garage.getByRole("button", { name: "Önceki pist" }).tap();
+  }
+  await expect(garage.getByText("Tufan Pikap", { exact: true })).toBeVisible();
+  await expect(
+    garage.getByText("Balon Yaylası", { exact: true }),
+  ).toBeVisible();
+  await garage.getByRole("button", { name: /Yarışa çık/ }).tap();
+  await expect(page.getByLabel("Balon Yaylası yarış pisti")).toBeVisible();
+  await page.reload();
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  await expect(page.getByLabel("Balon Yaylası yarış pisti")).toBeVisible();
+  await page.getByRole("button", { name: "Garaj", exact: true }).tap();
+  await expect(garage.getByText("Tufan Pikap")).toBeVisible();
 });

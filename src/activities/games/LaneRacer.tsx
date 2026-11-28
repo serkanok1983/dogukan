@@ -12,6 +12,7 @@ import {
   CARS,
   TRACKS,
   readGarage,
+  sectionAt,
   lapTime,
   type Garage,
   type CarId,
@@ -36,22 +37,42 @@ const KEYS = ["ArrowLeft", "ArrowRight", "Space", "KeyA", "KeyD"] as const;
 const INSTRUCTION =
   "Sol ve sağ düğmeleriyle şerit değiştir. Ekranı yana kaydırarak da dönebilirsin. Rakibin arkasında kalıp nitro kazan, sonra solla. Yıldızları ve kalkanları topla. Nitro doluyken nitroya ya da boşluk tuşuna bas.";
 
+function courseReadout(s: Race) {
+  if (s.air > 0) return "↗ Havadasın!";
+  if (s.beaconLit) return "◉ İkinci feneri yak";
+  if (s.gateFlash > 0) {
+    switch (s.route) {
+      case "bogaz":
+        if (s.shield) return "◇ Kalkan hazır";
+        break;
+      case "buz":
+      case "ruzgar":
+        return "↑ Hız şeridi";
+      case "kanyon":
+        return "◷ +3 saniye";
+      case "cam":
+      case "kemer":
+        return `⚑ ${s.gates} kapı · +80`;
+    }
+  }
+  if (s.draftFlash > 0) return "ϟ İz bonusu +90";
+  if (s.draft > 0) return `Hava koridoru · %${Math.round(s.draft * 100)}`;
+  const track = trackAt(s);
+  const section = s.elapsed > 3 && sectionAt(track, s.distance);
+  return `${s.stage + 1}/3 · ${section ? section.name : TRACKS[track].name}`;
+}
+
 function instruments(s: Race) {
   return {
-    stage: s.stage,
-    track: trackAt(s),
+    readout: courseReadout(s),
     car: s.car,
-    route: s.route,
-    gates: s.gates,
-    gateFlash: s.gateFlash,
+    lane: s.lane,
     speed: Math.round(s.speed * 3.6),
     clock: Math.ceil(s.remaining),
     cells: s.cells,
     health: s.body,
     shield: s.shield,
     score: s.score,
-    draft: s.draft,
-    draftFlash: s.draftFlash,
   };
 }
 
@@ -153,11 +174,32 @@ export function LaneRacer() {
       s.speed,
       s.boost,
       s.stun,
-      TRACKS[trackAt(s)].surface,
+      sectionAt(trackAt(s), s.distance)?.surface ?? TRACKS[trackAt(s)].surface,
       Math.min(1, Math.abs(s.tilt)),
+      true,
+      s.air > 0,
     );
     for (const event of events) {
       switch (event) {
+        case "launch":
+          playActionCue("speedStrip", 0.86);
+          haptic("tick");
+          break;
+        case "land":
+          playActionCue("stoneSteps", 0.72);
+          break;
+        case "clear":
+          playActionCue("overtake", 1.16);
+          break;
+        case "scuff":
+          playActionCue("skid", 0.83);
+          haptic("hit");
+          break;
+        case "lit":
+        case "pair":
+          playActionCue("checkpoint", event === "lit" ? 0.82 : 1.22);
+          haptic("tick");
+          break;
         case "strip":
           playActionCue("speedStrip");
           haptic("tick");
@@ -213,7 +255,13 @@ export function LaneRacer() {
             : s.body <= 0
               ? "Pit molası."
               : "Süre doldu.";
-          const message = `${finish} ${won ? lapTime(s.elapsed) + " · " : ""}${s.passed} sollama, ${s.score} puan.`;
+          const special =
+            s.route === "lav"
+              ? `${s.rocksCleared} kaya · `
+              : s.route === "bogaz"
+                ? `${s.pairs} fener çifti · `
+                : "";
+          const message = `${finish} ${won ? lapTime(s.elapsed) + " · " : ""}${special}${s.passed} sollama, ${s.score} puan.`;
           setResult(message);
           void scores.submitFinal(s.score, { level: won ? 3 : s.stage });
           break;
@@ -227,18 +275,6 @@ export function LaneRacer() {
       void scores.checkMilestone(s.score);
     }
   });
-  const readout =
-    hud.gateFlash > 0
-      ? hud.route === "buz" || hud.route === "ruzgar"
-        ? "↑ Hız şeridi"
-        : hud.route === "kanyon"
-          ? "◷ +3 saniye"
-          : `⚑ ${hud.gates} kapı · +80`
-      : hud.draftFlash > 0
-        ? "ϟ İz bonusu +90"
-        : hud.draft > 0
-          ? `Hava koridoru · %${Math.round(hud.draft * 100)}`
-          : `${hud.stage + 1}/3 · ${TRACKS[hud.track].name}`;
   return (
     <>
       <Cabinet
@@ -256,7 +292,7 @@ export function LaneRacer() {
             Garaj
           </button>
         }
-        readout={readout}
+        readout={hud.readout}
         instruction={INSTRUCTION}
         records={
           scores.rivalName
@@ -270,7 +306,11 @@ export function LaneRacer() {
         restart={reset}
         stats={
           <>
-            <span>{hud.speed} km/sa</span>
+            <span
+              aria-label={`${hud.speed} kilometre saatte, ${["sol", "orta", "sağ"][hud.lane + 1]} şerit`}
+            >
+              {hud.speed} km/sa
+            </span>
             <span>◷ {hud.clock}</span>
             <span>
               ♥ {hud.health}

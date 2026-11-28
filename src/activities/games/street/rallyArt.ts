@@ -1,5 +1,10 @@
-import { bend, nextGate, trackAt, type Race } from "./rally";
-import { CARS, TRACKS, type CarId } from "./garage";
+import { bend, JUMP_TIME, nextGate, trackAt, type Race } from "./rally";
+import { CARS, sectionAt, TRACKS, type CarId } from "./garage";
+import {
+  expeditionCar,
+  expeditionHorizon,
+  expeditionMarker,
+} from "./rallyExpeditionArt";
 import {
   ellipse,
   gradient,
@@ -83,6 +88,24 @@ const COURSES = [
     verge: "#ac9e80",
     stripe: "#f5b96b",
   },
+  {
+    sky: ["#352b4f", "#a95d6c", "#ffb879"],
+    sun: "#ffd491",
+    peaks: "#90596a",
+    foothill: "#583e50",
+    ground: "#5e4d53",
+    verge: "#6b565a",
+    stripe: "#ffad66",
+  },
+  {
+    sky: ["#304a65", "#88aaa9", "#f8e3be"],
+    sun: "#ffe8b6",
+    peaks: "#91aaa4",
+    foothill: "#678a84",
+    ground: "#71948e",
+    verge: "#799b94",
+    stripe: "#ffe39c",
+  },
 ];
 const PAINT = ["#f28a3e", "#64e0cd", "#ad9cfb", "#ffbf57"];
 
@@ -95,12 +118,26 @@ function coupe(
   tilt = 0,
   nitro = false,
   car: CarId = "mercan",
+  height = 0,
 ) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
-  ellipse(c, 0, -3, 62, 9, "#141828ad");
+  ellipse(
+    c,
+    0,
+    -3,
+    62 - height * 0.25,
+    9 - height * 0.04,
+    height > 0 ? "#1418286b" : "#141828ad",
+  );
+  c.translate(0, -height);
   c.rotate(tilt * 0.11);
+  if (car === "vasak" || car === "kirlangic") {
+    expeditionCar(c, car, paint, nitro);
+    c.restore();
+    return;
+  }
   if (car === "kartal") c.scale(1.13, 0.77);
   if (car === "bora") c.scale(0.92, 1.07);
   if (car === "poyraz") c.scale(1.07, 0.79);
@@ -279,6 +316,7 @@ function roadside(
   zone: number,
   side: number,
   index: number,
+  stage: number,
 ) {
   c.save();
   c.translate(x, y);
@@ -291,6 +329,8 @@ function roadside(
       "#ff874c",
       [-17, -75, -7, -75, 2, -66, -7, -59, -17, -59, -7, -66],
     );
+  } else if (zone === 8 || zone === 9) {
+    expeditionMarker(c, zone, index, stage);
   } else if (zone === 0) {
     polygon(c, "#493a45", [-6, 0, 6, 0, 15, -60, 5, -94, 1, -94, 8, -62]);
     for (let i = 0; i < 6; i++) {
@@ -438,6 +478,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
   const track = trackAt(s);
   const scenery = TRACKS[track].scenery;
   const theme = COURSES[scenery];
+  const section = sectionAt(track, s.distance);
   const horizon =
     147 +
     Math.sin(s.distance / (track === "cam" ? 82 : 170)) *
@@ -455,7 +496,9 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
     c.fillRect(sunX - 38, horizon - 51 + t * 4, 76, 3 - t * 0.4);
   c.restore();
   mountain(c, s, horizon, 1.5, theme.peaks);
-  if (track === "buz") {
+  if (track === "lav" || track === "bogaz") {
+    expeditionHorizon(c, track, s.distance, horizon, s.stage);
+  } else if (track === "buz") {
     for (let i = -1; i < 6; i++) {
       const x = i * 138 - ((s.distance * 0.045) % 138);
       const height = 70 + 23 * Math.sin(i + 1);
@@ -564,11 +607,11 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
         ? stripe
           ? "#759da9"
           : "#7da3ad"
-        : track === "cam"
+        : track === "cam" || section?.surface === "gravel"
           ? stripe
             ? "#6b6156"
             : "#70665b"
-          : track === "kanyon"
+          : track === "kanyon" || section?.surface === "sand"
             ? stripe
               ? "#8b6152"
               : "#8e6555"
@@ -608,7 +651,13 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
           b.y - 2 * a.p,
         ]);
       }
-    } else if ((track === "cam" || track === "kanyon") && seg % 4 !== 0) {
+    } else if (
+      (track === "cam" ||
+        track === "kanyon" ||
+        section?.surface === "gravel" ||
+        section?.surface === "sand") &&
+      seg % 4 !== 0
+    ) {
       for (const rut of [-0.71, -0.58, 0.57, 0.7]) {
         polygon(c, "#382f3038", [
           a.x + a.w * rut,
@@ -653,6 +702,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
             scenery,
             side,
             index + (side > 0 ? 2 : 0),
+            s.stage,
           ),
       });
   }
@@ -664,6 +714,27 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
     objects.push({
       z,
       draw: () => {
+        if (obj.kind === "rock") {
+          c.save();
+          c.translate(x, at.y);
+          c.scale(at.p, at.p);
+          ellipse(c, 0, 0, 36, 6, "#231f32a8");
+          polygon(
+            c,
+            "#574958",
+            [
+              -31, -1, -26, -12, -13, -24, 2, -21, 12, -7, 22, -13, 30, -5, 32,
+              0,
+            ],
+          );
+          polygon(
+            c,
+            "#ba8a81",
+            [-26, -12, -13, -24, 2, -21, -3, -16, -11, -17, -21, -10],
+          );
+          c.restore();
+          return;
+        }
         if (obj.kind === "rival") {
           if (z < 60) {
             c.strokeStyle =
@@ -729,6 +800,36 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
         c.save();
         c.translate(v.x + v.w * gate.lane * 0.64, v.y);
         c.scale(v.p, v.p);
+        if (gate.style === "ramp") {
+          polygon(c, "#352f41", [-58, 6, -52, -30, 51, -30, 58, 6]);
+          polygon(c, "#ab7657", [-55, 2, -50, -25, 49, -25, 54, 2]);
+          for (const y of [-15, -3])
+            line(c, "#fff0b2", 4, [-20, y, 0, y - 8, 20, y]);
+          line(c, "#ffae64", 4, [-54, 3, -50, -27, 50, -27, 55, 3]);
+          c.restore();
+          return;
+        }
+        if (gate.style === "beacon") {
+          for (const dx of [-52, 52]) {
+            polygon(c, "#254a59", [
+              dx - 9,
+              0,
+              dx - 4,
+              -42,
+              dx + 5,
+              -42,
+              dx + 10,
+              0,
+            ]);
+            line(c, "#fff1bf", 4, [dx - 5, -19, dx + 5, -19]);
+            ellipse(c, dx, -47, 10, 10, "#243b4d");
+            ellipse(c, dx, -47, 7, 7, gate.second ? "#ffdc72" : "#8ff4ed");
+            if (gate.second) ellipse(c, dx, -63, 5, 5, "#ffdc72");
+          }
+          line(c, "#fff3b8", 3, [-42, -2, 43, -2]);
+          c.restore();
+          return;
+        }
         const ink =
           gate.style === "cam"
             ? "#96ffa4"
@@ -826,6 +927,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
     reduceMotion ? 0 : s.tilt,
     s.boost > 0,
     s.car,
+    Math.sin((Math.PI * s.air) / JUMP_TIME) * (reduceMotion ? 14 : 52),
   );
   if (s.flash > 0) {
     c.strokeStyle = "#ff8a70";

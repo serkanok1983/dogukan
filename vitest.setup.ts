@@ -11,6 +11,7 @@ class FakeAudioContext {
   createOscillator() {
     return {
       connect() {},
+      disconnect() {},
       start() {},
       stop() {},
       type: "sine",
@@ -20,7 +21,17 @@ class FakeAudioContext {
   createGain() {
     return {
       connect() {},
-      gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} },
+      disconnect() {},
+      gain: {
+        value: 1, setValueAtTime() {}, setTargetAtTime() {},
+        linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {},
+      },
+    };
+  }
+  createDynamicsCompressor() {
+    return {
+      connect() {}, threshold: { value: 0 }, knee: { value: 0 },
+      ratio: { value: 0 }, attack: { value: 0 }, release: { value: 0 },
     };
   }
 }

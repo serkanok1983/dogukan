@@ -17,7 +17,7 @@ import {
   type CommandWorld,
   type Order,
 } from "./frontiers/command";
-import { drawCommand, project } from "./frontiers/commandView";
+import { commandChart, drawCommand, type CommandChart } from "./frontiers/commandView";
 import { FrontierPanel, useMotionPreference } from "./frontiers/FrontierPanel";
 
 const HELP =
@@ -41,6 +41,8 @@ export default function IslandCommand() {
     reduced = useMotionPreference();
   const canvas = useRef<HTMLCanvasElement>(null),
     world = useRef<CommandWorld | null>(null);
+  const mapArea = useRef<HTMLDivElement>(null);
+  const viewport = useRef<{ width: number; height: number; chart: CommandChart } | null>(null);
   const [hud, setHud] = useState(() => view(makeCommand())),
     [hint, setHint] = useState(INITIAL),
     [end, setEnd] = useState("");
@@ -55,6 +57,30 @@ export default function IslandCommand() {
   }
   useGameBoot(reset);
   useRegisterRestart(reset);
+  useEffect(() => {
+    const screen = canvas.current, area = mapArea.current;
+    if (!screen || !area) return;
+    function resize() {
+      if (!screen || !area) return;
+      const rect = screen.getBoundingClientRect(), map = area.getBoundingClientRect();
+      if (!rect.width || !rect.height || !map.width || !map.height) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, 1800 / Math.max(rect.width, rect.height));
+      screen.width = Math.round(rect.width * ratio);
+      screen.height = Math.round(rect.height * ratio);
+      const chart = commandChart({ x: map.x - rect.x, y: map.y - rect.y, width: map.width, height: map.height });
+      viewport.current = { width: rect.width, height: rect.height, chart };
+      const ctx = screen.getContext("2d");
+      if (ctx) {
+        ctx.setTransform(screen.width / rect.width, 0, 0, screen.height / rect.height, 0, 0);
+        if (world.current) drawCommand(ctx, world.current, reduced.current, chart, rect.width, rect.height);
+      }
+    }
+    const observer = new ResizeObserver(resize);
+    observer.observe(screen);
+    observer.observe(area);
+    resize();
+    return () => observer.disconnect();
+  }, [reduced]);
   function order(command: Order, relay?: number) {
     const s = world.current;
     if (!s || s.done || !running) return;
@@ -154,7 +180,8 @@ export default function IslandCommand() {
     }
     if (events.length || crew !== s.squad.length)
       setHud(view(world.current ?? s));
-    drawCommand(c, world.current ?? s, reduced.current);
+    const v = viewport.current;
+    if (v) drawCommand(c, world.current ?? s, reduced.current, v.chart, v.width, v.height);
   });
   return (
     <FrontierPanel
@@ -165,12 +192,13 @@ export default function IslandCommand() {
       end={end}
       restart={reset}
       canvas={canvas}
+      mapArea={mapArea}
       onDown={(e) => {
         const s = world.current;
-        if (!s || !running || s.done) return;
+        const chart = viewport.current?.chart;
+        if (!s || !chart || !running || s.done || e.button !== 0) return;
         const r = e.currentTarget.getBoundingClientRect();
-        const x = ((e.clientX - r.left) * 480) / r.width,
-          y = ((e.clientY - r.top) * 352) / r.height;
+        const x = e.clientX - r.left, y = e.clientY - r.top;
         const choices = [
           {
             point: DOCK,
@@ -193,11 +221,11 @@ export default function IslandCommand() {
         ];
         const selected = choices
           .map((p) => {
-            const pos = project(p.point);
-            return { ...p, d: Math.hypot(pos.x - x, pos.y - p.offset - y) };
+            const pos = chart.project(p.point);
+            return { ...p, d: Math.hypot(pos.x - x, pos.y - p.offset * chart.scale - y) };
           })
           .sort((a, b) => a.d - b.d)[0];
-        if (selected && selected.d < 32) order(selected.order, selected.relay);
+        if (selected && selected.d < Math.max(28, 32 * chart.scale)) order(selected.order, selected.relay);
       }}
       controls={CONTROLS.map((a) => (
         <button

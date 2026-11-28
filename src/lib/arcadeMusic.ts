@@ -224,6 +224,7 @@ function createBand(ac: AudioContext, out: AudioNode, score: ArcadeScore) {
   const bus = ac.createGain();
   bus.gain.value = 0.42;
   const playing = new Map<AudioScheduledSourceNode, () => void>();
+  let stopping = false;
 
   // A short high-passed noise sample is reused for brushed snare and shaker hits.
   const noise = ac.createBuffer(
@@ -247,6 +248,7 @@ function createBand(ac: AudioContext, out: AudioNode, score: ArcadeScore) {
       playing.delete(source);
       source.disconnect();
       for (const node of path) node.disconnect();
+      if (stopping && !playing.size) bus.disconnect();
     };
     playing.set(source, disconnect);
     source.onended = disconnect;
@@ -399,15 +401,23 @@ function createBand(ac: AudioContext, out: AudioNode, score: ArcadeScore) {
   }
 
   function stop() {
-    // Disconnect the whole music bus first, including notes scheduled slightly ahead.
-    bus.disconnect();
+    stopping = true;
+    if (!playing.size) {
+      bus.disconnect();
+      return;
+    }
+    // Fade the entire band together before disconnecting. Future notes scheduled
+    // by the lookahead clock stop behind the same quiet bus.
+    const now = ac.currentTime;
+    bus.gain.setValueAtTime(bus.gain.value, now);
+    bus.gain.linearRampToValueAtTime(0, now + 0.012);
     for (const [source, disconnect] of playing) {
       try {
-        source.stop();
+        source.stop(now + 0.014);
+        if (ac.state !== "running") disconnect();
       } catch {
-        /* A finished source may already have been released. */
+        disconnect();
       }
-      disconnect();
     }
   }
 

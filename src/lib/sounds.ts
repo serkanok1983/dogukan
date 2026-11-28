@@ -12,7 +12,11 @@ import { getSettings, subscribeSettings } from "@/lib/settings";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let mix: DynamicsCompressorNode | null = null;
 let masterValue = 1;
+// Shared transients (engines, music and several impacts on one video frame)
+// sum before the volume control. Leave output headroom after peak compression.
+const OUTPUT_GAIN = 0.44;
 let unlocked = false;
 const unlockListeners = new Set<(ac: AudioContext) => void>();
 
@@ -40,15 +44,23 @@ export function getMasterOutput(): { ac: AudioContext; out: AudioNode } | null {
   if (!master) {
     try {
       master = ac.createGain();
-      master.gain.value = isSoundOn() ? masterValue : 0;
+      mix = ac.createDynamicsCompressor();
+      mix.threshold.value = -15;
+      mix.knee.value = 6;
+      mix.ratio.value = 16;
+      mix.attack.value = 0.001;
+      mix.release.value = 0.09;
+      master.gain.value = isSoundOn() ? OUTPUT_GAIN * masterValue : 0;
+      mix.connect(master);
       master.connect(ac.destination);
       subscribeSettings(() => setMasterGain(masterValue));
     } catch {
       master = null;
-      return { ac, out: ac.destination };
+      mix = null;
+      return null;
     }
   }
-  return { ac, out: master };
+  return mix ? { ac, out: mix } : null;
 }
 
 export function isSoundOn(): boolean {
@@ -104,9 +116,9 @@ function unlock() {
 function setMasterGain(v: number) {
   masterValue = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
   if (master && ctx) {
-    const effective = isSoundOn() ? masterValue : 0;
+    const effective = isSoundOn() ? OUTPUT_GAIN * masterValue : 0;
     try {
-      master.gain.setValueAtTime(effective, ctx.currentTime);
+      master.gain.setTargetAtTime(effective, ctx.currentTime, 0.004);
     } catch {
       master.gain.value = effective;
     }
@@ -142,12 +154,16 @@ function tone(
     const g = ac.createGain();
     osc.type = type;
     osc.frequency.value = freq;
-    g.gain.value = gain;
     osc.connect(g);
     g.connect(out);
     const t = ac.currentTime + delay;
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + duration);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(gain, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.onended = () => {
+      osc.disconnect();
+      g.disconnect();
+    };
     osc.start(t);
     osc.stop(t + duration);
   } catch {

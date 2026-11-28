@@ -526,7 +526,9 @@ body:has(.gf-toast-low) .gf-toast {
   grid-row: auto;
 }
 
-.game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn:active {
+.game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn[data-held] {
+  color: #143d58;
+  border-color: #4fa9cb;
   background: #e0f2fe;
   box-shadow: 0 2px 0 #b9cfde;
   transform: translateY(3px);
@@ -537,6 +539,10 @@ body:has(.gf-toast-low) .gf-toast {
   background: linear-gradient(180deg, #fb7185, #e11d48);
   border-color: #be123c;
   box-shadow: 0 5px 0 #9f1239;
+}
+.game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn.touch-fire[data-held] {
+  background: #be1748;
+  box-shadow: 0 2px 0 #851039;
 }
 
 .game-touch-bar.gf-touchbar.gf-touchbar .gf-zone-full button.gf-touch-btn {
@@ -593,6 +599,7 @@ body:has(.gf-toast-low) .gf-toast {
 .gf-cabinet > .sky-gradient { display: none; }
 .gf-cabinet .activity-main { max-width: none; padding: 0; }
 .gf-cabinet .gf-topbar { background: #17262f; color: #fff4da; border-color: #586769; }
+.gf-cabinet .gf-topbar > button { align-self: start; margin-block: 0; }
 
 .gf-sound-toggle {
   margin-inline-start: auto; min-width: 56px; min-height: 56px;

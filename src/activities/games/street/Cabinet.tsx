@@ -39,7 +39,19 @@ export function Cabinet({
   restart,
   onSwipe,
 }: ScreenProps) {
-  const swipe = useRef<{ x: number; id: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const steerDrag = (event: PointerEvent<HTMLCanvasElement>) => {
+    const touch = swipe.current;
+    if (!onSwipe || !touch || touch.id !== event.pointerId) return;
+    const dx = event.clientX - touch.x;
+    const dy = event.clientY - touch.y;
+    if (Math.abs(dx) < Math.max(26, Math.abs(dy) * 1.15)) return;
+    // Each thumb-width of travel crosses a lane, even during one continuous drag.
+    const steps = Math.min(2, Math.floor(Math.abs(dx) / 26));
+    for (let i = 0; i < steps; i++) onSwipe(Math.sign(dx));
+    touch.x += steps * 26 * Math.sign(dx);
+    touch.y = event.clientY;
+  };
   return (
     <section className="game-panel canvas-game gf-street">
       <header className="gf-street-head">
@@ -57,18 +69,21 @@ export function Cabinet({
           height={VIEW_H}
           aria-label={`${title}. ${instruction}`}
           onPointerDown={(e) => {
-            if (!onSwipe) return;
-            swipe.current = { x: e.clientX, id: e.pointerId };
+            if (!onSwipe || swipe.current) return;
+            swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
-          onPointerCancel={() => {
-            swipe.current = null;
+          onPointerMove={steerDrag}
+          onLostPointerCapture={(e) => {
+            if (swipe.current?.id === e.pointerId) swipe.current = null;
           }}
           onPointerUp={(e) => {
-            const start = swipe.current;
+            if (swipe.current?.id !== e.pointerId) return;
+            steerDrag(e);
             swipe.current = null;
-            if (start?.id === e.pointerId && Math.abs(e.clientX - start.x) > 20)
-              onSwipe?.(Math.sign(e.clientX - start.x));
+          }}
+          onPointerCancel={(e) => {
+            if (swipe.current?.id === e.pointerId) swipe.current = null;
           }}
         />
         {result && (

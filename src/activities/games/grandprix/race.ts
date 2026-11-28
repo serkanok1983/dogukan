@@ -40,6 +40,24 @@ export const GP_CARS = {
     grip: 1.24,
     steer: 1.12,
   },
+  akim: {
+    name: "Akım E",
+    hint: "Elektrikli · Gazı bırakınca yavaşlar",
+    color: "#83e5cb",
+    pull: 12.6,
+    brake: 19,
+    grip: 1.08,
+    steer: 1.04,
+  },
+  tufan: {
+    name: "Tufan Pikap",
+    hint: "Dört çeker · Çakılda hızını korur",
+    color: "#f49354",
+    pull: 9.9,
+    brake: 18.4,
+    grip: 1.11,
+    steer: 0.96,
+  },
 } as const;
 export type PrixCar = keyof typeof GP_CARS;
 export function newPrix(track: CircuitId = "fener", car: PrixCar = "mercan") {
@@ -60,6 +78,7 @@ export function newPrix(track: CircuitId = "fener", car: PrixCar = "mercan") {
     place: 5,
     hit: 0,
     tireLoad: 0,
+    drafting: false,
     done: false,
     rivals: grid.map((spec, i) => ({
       distance: 4 + i * 5.1,
@@ -114,14 +133,30 @@ export function stepPrix(s: Prix, control: Controls, dt: number): RaceSignal[] {
     (clamp(control.steer, -1, 1) - s.steering) * (1 - Math.exp(-9 * dt));
   const gravel = Math.abs(oldOffset) > ROAD;
   const throttle = control.gas && !control.brake;
+  s.drafting =
+    !gravel &&
+    throttle &&
+    s.speed >= 13 &&
+    s.rivals.some((rival) => {
+      const gap = rival.distance - s.distance;
+      return (
+        !rival.finishTime &&
+        gap > 4 &&
+        gap < 22 &&
+        Math.abs(rival.offset - oldOffset) < 2.3
+      );
+    });
   const curve = roadAt(s.distance).curve;
   const cornerLoad = Math.abs(curve) * s.speed ** 2;
   const turnIn = Math.max(0, s.steering * Math.sign(curve));
   const excessLoad = Math.max(0, cornerLoad - vehicle.grip * (8 + 27 * turnIn));
   const resistance =
     0.8 +
-    0.0035 * s.speed * s.speed +
-    (gravel ? 5 + 0.85 * s.speed : 0) +
+    (s.drafting ? 0.0022 : 0.0035) * s.speed * s.speed +
+    (gravel ? (5 + 0.85 * s.speed) * (s.car === "tufan" ? 0.56 : 1) : 0) +
+    (s.car === "akim" && !control.gas && !control.brake
+      ? Math.min(4.8, s.speed * 0.35)
+      : 0) +
     Math.min(18, excessLoad * 0.58);
   s.speed = clamp(
     s.speed +

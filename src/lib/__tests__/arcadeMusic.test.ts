@@ -40,6 +40,7 @@ function graph() {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
   const source = () => ({
     ...node(),
+    onended: null as (() => void) | null,
     start: vi.fn(),
     stop: vi.fn(),
     frequency: param(),
@@ -135,6 +136,10 @@ describe("Atari müzik çaları", () => {
     const first = ac.createOscillator.mock.results[0].value;
     audio.music = false;
     audio.changed!();
+    expect(ac.createGain.mock.results[0].value.gain.linearRampToValueAtTime).toHaveBeenCalledWith(0, 0.012);
+    expect(first.stop).toHaveBeenCalledWith(0.014);
+    expect(first.disconnect).not.toHaveBeenCalled();
+    first.onended?.();
     expect(first.disconnect).toHaveBeenCalledOnce();
     expect(vi.getTimerCount()).toBe(0);
     audio.music = true;
@@ -159,6 +164,8 @@ describe("Atari müzik çaları", () => {
     const first = ac.createOscillator.mock.results[0].value;
     stop = startArcadeMusic("kup-vadisi");
     expect(first.stop).toHaveBeenCalledTimes(2);
+    expect(first.disconnect).not.toHaveBeenCalled();
+    first.onended?.();
     expect(first.disconnect).toHaveBeenCalledOnce();
     audio.unlocked!(ac as unknown as AudioContext);
     previous();
@@ -168,8 +175,10 @@ describe("Atari müzik çaları", () => {
     expect(audio.unlocked).toBeUndefined();
     expect(audio.changed).toBeUndefined();
     expect(vi.getTimerCount()).toBe(0);
-    for (const { value } of ac.createOscillator.mock.results)
+    for (const { value } of ac.createOscillator.mock.results) {
+      value.onended?.();
       expect(value.disconnect).toHaveBeenCalledOnce();
+    }
   });
   it("ses aygıtı atım sırasında kesilirse zamanlayıcıyı durdurur", () => {
     const ac = graph();

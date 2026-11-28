@@ -28,6 +28,7 @@ export default defineConfig({
         deviceScaleFactor: 2,
         locale: "tr-TR",
         channel: process.env.E2E_CHANNEL ?? "chrome",
+        launchOptions: { args: ["--mute-audio"] },
       },
     },
   ],

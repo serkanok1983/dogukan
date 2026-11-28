@@ -19,7 +19,7 @@ export const GUIDES: Record<string, Guide> = {
     type: "Atari oyunu",
     intro: "Koridorda dönünce az önce yanında duran duvar karşına geçer.",
     short: "Üç kristali bul ve ışıklı geçide ulaş!",
-    controls: ["Oklarla dön ve ilerle. Ekranı yana sürükleyerek dön, ileri ya da geri gitmek için yukarı veya aşağı sürükleyip tut. Gözcü yaklaşınca atış yap."],
+    controls: ["İleri ve Geri ile yürü. Sol ve Sağ ile dön. İki yönün arasına kaydırınca yürürken dönebilirsin.", "Öbür parmağınla Atış düğmesini tut. Atarken nişan almak için parmağını yana kaydır."],
     learn: "Koridorda dönünce az önce yanında duran duvar karşına geçer.",
   },
   "ada-komutani": {
@@ -578,8 +578,8 @@ export const GUIDES: Record<string, Guide> = {
   "royal-match": {
     type: "Örüntü Oyunu",
     intro: "Komşu taşların yerini değiştirerek aynı özellikteki taşlardan sıralar oluştur.",
-    controls: ["Bir taşı komşusuna kaydır veya iki komşuya sırayla dokun. Üç aynı taşı yan yana getir.", "Dört taşla roket yap. Hedefteki taşları hamlelerin bitmeden toplayınca bahçenin bir köşesi onarılır."],
-    learn: "Renk, biçim ve konuma göre örüntü arar; bir hamlenin sonraki düzeni nasıl değiştirdiğini planlarsın.",
+    controls: ["Bir taşı komşusuna kaydır. Üç aynı taşı eşleştir, dört taşla roket yap.", "Ay Işığı Avlusu’nda fenerin yanında eşleştirme yaparak onu yak. Buzlu taşı kendi renginde eşleştirerek buzu kır."],
+    learn: "Taşların renk ve biçimine bakıp hangi sırayla hamle yapacağını planlarsın.",
     short: "Aynı taşları yan yana getir!",
   },
   "harf-yazma": {

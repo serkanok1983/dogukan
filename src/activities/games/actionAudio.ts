@@ -131,7 +131,7 @@ const patches = {
 
 export type ActionCue = keyof typeof patches;
 const samples = new WeakMap<AudioContext, Map<ActionCue, AudioBuffer>>();
-const sounding = new WeakMap<AudioContext, Set<AudioBufferSourceNode>>();
+const sounding = new WeakMap<AudioContext, Map<AudioBufferSourceNode, GainNode>>();
 
 function sampleFor(ac: AudioContext, cue: ActionCue) {
   let cache = samples.get(ac);
@@ -176,24 +176,31 @@ export function playActionCue(cue: ActionCue, pitch = 1) {
   try {
     let group = sounding.get(ac);
     if (!group) {
-      group = new Set();
+      group = new Map();
       sounding.set(ac, group);
     }
     if (group.size >= 12) {
-      const oldest = group.values().next().value;
+      const oldest = group.entries().next().value;
       if (oldest) {
-        group.delete(oldest);
-        oldest.stop();
+        const [voice, level] = oldest;
+        group.delete(voice);
+        const now = ac.currentTime;
+        level.gain.setValueAtTime(1, now);
+        level.gain.linearRampToValueAtTime(0, now + 0.008);
+        voice.stop(now + 0.009);
       }
     }
     const source = ac.createBufferSource();
+    const gain = ac.createGain();
     source.buffer = sampleFor(ac, cue);
     source.playbackRate.value = Math.min(2, Math.max(0.6, pitch));
-    source.connect(out);
-    group.add(source);
+    source.connect(gain);
+    gain.connect(out);
+    group.set(source, gain);
     source.onended = () => {
       group.delete(source);
       source.disconnect();
+      gain.disconnect();
     };
     source.start();
   } catch {

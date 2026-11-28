@@ -30,6 +30,7 @@ type PanelProps = {
   hint: string;
   canvas: RefObject<HTMLCanvasElement | null>;
   controls: ReactNode;
+  mapArea?: RefObject<HTMLDivElement | null>;
   end: string;
   restart: () => void;
   onDown?: PointerEventHandler<HTMLCanvasElement>;
@@ -44,6 +45,7 @@ export function FrontierPanel({
   hint,
   canvas,
   controls,
+  mapArea,
   end,
   restart,
   onDown,
@@ -79,6 +81,7 @@ export function FrontierPanel({
           </div>
         )}
       </div>
+      {mapArea && <div ref={mapArea} className="gf-command-map-area" aria-hidden />}
       <div className="gf-frontier-console">
         <p className="gf-frontier-hint">{hint}</p>
         <div className="gf-frontier-controls">{controls}</div>

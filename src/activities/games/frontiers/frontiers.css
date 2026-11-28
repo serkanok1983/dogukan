@@ -9,25 +9,6 @@
   background: #111c28;
   border-color: #2b3c46;
 }
-.activity-main:has(.gf-frontier) {
-  width: 100%;
-  max-width: 740px;
-  padding: 8px max(4px, env(safe-area-inset-right)) 12px;
-}
-.gf-frontier {
-  --gf-trim: #f2af71;
-  --gf-light: #abfff0;
-  max-width: 710px;
-  margin: auto;
-  padding: 7px;
-  background: #1a2934;
-  border: 1px solid #3a5057;
-  border-radius: 16px;
-}
-.gf-frontier-command {
-  --gf-trim: #d2bd81;
-  --gf-light: #9aebdc;
-}
 .gf-frontier-dash {
   display: flex;
   align-items: center;
@@ -115,101 +96,15 @@
 .gf-frontier-result button {
   padding: 4px 16px;
 }
-@media (min-width: 540px) and (min-height: 501px) {
-  .activity-main:has(.gf-frontier) {
-    max-width: min(740px, calc((100dvh - 252px) * 1.3636));
-    min-width: 390px;
-  }
-}
-@media (orientation: landscape) and (max-height: 500px) {
-  .activity-main:has(.gf-frontier) {
-    max-width: 950px;
-  }
-  .gf-frontier {
-    display: grid;
-    grid-template-columns: minmax(180px, 1fr) minmax(180px, 30%);
-    grid-template-rows: auto 1fr;
-    gap: 5px 8px;
-    max-width: none;
-  }
-  .gf-frontier-view {
-    grid-column: 1;
-    grid-row: 1/3;
-    align-self: center;
-  }
-  .gf-frontier-view canvas {
-    max-height: calc(100dvh - 86px);
-    width: auto;
-    max-width: 100%;
-    margin: auto;
-  }
-  .gf-frontier-dash,
-  .gf-frontier-console {
-    grid-column: 2;
-  }
-  .gf-frontier-controls {
-    grid-template-columns: repeat(2, minmax(72px, 1fr));
-  }
-  .gf-frontier-hint {
-    padding: 4px;
-  }
-}
-
-@media (orientation: landscape) and (max-height: 380px) {
-  .activity-main:has(.gf-frontier) {
-    padding: 2px max(4px, var(--safe-x)) max(2px, var(--safe-bottom));
-  }
-  .gf-frontier {
-    box-sizing: border-box;
-    height: calc(100dvh - 54px - var(--safe-top) - var(--safe-bottom));
-    padding: 3px;
-    grid-template-columns: minmax(0, 1.75fr) minmax(148px, 0.85fr) 72px;
-    grid-template-rows: auto minmax(0, 1fr);
-    gap: 2px 5px;
-  }
-  .gf-frontier-dash,
-  .gf-frontier-console {
-    display: contents;
-  }
-  .gf-frontier-dash > div {
-    grid-area: 1 / 1;
-    align-self: center;
-  }
-  .gf-frontier-dash h2 {
-    font-size: 20px;
-  }
-  .gf-frontier-hint {
-    grid-area: 1 / 2 / 2 / 4;
-    align-self: center;
-    padding: 0;
-  }
-  .gf-frontier-view {
-    grid-area: 2 / 1;
-    min-height: 0;
-    height: 100%;
-    max-width: 100%;
-    aspect-ratio: 480 / 352;
-    justify-self: center;
-  }
-  .gf-frontier-view canvas {
-    width: 100%;
-    height: 100%;
-    max-height: none;
-  }
-  .gf-frontier-controls {
-    grid-area: 2 / 2 / 3 / 4;
-    align-self: center;
-  }
-}
-
-/* Keep the raycast view at its actual aspect ratio in every phone orientation. */
-.activity-main:has(.gf-frontier-prism) {
+.activity-main:has(.gf-frontier) {
   width: 100%;
   max-width: none;
   min-width: 0;
   padding: 0;
 }
-.gf-frontier.gf-frontier-prism {
+.gf-frontier {
+  --gf-trim: #f2af71;
+  --gf-light: #abfff0;
   position: fixed;
   inset: calc(48px + var(--safe-top)) 0 0;
   margin: 0;
@@ -223,8 +118,8 @@
   overflow: hidden;
   isolation: isolate;
 }
-.gf-frontier-prism .gf-frontier-view,
-.gf-frontier-prism .gf-frontier-view canvas {
+.gf-frontier .gf-frontier-view,
+.gf-frontier .gf-frontier-view canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -257,21 +152,41 @@
   pointer-events: none;
 }
 .gf-frontier-prism .gf-frontier-controls {
-  display: grid;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
   width: 100%;
-  grid-template-columns: 72px 72px 72px minmax(72px, 1fr);
-  gap: 3px;
 }
+.gf-prism-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  grid-template-rows: repeat(2, 72px);
+  gap: 2px;
+  touch-action: none;
+  pointer-events: auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gf-prism-pad [data-action="forward"] { grid-area: 1 / 2; }
+.gf-prism-pad [data-action="back"] { grid-area: 2 / 2; }
+.gf-prism-pad [data-action="left"] { grid-area: 1 / 1 / 3; align-self: center; }
+.gf-prism-pad [data-action="right"] { grid-area: 1 / 3 / 3 / 4; align-self: center; }
 .gf-frontier-prism .gf-frontier-controls button {
   width: 72px;
   height: 72px;
   pointer-events: auto;
-  background: #1d384bdc;
+  border-radius: 20px;
+  background: #183746de;
+  box-shadow: inset 0 1px 0 #b5f5e854;
 }
-.gf-frontier-prism .gf-frontier-controls button:last-child {
-  justify-self: end;
+.gf-frontier-prism .gf-frontier-controls button[aria-pressed="true"] {
+  background: #335f68f5;
+  border-color: #b8fff1;
+}
+.gf-frontier-prism .gf-frontier-controls .gf-prism-fire {
   background: #693d2fef;
   border-color: #f7ce8f;
+  border-radius: 50%;
 }
 .gf-frontier-prism .gf-frontier-hint {
   padding: 3px 9px;
@@ -279,3 +194,66 @@
   border-radius: 5px;
 }
 .gf-frontier-prism:has(.gf-frontier-result) .gf-frontier-console { visibility: hidden; }
+
+.gf-frontier-command {
+  --gf-trim: #ffdc93;
+  display: grid;
+  grid-template: "dash" auto "map" minmax(0, 1fr) "hint" auto "orders" auto / minmax(0, 1fr);
+  gap: 4px;
+  padding: 6px max(6px, var(--safe-x)) max(6px, var(--safe-bottom));
+  box-sizing: border-box;
+  background: #16455c;
+}
+.gf-frontier-command .gf-frontier-dash {
+  grid-area: dash;
+  z-index: 1;
+  justify-self: start;
+  min-height: 0;
+  padding: 5px 10px;
+  border-inline-start: 3px solid #f8cd79;
+  border-radius: 3px 9px 9px 3px;
+  background: #101f2ee8;
+  pointer-events: none;
+}
+.gf-frontier-command .gf-frontier-dash h2 { font-size: 20px; }
+.gf-command-map-area { grid-area: map; pointer-events: none; }
+.gf-frontier-command .gf-frontier-console { display: contents; }
+.gf-frontier-command .gf-frontier-hint {
+  grid-area: hint;
+  justify-self: center;
+  z-index: 1;
+  padding: 4px 9px;
+  border-radius: 5px;
+  background: #112635eb;
+  pointer-events: none;
+}
+.gf-frontier-command .gf-frontier-controls {
+  grid-area: orders;
+  z-index: 1;
+  gap: 4px;
+}
+.gf-frontier-command .gf-frontier-controls button { background: #1a3744f0; }
+.gf-frontier-command:has(.gf-frontier-result) :is(.gf-frontier-controls, .gf-frontier-hint, .gf-frontier-dash) { visibility: hidden; }
+@media (orientation: landscape) and (max-height: 550px) {
+  .gf-frontier-command {
+    grid-template: "dash dash hint hint" auto ". map map ." minmax(0, 1fr) / 72px 1fr 1fr 72px;
+  }
+  .gf-frontier-command .gf-frontier-hint { align-self: start; }
+  .gf-frontier-command .gf-frontier-controls {
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: end;
+    grid-template: "gather . advance" 72px "build . defend" 72px / 72px 1fr 72px;
+    pointer-events: none;
+  }
+  .gf-frontier-command .gf-frontier-controls button { pointer-events: auto; }
+  .gf-frontier-command .gf-frontier-controls button:nth-child(1) { grid-area: gather; }
+  .gf-frontier-command .gf-frontier-controls button:nth-child(2) { grid-area: build; }
+  .gf-frontier-command .gf-frontier-controls button:nth-child(3) { grid-area: advance; }
+  .gf-frontier-command .gf-frontier-controls button:nth-child(4) { grid-area: defend; }
+  .gf-frontier-prism .gf-frontier-hint {
+    position: absolute;
+    right: 0;
+    bottom: 80px;
+    max-width: min(36vw, 290px);
+  }
+}

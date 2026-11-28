@@ -64,6 +64,13 @@
 .gf-gp-speed small {
   font-size: 18px;
 }
+.gf-gp-speed em {
+  display: block;
+  font:
+    800 18px/1.25 var(--font-nunito),
+    sans-serif;
+  color: #90efe0;
+}
 .gf-gp-cue,
 .gf-gp-lights {
   left: 50%;

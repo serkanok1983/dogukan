@@ -182,3 +182,40 @@ test("Küp Vadisi'nde dokunarak hedef kazılır, yanına blok konur ve 3B dünya
   await page.waitForTimeout(520);
   expect((await readValley(page))?.explorer).toEqual(rest);
 });
+
+for (const [route, car, back] of [
+  ["Lav Geçidi", "Vaşak Buggy", 2],
+  ["Sisli Boğaz", "Kırlangıç Sprint", 1],
+] as const) {
+  test(`${route} garajdan açılır ve ilk pist özelliği dokunarak kullanılır`, async ({ page, context }) => {
+    await enter(page, "Şerit Yarışı");
+    await page.getByRole("button", { name: "Garaj", exact: true }).tap();
+    const garage = page.getByRole("dialog", { name: "Yarış garajı" });
+    for (let i = 0; i < back; i++) {
+      await garage.getByRole("button", { name: "Önceki araba" }).tap();
+      await garage.getByRole("button", { name: "Önceki pist" }).tap();
+    }
+    await expect(garage).toContainText(route);
+    await expect(garage).toContainText(car);
+    await garage.getByRole("button", { name: "Yarışa çık" }).tap();
+    const race = page.locator(".gf-street");
+    await expect(race).toContainText(car);
+    if (route === "Lav Geçidi") {
+      await expect(race).toContainText("Havadasın!", { timeout: 15_000 });
+      await expect(race).toContainText("Bazalt Sırtı");
+    } else {
+      await expect(race.getByRole("button", { name: "Nitro 2" })).toBeVisible();
+      await expect(race).toContainText("İkinci feneri yak", { timeout: 15_000 });
+      const box = await race.locator("canvas").boundingBox();
+      if (!box) throw Error("Boğaz yolu görünmüyor");
+      const finger = { x: box.x + box.width / 2, y: box.y + box.height / 2, id: 1 };
+      const cdp = await context.newCDPSession(page);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [finger] });
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{...finger, x: finger.x + 38}] });
+      // The lane changes under the held thumb, before touchEnd.
+      await expect(race.getByLabel(/sağ şerit/)).toBeVisible();
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+      await expect(race).toContainText("Kalkan hazır", { timeout: 9_000 });
+    }
+  });
+}

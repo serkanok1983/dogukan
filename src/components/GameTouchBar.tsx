@@ -1,6 +1,13 @@
 "use client";
 
 import "./game/game-frame.css";
+import {
+  useEffect,
+  useRef,
+  type KeyboardEvent,
+  type PointerEvent,
+} from "react";
+import { useGameActive } from "@/lib/gameSession";
 import { dispatchGameKey } from "@/lib/gameKeys";
 
 /**
@@ -292,9 +299,7 @@ export function touchLayoutZones(gameId: string): Zone[] {
 
 export const TOUCH_LAYOUT_IDS = Object.keys(LAYOUTS);
 
-function releaseKey(code: string) {
-  dispatchGameKey(code, "keyup");
-}
+const directions = new Set(["left", "right", "up", "down"]);
 
 function TouchButton({ b }: { b: Btn }) {
   const cls = ["gf-touch-btn", `gf-key-${b.id}`, b.fire ? "touch-fire" : ""]
@@ -305,39 +310,133 @@ function TouchButton({ b }: { b: Btn }) {
       type="button"
       className={cls}
       aria-label={b.aria}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        try {
-          e.currentTarget.setPointerCapture(e.pointerId);
-        } catch {
-          /* bazı tarayıcılar sentetik işaretçiye izin vermez */
-        }
-        dispatchGameKey(b.code, "keydown");
-      }}
-      onPointerUp={(e) => {
-        e.preventDefault();
-        releaseKey(b.code);
-      }}
-      onPointerLeave={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) return;
-        releaseKey(b.code);
-      }}
-      onPointerCancel={(e) => {
-        e.preventDefault();
-        releaseKey(b.code);
-      }}
-      onLostPointerCapture={() => releaseKey(b.code)}
-      onContextMenu={(e) => e.preventDefault()}
+      data-code={b.code}
+      data-direction={directions.has(b.id) ? "" : undefined}
     >
       <span aria-hidden>{b.label}</span>
     </button>
   );
 }
 
+type Held = { button: HTMLButtonElement | null; slides: boolean };
+type Finger = number | string;
+
+function buttonAt(element: Element | null, bar: HTMLElement) {
+  const button = element?.closest<HTMLButtonElement>("button[data-code]");
+  return button && bar.contains(button) ? button : null;
+}
+
 type Props = { gameId: keyof typeof LAYOUTS };
 
 export function GameTouchBar({ gameId }: Props) {
   const layout = LAYOUTS[gameId];
+  const active = useGameActive();
+  const contacts = useRef(new Map<Finger, Held>());
+  const repeats = useRef(
+    new Map<HTMLButtonElement, ReturnType<typeof setTimeout>>(),
+  );
+
+  function changeButton(finger: Finger, next: HTMLButtonElement | null) {
+    const pointers = contacts.current;
+    const contact = pointers.get(finger);
+    if (!contact || contact.button === next) return;
+    const old = contact.button;
+    contact.button = null;
+    const heldByAnother = (button: HTMLButtonElement) =>
+      [...pointers.values()].some((other) => other.button === button);
+    if (old && !heldByAnother(old)) {
+      old.removeAttribute("data-held");
+      clearTimeout(repeats.current.get(old));
+      repeats.current.delete(old);
+      dispatchGameKey(old.dataset.code!, "keyup");
+    }
+    const press = next && !heldByAnother(next);
+    contact.button = next;
+    if (next && press) {
+      const code = next.dataset.code!;
+      next.setAttribute("data-held", "");
+      dispatchGameKey(code, "keydown");
+      if (gameId === "tetris" && next.hasAttribute("data-direction")) {
+        const repeat = () => {
+          if (!repeats.current.has(next)) return;
+          dispatchGameKey(code, "keydown");
+          repeats.current.set(next, setTimeout(repeat, 95));
+        };
+        repeats.current.set(next, setTimeout(repeat, 280));
+      }
+    }
+  }
+
+  useEffect(() => {
+    const pointers = contacts.current;
+    const timers = repeats.current;
+    function clear() {
+      for (const timer of timers.values()) clearTimeout(timer);
+      timers.clear();
+      const held = new Set([...pointers.values()].map((p) => p.button));
+      pointers.clear();
+      for (const button of held) {
+        if (!button) continue;
+        button.removeAttribute("data-held");
+        dispatchGameKey(button.dataset.code!, "keyup");
+      }
+    }
+    const onVisibility = () => {
+      if (document.hidden) clear();
+    };
+    window.addEventListener("blur", clear);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("blur", clear);
+      document.removeEventListener("visibilitychange", onVisibility);
+      clear();
+    };
+  }, [active, gameId]);
+
+  function release(finger: Finger) {
+    changeButton(finger, null);
+    contacts.current.delete(finger);
+  }
+  function press(e: PointerEvent<HTMLDivElement>) {
+    if (!active || e.button !== 0 || contacts.current.has(e.pointerId)) return;
+    const target = e.target as Element;
+    const button = buttonAt(target, e.currentTarget);
+    if (!button && !target.closest(".gf-dpad")) return;
+    e.preventDefault();
+    const origin = button ?? e.currentTarget;
+    try {
+      origin.setPointerCapture?.(e.pointerId);
+    } catch {
+      // The contact can already have ended during capture negotiation.
+    }
+    contacts.current.set(e.pointerId, {
+      button: null,
+      slides: !button || button.hasAttribute("data-direction"),
+    });
+    changeButton(e.pointerId, button);
+  }
+  function slide(e: PointerEvent<HTMLDivElement>) {
+    if (!contacts.current.get(e.pointerId)?.slides) return;
+    const next = buttonAt(
+      document.elementFromPoint(e.clientX, e.clientY),
+      e.currentTarget,
+    );
+    changeButton(
+      e.pointerId,
+      next?.hasAttribute("data-direction") ? next : null,
+    );
+  }
+  function activateKey(e: KeyboardEvent<HTMLDivElement>, down: boolean) {
+    if ((e.key !== "Enter" && e.key !== " ") || !active) return;
+    const button = buttonAt(e.target as Element, e.currentTarget);
+    if (!button) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (!down) return release(e.key);
+    if (contacts.current.has(e.key)) return;
+    contacts.current.set(e.key, { button: null, slides: false });
+    changeButton(e.key, button);
+  }
   if (!layout) return null;
 
   const left = layout.buttons.filter((b) => b.zone === "left");
@@ -349,7 +448,31 @@ export function GameTouchBar({ gameId }: Props) {
       className={`game-touch-bar gf-touchbar ${layout.className ?? ""} is-visible`
         .replace(/\s+/g, " ")
         .trim()}
+      role="group"
       aria-label="Dokunmatik kontroller"
+      onPointerDown={press}
+      onPointerMove={slide}
+      onPointerUp={(e) => release(e.pointerId)}
+      onPointerCancel={(e) => release(e.pointerId)}
+      onLostPointerCapture={(e) => release(e.pointerId)}
+      onPointerLeave={(e) => {
+        const origin = e.target as Element;
+        if (!origin.hasPointerCapture?.(e.pointerId)) release(e.pointerId);
+      }}
+      onKeyDown={(e) => activateKey(e, true)}
+      onKeyUp={(e) => activateKey(e, false)}
+      onBlur={() => {
+        release("Enter");
+        release(" ");
+      }}
+      onClick={(e) => {
+        if (!active || e.detail !== 0) return;
+        const button = buttonAt(e.target as Element, e.currentTarget);
+        if (!button || button.hasAttribute("data-held")) return;
+        dispatchGameKey(button.dataset.code!, "keydown");
+        dispatchGameKey(button.dataset.code!, "keyup");
+      }}
+      onContextMenu={(e) => e.preventDefault()}
     >
       {full.length > 0 ? (
         <div className="gf-zone gf-zone-full">
@@ -359,7 +482,9 @@ export function GameTouchBar({ gameId }: Props) {
         </div>
       ) : (
         <>
-          <div className={`gf-zone gf-zone-left${layout.dpad ? " gf-dpad" : ""}`}>
+          <div
+            className={`gf-zone gf-zone-left${layout.dpad ? " gf-dpad" : ""}`}
+          >
             {left.map((b) => (
               <TouchButton key={b.id} b={b} />
             ))}

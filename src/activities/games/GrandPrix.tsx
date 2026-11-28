@@ -37,6 +37,7 @@ function dashboard(s: Prix) {
     track: s.track,
     car: s.car,
     speed: Math.round(s.speed * 3.6),
+    drafting: s.drafting && !s.done,
     place: s.place,
     lap: s.lap,
     time: timeStamp(s.time),
@@ -387,6 +388,7 @@ export default function GrandPrix() {
         </svg>
         <span className="gf-gp-speed" aria-label="Hız">
           {hud.speed} <small>km/sa</small>
+          {hud.drafting && <em>» Rüzgâr izi</em>}
         </span>
         {hud.lights > 0 ? (
           <div className="gf-gp-lights" aria-label={`Starta ${hud.lights}`}>

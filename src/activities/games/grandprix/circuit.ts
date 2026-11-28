@@ -62,17 +62,67 @@ const viaduct = [
   [26, -88],
   [-8, -61],
 ];
-export const CIRCUIT_IDS = ["fener", "tuz", "kemer"] as const;
+const shipyard = [
+  [0, 0],
+  [0, 132],
+  [-11, 175],
+  [-51, 194],
+  [-90, 178],
+  [-104, 141],
+  [-138, 128],
+  [-165, 150],
+  [-204, 151],
+  [-223, 118],
+  [-218, 74],
+  [-183, 45],
+  [-180, 11],
+  [-203, -25],
+  [-188, -62],
+  [-131, -81],
+  [-51, -80],
+  [-12, -56],
+];
+const plateau = [
+  [0, 0],
+  [0, 95],
+  [24, 160],
+  [85, 203],
+  [154, 206],
+  [201, 179],
+  [206, 141],
+  [174, 117],
+  [118, 106],
+  [92, 78],
+  [113, 48],
+  [173, 40],
+  [218, 7],
+  [224, -43],
+  [182, -87],
+  [113, -99],
+  [52, -79],
+  [12, -47],
+];
+export const CIRCUIT_IDS = [
+  "fener",
+  "tuz",
+  "kemer",
+  "tersane",
+  "yayla",
+] as const;
 export type CircuitId = (typeof CIRCUIT_IDS)[number];
 export const CIRCUIT_NAMES: Record<CircuitId, string> = {
   fener: "Fener Burnu",
   tuz: "Tuz Ovası",
   kemer: "Kemer Vadisi",
+  tersane: "Gece Tersanesi",
+  yayla: "Balon Yaylası",
 };
 export const CIRCUIT_HINT: Record<CircuitId, string> = {
   fener: "Kıyı virajları",
   tuz: "Geniş oval ve uzun düzlük",
   kemer: "Kemerlerin altında çift viraj",
+  tersane: "Vinçleri geç, zikzakta gazı bırak",
+  yayla: "Sırta tırman, balonlarda içe dön",
 };
 function mapCircuit(survey: number[][], elevation: number) {
   const points = survey.flatMap((b, i) => {
@@ -154,6 +204,8 @@ export const CIRCUITS = {
   fener: mapCircuit(survey, 3),
   tuz: mapCircuit(salt, 0.7),
   kemer: mapCircuit(viaduct, 4.8),
+  tersane: mapCircuit(shipyard, 0.65),
+  yayla: mapCircuit(plateau, 8.1),
 };
 export const LENGTH = CIRCUITS.fener.length;
 export const ROAD = 7.2;

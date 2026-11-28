@@ -7,6 +7,7 @@ import {
   CIRCUIT_HINT,
   CIRCUIT_IDS,
   CIRCUIT_NAMES,
+  CIRCUITS,
   type CircuitId,
 } from "./circuit";
 import { GP_CARS, newPrix, timeStamp, type PrixCar } from "./race";
@@ -36,10 +37,7 @@ export function PrixGarage({
     const c = preview.current?.getContext("2d");
     if (!c) return;
     const s = newPrix(track, car);
-    s.distance =
-      track === "fener"
-        ? 42
-        : Math.round(0.14 * (track === "kemer" ? 900 : 1000)) - 32;
+    s.distance = track === "fener" ? 42 : CIRCUITS[track].length * 0.14 - 32;
     s.rivals = [];
     renderPrix(c, s, coast, false);
   }, [car, track, coast]);

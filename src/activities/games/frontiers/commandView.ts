@@ -1,13 +1,20 @@
 import { DOCK, type CommandWorld, type Point } from "./command";
 
-const TW = 34,
-  TH = 16,
-  OX = 220,
-  OY = 82;
-export const project = (p: Point) => ({
-  x: OX + (p.x - p.y) * TW,
-  y: OY + (p.x + p.y) * TH,
-});
+type Box = { x: number; y: number; width: number; height: number };
+export function commandChart(area: Box) {
+  const upright = area.height > area.width;
+  const scale = Math.min(area.width / (upright ? 280 : 440), area.height / (upright ? 357 : 224));
+  const cx = area.x + area.width / 2;
+  const cy = area.y + area.height / 2;
+  function project(p: Point) {
+    const dx = p.x - 3, dy = p.y - 2.5;
+    return upright
+      ? { x: (17 * dx + 25 * dy) * scale + cx, y: (-35 * dx + 16 * dy + 13) * scale + cy }
+      : { x: (dx - dy) * 34 * scale + cx, y: ((dx + dy) * 16 + 7) * scale + cy };
+  }
+  return { project, scale };
+}
+export type CommandChart = ReturnType<typeof commandChart>;
 type Ctx = CanvasRenderingContext2D;
 function poly(c: Ctx, points: number[], color: string) {
   c.fillStyle = color;
@@ -256,18 +263,19 @@ function reef(
     poly(c, [px, py - r * 0.83, px + 5, py - 4, px, py - 3], "#57826a");
   }
 }
-export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean) {
+export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean, chart: CommandChart, width: number, height: number) {
+  const { project, scale } = chart;
   const m = s.mission;
-  const water = c.createLinearGradient(0, 0, 480, 352);
+  const water = c.createLinearGradient(0, 0, width, height);
   water.addColorStop(0, "#101b32");
   water.addColorStop(0.48, m.sea);
   water.addColorStop(1, "#111c32");
   c.fillStyle = water;
-  c.fillRect(0, 0, 480, 352);
+  c.fillRect(0, 0, width, height);
   const clock = reduced ? 0 : s.time;
-  for (let i = 0; i < 110; i++) {
-    const x = (i * 137.6 + Math.sin(clock * 0.44 + i) * 2) % 480,
-      y = (i * 72.7 + 19) % 352;
+  for (let i = 0; i < Math.min(380, Math.ceil(width * height / 950)); i++) {
+    const x = (i * 137.6 + Math.sin(clock * 0.44 + i) * 2) % width,
+      y = (i * 72.7 + 19) % height;
     c.fillStyle = i % 3 ? "#b4e4df21" : "#b4e4df43";
     c.fillRect(x, y, 3 + (i % 9), 1);
   }
@@ -306,7 +314,13 @@ export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean) {
   const objects: Obj[] = [];
   const add = (p: Point, draw: (x: number, y: number) => void) => {
     const v = project(p);
-    objects.push({ sort: v.y, draw: () => draw(v.x, v.y) });
+    objects.push({ sort: v.y, draw: () => {
+      c.save();
+      c.translate(v.x, v.y);
+      c.scale(scale, scale);
+      draw(0, 0);
+      c.restore();
+    } });
   };
   [
     [-0.7, 0.1, 26],
@@ -362,15 +376,15 @@ export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean) {
     const a = project(k.from),
       b = project(k.to);
     c.strokeStyle = k.beacon ? "#fff193" : k.hostile ? "#ffb78c" : "#affff5";
-    c.lineWidth = k.beacon ? 3.5 : 2;
+    c.lineWidth = (k.beacon ? 3.5 : 2) * scale;
     c.beginPath();
-    c.moveTo(a.x, a.y - (k.beacon ? 30 : 5));
-    c.lineTo(b.x, b.y - 5);
+    c.moveTo(a.x, a.y - (k.beacon ? 30 : 5) * scale);
+    c.lineTo(b.x, b.y - 5 * scale);
     c.stroke();
     ring(
       c,
       b.x,
-      b.y - 5,
+      b.y - 5 * scale,
       4 + (1 - k.life / 0.22) * 4,
       3,
       k.hostile ? "#ffb78c" : "#affff5",
