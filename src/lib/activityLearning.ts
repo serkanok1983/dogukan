@@ -33,6 +33,62 @@ function knowledge(
  * istemci paketine 69 uzun metnin tamamı eklenmez; her sayfaya tek kayıt geçer.
  */
 const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
+  "kup-vadisi": knowledge(
+    "sayilar-sifir-ve-sayi-dogrusu",
+    "Yükseklik",
+    "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
+    "Yükseklik, bir yüzeyin tabandan ne kadar yukarıda olduğunu söyler.",
+    "Kitapları üst üste koyunca kulen masadan daha yükseğe çıkar.",
+    "Bir blok eksiltsen köprünün hangi ucuna hâlâ çıkabilirsin?",
+  ),
+  "prizma-kalesi": knowledge(
+    "bes-duyum",
+    "Bakış yönü",
+    "Koridorda dönünce az önce yanında duran duvar karşına geçer.",
+    "Bakış yönü, önünde kalan yerleri belirler.",
+    "Bir odada tam tur dönünce yüzün ilk baktığın yöne gelir.",
+    "Aynı koridora geriye dönerek bakınca soldaki kapıyı nerede görürsün?",
+  ),
+  "ada-komutani": knowledge(
+    "sayilar-sifir-ve-sayi-dogrusu",
+    "Kaynak paylaşımı",
+    "Madeni gemi yapımında kullanınca bir sonraki gemi için tekrar maden gerekir.",
+    "Bir kaynağı paylaştırırken her iş için gereken miktarı ayırırsın.",
+    "Altı taşını üçerli ayırırsan iki kule yapabilirsin.",
+    "Üç madenlik iki gemi için limana kaç maden getirmelisin?",
+  ),
+  "fosil-sokagi": knowledge(
+    "itme-cekme-ve-yuvarlanma",
+    "Hareket sırası",
+    "İki düğmeye farklı sırada basmak kahramana farklı hareketler yaptırır.",
+    "Sıra, hangi işin önce ve hangisinin sonra yapılacağını belirtir.",
+    "Merdivene çıkarken önce basamağa ayağını koyar, sonra yukarı yükselirsin.",
+    "Uçan tekme için önce ne yapman gerekiyor?",
+  ),
+  "neon-bolge": knowledge(
+    "bes-duyum",
+    "Kapalı sınır",
+    "İzin güvenli zemine kavuşunca tahtanın bir parçasını çevreler.",
+    "Kapalı bir sınır yüzeyi bir iç bölge ve bir dış bölgeye ayırır.",
+    "İpin uçlarını birleştirip masada küçük bir alan çevirebilirsin.",
+    "Aynı yerden iki farklı yolla dönsen hangi yol daha büyük bir alan kapatır?",
+  ),
+  "cekirdek-kuryesi": knowledge(
+    "itme-cekme-ve-yuvarlanma",
+    "Destek ve yerçekimi",
+    "Bir kayanın altını kazınca desteği kalkar ve aşağı düşebilir.",
+    "Destek, bir cismin düşmesini önleyen yüzeydir.",
+    "Bir kitabı masanın kenarından itince altında masa kalmayan kitap yere düşer.",
+    "Kayanın altındaki toprağı kazmadan önce nereye kaçabilirsin?",
+  ),
+  "yorunge-kirici": knowledge(
+    "bes-duyum",
+    "Perspektif",
+    "Yaklaşan kaya kokpit camında giderek daha büyük görünür.",
+    "Bir cisim yaklaştıkça görüş alanında daha fazla yer kaplar.",
+    "Uzaktaki bir top sana doğru yuvarlanınca onu daha büyük görürsün.",
+    "Aynı boydaki iki kayadan hangisi cama daha yakın görünüyor?",
+  ),
   "gok-adalari": knowledge(
     "sayilar-sifir-ve-sayi-dogrusu",
     "Bire bir eşleme",

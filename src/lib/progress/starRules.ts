@@ -20,6 +20,13 @@ export type StarRule =
 export const DEFAULT_THRESHOLDS: Thresholds = [1, 50, 200];
 
 export const STAR_TABLE: Readonly<Record<string, StarRule>> = {
+  "kup-vadisi": { measure: "level", t: [1, 2, 3], fallback: [150, 200, 250] },
+  "prizma-kalesi": { measure: "score", t: [35, 205, 615] },
+  "ada-komutani": { measure: "score", t: [40, 185, 450] },
+  "fosil-sokagi": { measure: "score", t: [100, 350, 700] },
+  "neon-bolge": { measure: "score", t: [50, 260, 700] },
+  "cekirdek-kuryesi": { measure: "score", t: [100, 350, 700] },
+  "yorunge-kirici": { measure: "score", t: [45, 300, 800] },
   "gok-adalari": { measure: "level", t: [1, 2, 3], fallback: [2, 5, 9] },
   // game-designer §2.1 tablosu
   // Süper Ayı: ulaşılan seviye 2/4/7. Puan yedeği: seviye başına ~10 toplanan (30–80) + bitiş bonusu.

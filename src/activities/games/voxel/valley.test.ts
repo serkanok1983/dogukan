@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { act, portal, validSave, valley } from "./valley";
+
+describe("Küp Vadisi", () => {
+  it.each([1, 2, 3, 4, 5, 6])(
+    "%i. vadide iki kıyı bir blokla bağlanır ve fener yakılır",
+    (level) => {
+      let game = valley(level);
+      expect(act(game, "walk", portal).world).toBe(game);
+      const [left, right] = game.cells
+        .flatMap((c, i) => (c.cap === "ore" ? [i] : []))
+        .sort((a, b) => (a % 7) - (b % 7));
+      game = act(game, "dig", left).world;
+      expect(game.crystals).toBe(1);
+      expect(act(game, "dig", right).world).toBe(game);
+      game = act(game, "build", 24).world;
+      expect(game.pack).toBe(0);
+      expect(validSave(JSON.parse(JSON.stringify(game)))).toBe(true);
+      game = act(game, "dig", right).world;
+      expect(game.crystals).toBe(2);
+      expect(act(game, "walk", portal).world.won).toBe(true);
+    },
+  );
+  it("kristal gömülmez, fenere zarar gelmez ve bozuk kayıt reddedilir", () => {
+    const s = valley(1);
+    expect(act(s, "build", 15).world).toBe(s);
+    expect(act(s, "dig", portal).world).toBe(s);
+    expect(validSave({ ...s, cells: s.cells.slice(1) })).toBe(false);
+    expect(validSave(null)).toBe(false);
+  });
+});
+
+it("art arda iki yürüyüşte karakter köşeleri izler ve kayıt hemen son hedefi taşır", async () => {
+  const { advanceMotion, createMotion, movingPilot, queueMotion } =
+    await import("./motion");
+  const a = valley(1),
+    b = act(a, "walk", 30).world,
+    c = act(b, "walk", 16).world;
+  const motion = createMotion();
+  queueMotion(motion, a, b, "walk", 30);
+  advanceMotion(motion, 0.04);
+  const mid = movingPilot(motion)!;
+  expect(mid.col).toBeGreaterThan(a.pilot % 7);
+  expect(mid.col).toBeLessThan(b.pilot % 7);
+  queueMotion(motion, b, c, "walk", 16);
+  expect(c.pilot).toBe(16);
+  expect(movingPilot(motion)).toEqual(mid);
+  for (const step of motion.steps)
+    expect(
+      Math.abs((step.from % 7) - (step.to % 7)) +
+        Math.abs(Math.floor(step.from / 7) - Math.floor(step.to / 7)),
+    ).toBe(1);
+  for (let i = 0; i < 120; i++) advanceMotion(motion, 1 / 60);
+  expect(movingPilot(motion)).toBeNull();
+});
+
+it("kristal kazısı ile köprü kurma ayrı, geçici parçacıklar üretir", async () => {
+  const { advanceMotion, createMotion, queueMotion } = await import("./motion");
+  const a = valley(1),
+    b = act(a, "dig", 15).world,
+    c = act(b, "build", 24).world;
+  const motion = createMotion();
+  queueMotion(motion, a, b, "dig", 15);
+  queueMotion(motion, b, c, "build", 24);
+  expect(motion.chips.map((p) => [p.kind, p.crystal])).toEqual([
+    ["dig", true],
+    ["build", false],
+  ]);
+  advanceMotion(motion, 0.5);
+  expect(motion.chips).toHaveLength(0);
+});

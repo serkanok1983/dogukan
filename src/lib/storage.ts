@@ -35,6 +35,10 @@ export function blocksKey(player: PlayerId): string {
   return `dogukan-blocks-v1:${player}`;
 }
 
+export function valleyKey(player: PlayerId): string {
+  return `dogukan-valley-v1:${player}`;
+}
+
 export function skyCheckpointKey(player: PlayerId): string {
   return `dogukan-sky-v1:${player}`;
 }

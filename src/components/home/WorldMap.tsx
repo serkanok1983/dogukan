@@ -31,6 +31,7 @@ import {
   trackAppOpenOnce,
 } from "./mapData";
 import { QuestTile } from "./QuestTile";
+import { ArcadeLaunch } from "@/components/arcade/ArcadeLaunch";
 import { SkyLaunch } from "./SkyLaunch";
 import { sayOnly } from "./spokenNav";
 
@@ -109,6 +110,8 @@ export function WorldMap() {
         )}
 
         <SkyLaunch sleeping={evening && !coplay && getActivityInfo("gok-adalari")?.kind === "arcade"} />
+
+        <ArcadeLaunch />
 
         <section className="home-hero" aria-label="Bugün">
           <ContinueTile />

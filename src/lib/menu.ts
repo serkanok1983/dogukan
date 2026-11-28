@@ -14,6 +14,12 @@ export const MENU: MenuCategory[] = [
     accent: "#ff6b9d",
     items: [
       { slug: "gok-adalari", label: "Gök Adaları", emoji: "💎" },
+      { slug: "kup-vadisi", label: "Küp Vadisi", emoji: "⛏️" },
+      { slug: "prizma-kalesi", label: "Prizma Kalesi", emoji: "🔮" },
+      { slug: "ada-komutani", label: "Ada Komutanı", emoji: "🚢" },
+      { slug: "neon-bolge", label: "Neon Bölge", emoji: "🔷" },
+      { slug: "cekirdek-kuryesi", label: "Çekirdek Kuryesi", emoji: "💠" },
+      { slug: "yorunge-kirici", label: "Yörünge Kırıcı", emoji: "🪐" },
       { slug: "super-ayi", label: "Süper Ayı", emoji: "🐻" },
       { slug: "flappy-bird", label: "Flappy Bird", emoji: "🐤" },
       { slug: "tetris", label: "Tetris", emoji: "🧱" },
@@ -47,6 +53,7 @@ export const MENU: MenuCategory[] = [
     title: "Serbest Oyunlar · Ebeveynle",
     accent: "#f97316",
     items: [
+      { slug: "fosil-sokagi", label: "Fosil Sokağı", emoji: "🦖" },
       { slug: "dovus-arenasi", label: "Refleks Arenası", emoji: "🥋" },
       { slug: "tank-savasi", label: "Tank Labirenti", emoji: "🧱" },
       { slug: "uzayli-istilasi", label: "Uzaylı Savunması", emoji: "👾" },

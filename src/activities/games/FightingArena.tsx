@@ -36,6 +36,7 @@ import {
   type Fighter,
   type Projectile,
 } from "./fighting/engine";
+import { paintArena, paintFighter } from "./fighting/arenaArt";
 import { canvasFont } from "@/lib/canvasFont";
 import { prefersKeyboardHints } from "./keyboardHints";
 import "./fighting-arena.css";
@@ -187,8 +188,8 @@ export function FightingArena() {
 
   const spawnFireball = (f: Fighter) => {
     projectiles.current.push({
-      x: f.x + f.facing * 50,
-      y: f.y - 28,
+      x: f.x + f.w / 2 + f.facing * 37 - 18,
+      y: f.y + f.h - 55,
       vx: f.facing * 5.5 * f.spdMult,
       w: 36,
       h: 22,
@@ -369,6 +370,13 @@ export function FightingArena() {
         f.attackPhase = null;
         f.stateT = 0;
       }
+      const hit = getHitbox(f);
+      if (hit && f.attack && !f.landedHit && overlap(hit, hurtbox(other))) {
+        applyHit(f.attack, f, other, isBlocking(other, f));
+        f.landedHit = true;
+        f.attackPhase = "recovery";
+        f.stateT = 0;
+      }
       return;
     }
 
@@ -460,23 +468,13 @@ export function FightingArena() {
     f.x = Math.max(16, Math.min(STAGE_W - f.w - 16, f.x));
     if (!f.onGround) f.vx *= 0.98;
     else f.vx *= 0.75;
-
-    const hb = getHitbox(f);
-    if (hb && !f.landedHit && f.attack !== "throw") {
-      const dh = hurtbox(other);
-      if (overlap(hb, dh)) {
-        applyHit(f.attack!, f, other, isBlocking(other, f));
-        f.landedHit = true;
-        f.attackPhase = "recovery";
-        f.stateT = 0;
-      }
-    }
   };
 
   const cpuAI = (f: Fighter, other: Fighter) => {
     if (f.state === "ko" || f.state === "win" || f.hitstun > 0 || koCinematic.current.active) return;
     if (f.state === "attack" || f.state === "throwing") return;
 
+    f.blockHeld = false;
     const dist = distFighters(f, other);
     const aggro = 0.38 + roundRef.current * 0.1;
 
@@ -485,7 +483,7 @@ export function FightingArena() {
       return;
     }
 
-    if (dist < 55 && Math.random() < 0.045 * aggro) {
+    if (dist < 57 && Math.random() < 0.045 * aggro) {
       const picks: AttackId[] = ["lp", "lk", "hp", "hk"];
       startAttack(f, picks[Math.floor(Math.random() * picks.length)]!);
       return;
@@ -503,7 +501,7 @@ export function FightingArena() {
     }
 
     const distSigned = other.x - f.x;
-    if (dist > 70) {
+    if (dist > 49) {
       f.vx = distSigned > 0 ? WALK_SPD * 0.88 * f.spdMult : -WALK_SPD * 0.88 * f.spdMult;
       f.facing = distSigned > 0 ? 1 : -1;
       f.state = "walk";
@@ -693,40 +691,14 @@ export function FightingArena() {
         ctx.translate(-zx, -zy);
       }
 
-      const bg = ctx.createLinearGradient(0, 0, 0, STAGE_H);
-      bg.addColorStop(0, slowMo ? "#450a0a" : "#1e1b4b");
-      bg.addColorStop(0.5, slowMo ? "#7f1d1d" : "#312e81");
-      bg.addColorStop(1, slowMo ? "#1c1917" : "#4c1d95");
-      ctx.fillStyle = bg;
-      ctx.fillRect(slowMo ? -80 : 0, slowMo ? -80 : 0, STAGE_W + 160, STAGE_H + 160);
-
-      if (slowMo) {
-        ctx.fillStyle = "rgba(0,0,0,0.35)";
-        ctx.fillRect(-80, -80, STAGE_W + 160, STAGE_H + 160);
-      }
-
-      const crowdBob = Math.sin(frame.current * 0.04) * 3;
-      ctx.fillStyle = "rgba(0,0,0,0.25)";
-      for (let i = 0; i < 6; i++) {
-        ctx.fillRect(20 + i * 58, 120 + (i % 2) * 30 + crowdBob, 40, STAGE_H);
-      }
-      for (let i = 0; i < 4; i++) {
-        const beamX = ((frame.current * (0.8 + i * 0.22) + i * 110) % (STAGE_W + 140)) - 70;
-        const beamAlpha = 0.06 + i * 0.015;
-        ctx.fillStyle = `rgba(255,255,255,${beamAlpha})`;
+      paintArena(ctx, roundRef.current, frame.current, slowMo);
+      for (const f of [p1.current,cpu.current]) {
+        const altitude = Math.max(0,FLOOR_Y-f.y-f.h);
+        ctx.fillStyle = "rgba(13,25,39,0.45)";
         ctx.beginPath();
-        ctx.moveTo(beamX, 40);
-        ctx.lineTo(beamX + 56, 40);
-        ctx.lineTo(beamX + 142, FLOOR_Y - 10);
-        ctx.lineTo(beamX - 84, FLOOR_Y - 10);
-        ctx.closePath();
+        ctx.ellipse(f.x+f.w/2, FLOOR_Y+2, Math.max(10,24-altitude*.09), 5, 0, 0, Math.PI*2);
         ctx.fill();
       }
-
-      ctx.fillStyle = "#57534e";
-      ctx.fillRect(0, FLOOR_Y, STAGE_W, STAGE_H - FLOOR_Y);
-      ctx.fillStyle = "#78716c";
-      ctx.fillRect(0, FLOOR_Y, STAGE_W, 8);
 
       const drawAttackVfx = (f: Fighter) => {
         if (f.state !== "attack" || !f.attack) return;
@@ -844,29 +816,9 @@ export function FightingArena() {
         if (f.state === "throwing" || f.state === "thrown") scale = 1.05;
         if (slowMo && f.id === koCinematic.current.victimId) scale *= 1.15;
         ctx.scale(scale, scale);
-        ctx.fillStyle = "rgba(0,0,0,0.28)";
-        ctx.beginPath();
-        ctx.ellipse(0, -2, 24, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
         drawAttackVfx(f);
         drawThrowVfx(f);
-        ctx.font = f.state === "crouch" ? "32px serif" : "40px serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "bottom";
-        let em = f.emoji;
-        if (f.state === "attack" && f.attack) {
-          if (f.attack === "fireball") em = f.charId === "dogukan" ? "🔥" : "⚡";
-          else if (f.attack === "lp") em = "👊";
-          else if (f.attack === "hp") em = "💪";
-          else if (f.attack === "lk") em = "🦵";
-          else if (f.attack === "hk") em = "🌀";
-        }
-        if (f.state === "block") em = "🛡️";
-        if (f.state === "ko") em = "😵";
-        if (f.state === "throwing") em = f.throwEmoji;
-        if (f.state === "thrown") em = "🌀";
-        if (f.state === "win") em = "🏆";
-        ctx.fillText(em, 0, 0);
+        paintFighter(ctx, f, frame.current);
         ctx.restore();
         ctx.globalAlpha = 1;
       };

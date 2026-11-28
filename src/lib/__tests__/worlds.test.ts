@@ -9,9 +9,9 @@ import { ACTIVITY_INFO, activitiesInWorld, getWorld, WORLDS } from "@/lib/worlds
 const menuSlugs = MENU.flatMap((c) => c.items.map((i) => i.slug)).sort();
 
 describe("worlds ve katalog eşliği", () => {
-  it("74 etkinlik: MENU = ACTIVITY_INFO = ACTIVITY_MAP = GUIDES = bilgi kataloğu", () => {
-    expect(menuSlugs).toHaveLength(74);
-    expect(new Set(menuSlugs).size).toBe(74);
+  it("81 etkinlik: MENU = ACTIVITY_INFO = ACTIVITY_MAP = GUIDES = bilgi kataloğu", () => {
+    expect(menuSlugs).toHaveLength(81);
+    expect(new Set(menuSlugs).size).toBe(81);
     expect(Object.keys(ACTIVITY_INFO).sort()).toEqual(menuSlugs);
     expect(Object.keys(ACTIVITY_MAP).sort()).toEqual(menuSlugs);
     expect(Object.keys(GUIDES).sort()).toEqual(menuSlugs);
@@ -43,6 +43,6 @@ describe("worlds ve katalog eşliği", () => {
       ["balon-patlat", "flappy-bird", "gok-adalari", "hafiza-kartlari", "kosu-macera", "kostebek-vur", "super-ayi"].sort(),
     );
     const fresh = Object.entries(ACTIVITY_INFO).filter(([, i]) => i.isNew).map(([s]) => s).sort();
-    expect(fresh).toEqual(["blok-dunyasi", "dur-git", "gok-adalari", "guvenli-yol", "ses-avi"]);
+    expect(fresh).toEqual(["ada-komutani", "blok-dunyasi", "cekirdek-kuryesi", "dur-git", "fosil-sokagi", "gok-adalari", "guvenli-yol", "kup-vadisi", "neon-bolge", "prizma-kalesi", "ses-avi", "yorunge-kirici"]);
   });
 });

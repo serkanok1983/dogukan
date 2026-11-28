@@ -171,10 +171,10 @@ export function getHitbox(f: Fighter): { x: number; y: number; w: number; h: num
   if (f.state !== "attack" || f.attackPhase !== "active" || !f.attack) return null;
   const a = ATTACKS[f.attack];
   if (f.attack === "fireball") return null;
-  const ox = f.facing * a.hitOx;
+  const center = f.x + f.w / 2 + f.facing * a.hitOx;
   return {
-    x: f.x + (f.facing > 0 ? f.w - 8 : -a.hitW + 8) + ox - (f.facing < 0 ? a.hitW : 0),
-    y: f.y + a.hitOy,
+    x: center - a.hitW / 2,
+    y: f.y + f.h + a.hitOy - a.hitH / 2,
     w: a.hitW,
     h: a.hitH,
   };

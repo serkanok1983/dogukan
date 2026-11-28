@@ -1,0 +1,118 @@
+.gf-valley {
+  width: min(100%, 960px);
+  height: min(810px, calc(100dvh - 65px));
+  min-height: 330px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-rows: auto minmax(120px, 1fr) auto auto;
+  border: 2px solid #4d796e;
+  color: #ffffdf;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #203c3a;
+  font-size: 18px;
+}
+.gf-valley header,
+.gf-valley-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  gap: 4px;
+}
+.gf-valley header {
+  background: #193834;
+  font-variant-numeric: tabular-nums;
+}
+.gf-valley-land {
+  position: relative;
+  min-height: 0;
+}
+.gf-valley-land canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: manipulation;
+}
+.gf-valley button:not(.say-btn) {
+  min-width: 72px;
+  min-height: 72px;
+  border: 2px solid #678c71;
+  border-radius: 13px;
+  color: #eef9d4;
+  background: #294b40;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.gf-valley .gf-valley-turn {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  font-size: 32px;
+}
+.gf-valley-tools {
+  padding: 4px;
+}
+.gf-valley-tools button[aria-pressed="true"],
+.gf-valley-dialog button:first-of-type {
+  background: #ffe595;
+  border-color: #eaba71;
+  color: #253b31;
+}
+.gf-valley p {
+  padding: 0 8px 5px;
+  margin: 0;
+  text-align: center;
+  font-size: 18px;
+  line-height: 1.2;
+}
+.gf-valley-dialog {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 12px;
+  background: #173a39df;
+}
+.gf-valley-dialog strong {
+  flex-basis: 100%;
+  text-align: center;
+  font-size: 26px;
+}
+.gf-valley-dialog button {
+  padding: 0 20px;
+}
+@media (max-height: 480px) and (orientation: landscape) {
+  .gf-valley {
+    min-height: 230px;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: minmax(140px, 1fr) auto;
+  }
+  .gf-valley-land {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .gf-valley header {
+    position: absolute;
+    z-index: 1;
+    pointer-events: none;
+    gap: 9px;
+    background: #18352cdd;
+  }
+  .gf-valley header button {
+    pointer-events: auto;
+  }
+  .gf-valley-tools {
+    grid-column: 2;
+    grid-row: 1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(72px, 1fr));
+    align-content: center;
+  }
+  .gf-valley p {
+    grid-column: 1 / -1;
+  }
+}

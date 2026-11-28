@@ -55,3 +55,38 @@
 .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone {
   gap: 6px;
 }
+
+.fighting-game.game-panel { background: #1b2837; border-color: #657d82; }
+.fighting-game .fighting-canvas { border-color: #88a6a3; }
+.fighting-game .round-label { color: #f6e3bb; font-size: 18px; }
+.fighting-game .fight-char-btn { min-height: 72px; }
+.fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn {
+  color: #edf6ee; background: #304656; border-color: #779599; box-shadow: 0 3px 0 #172331;
+}
+.fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn.touch-fire {
+  background: #79533e; border-color: #e3ab74;
+}
+@media (max-width: 370px) {
+  .activity-main:has(.fighting-game) { padding-inline: 1px; }
+  .game-panel.fighting-game { padding-inline: 2px; }
+  .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible {
+    padding-inline: 1px; gap: 2px;
+  }
+  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone { gap: 3px; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
+  .activity-main:has(.fighting-game) { max-width: 980px; margin-inline: auto; }
+  .game-panel.fighting-game:has(.layout-fighting) {
+    display: grid;
+    grid-template-columns: minmax(146px, 1fr) minmax(120px, 1.1fr) minmax(222px, 1.2fr);
+    grid-template-rows: minmax(42px, auto) minmax(0, 1fr);
+    column-gap: 4px;
+  }
+  .fighting-game .score-hud { grid-area: 1 / 1; }
+  .fighting-game .round-label { grid-area: 1 / 3; align-self: center; }
+  .fighting-game .fight-stage { grid-area: 1 / 2 / 3; height: 100%; }
+  .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible { display: contents; }
+  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone { align-self: center; justify-self: center; gap: 3px; }
+  .fighting-game .gf-zone-left { grid-area: 2 / 1; }
+  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone-right { grid-area: 2 / 3; grid-template-columns: repeat(3, var(--kid-touch)); }
+}

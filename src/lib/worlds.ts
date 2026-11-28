@@ -46,6 +46,13 @@ function a(world: WorldId, kind: ActivityKind, skill: SkillId | null, flags: Omi
 }
 
 export const ACTIVITY_INFO: Readonly<Record<string, ActivityInfo>> = {
+  "kup-vadisi": a("blok", K, "mat.uzamsal", { isNew: true }),
+  "prizma-kalesi": a("macera", K, "mat.uzamsal", { isNew: true }),
+  "ada-komutani": a("macera", K, "ef.planlama", { isNew: true }),
+  "fosil-sokagi": a("baba", K, "ef.refleks", { isNew: true }),
+  "neon-bolge": a("macera", K, "ef.planlama", { isNew: true }),
+  "cekirdek-kuryesi": a("macera", K, "ef.planlama", { isNew: true }),
+  "yorunge-kirici": a("macera", K, "ef.refleks", { isNew: true }),
   // macera
   "gok-adalari": a("macera", K, "mat.uzamsal", { flagship: true, isNew: true }),
   "super-ayi": a("macera", K, "ef.refleks", { flagship: true }),

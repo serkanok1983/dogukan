@@ -585,3 +585,8 @@ body:has(.gf-toast-low) .gf-toast {
 .game-touch-bar.gf-touchbar.layout-tetris .gf-zone-left {
   max-width: calc(var(--kid-touch) * 2 + 10px);
 }
+
+.gf-cabinet { background: #101b26; }
+.gf-cabinet > .sky-gradient { display: none; }
+.gf-cabinet .activity-main { max-width: none; padding: 0; }
+.gf-cabinet .gf-topbar { background: #17262f; color: #fff4da; border-color: #586769; }

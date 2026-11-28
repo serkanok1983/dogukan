@@ -5,6 +5,13 @@
  * `ACTIVITY_KNOWLEDGE[slug].talkQuestion` ile birebir aynıdır; bir test eşliği denetler.
  */
 export const TALK_QUESTIONS: Record<string, string> = {
+  "kup-vadisi": "Bir blok eksiltsen köprünün hangi ucuna hâlâ çıkabilirsin?",
+  "prizma-kalesi": "Aynı koridora geriye dönerek bakınca soldaki kapıyı nerede görürsün?",
+  "ada-komutani": "Üç madenlik iki gemi için limana kaç maden getirmelisin?",
+  "fosil-sokagi": "Uçan tekme için önce ne yapman gerekiyor?",
+  "neon-bolge": "Aynı yerden iki farklı yolla dönsen hangi yol daha büyük bir alan kapatır?",
+  "cekirdek-kuryesi": "Kayanın altındaki toprağı kazmadan önce nereye kaçabilirsin?",
+  "yorunge-kirici": "Aynı boydaki iki kayadan hangisi cama daha yakın görünüyor?",
   "gok-adalari": "Köprünün kaç parçası eksik? Onları kurmak için kaç kristal getirirdin?",
   "super-ayi":
     "Ayının daha uzağa atlaması için yalnızca daha yükseğe mi, yoksa ileriye doğru da mı kuvvet uygulamak gerekir?",

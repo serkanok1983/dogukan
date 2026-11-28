@@ -1,0 +1,221 @@
+.activity-main:has(.gf-street) {
+  max-width: 780px;
+  padding: 6px max(5px, var(--safe-x)) 16px;
+}
+.activity-page:has(.gf-street) {
+  background: #101827;
+}
+.game-panel.gf-street {
+  background: #142132;
+  border: 1px solid #425364;
+  color: #f5eddc;
+  padding: 0;
+  overflow: hidden;
+  box-shadow: 0 15px 55px #060c1640;
+  border-radius: 14px;
+}
+.gf-street-head {
+  background: linear-gradient(105deg, #283949, #172433);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px 12px;
+  text-align: left;
+  min-height: 62px;
+}
+.gf-street-head h2 {
+  font:
+    850 clamp(1.15rem, 3.4vw, 1.8rem)/1.05 system-ui,
+    sans-serif;
+  margin: 0 0 3px;
+  letter-spacing: -0.035em;
+  color: #f8eddb;
+}
+.gf-street-head p {
+  font:
+    600 18px/1.15 system-ui,
+    sans-serif;
+  color: #a7e4d5;
+  margin: 0;
+}
+.gf-street-head .say-btn {
+  background: #182b39;
+  border: 1px solid #597478;
+}
+.gf-street-display {
+  position: relative;
+  background: #171e2d;
+}
+.gf-street .gf-street-canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  touch-action: none;
+}
+.gf-street-console {
+  display: grid;
+  gap: 7px;
+  padding: 9px clamp(8px, 3vw, 19px) 12px;
+  background: linear-gradient(#263444, #14202f);
+}
+.gf-street-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  font:
+    700 18px/1.3 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: #efe9dc;
+}
+.gf-street-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.gf-street-key {
+  box-sizing: border-box;
+  min-width: 72px;
+  min-height: 72px;
+  display: grid;
+  place-content: center;
+  gap: 0;
+  touch-action: none;
+  color: #d9f5ed;
+  background: linear-gradient(155deg, #3f5964, #263d48);
+  border: 1px solid #718989;
+  border-bottom: 4px solid #0c1925;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.gf-street-key b {
+  font:
+    800 25px/1 system-ui,
+    sans-serif;
+}
+.gf-street-key span {
+  font:
+    650 18px/1.3 system-ui,
+    sans-serif;
+}
+.gf-street-key:active {
+  background: #3e696e;
+}
+.gf-street-accent {
+  background: linear-gradient(135deg, #ffc08d, #f29261);
+  color: #342b32;
+  border-color: #ffcfa7;
+  border-bottom-color: #863e34;
+}
+.gf-street-stick {
+  width: 115px;
+  height: 89px;
+  display: grid;
+  place-content: center;
+  border: 1px solid #738386;
+  border-radius: 30px;
+  background: radial-gradient(ellipse, #162530, #263b45 63%, #3c5360);
+  touch-action: none;
+  position: relative;
+}
+.gf-street-directions {
+  font-size: 74px;
+  line-height: 1;
+  color: #749592;
+  margin-top: -4px;
+}
+.gf-street-knob {
+  position: absolute;
+  left: calc(50% - 18px);
+  top: calc(50% - 18px);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(at 37% 27%, #c9e9d5, #779c9d 61%, #304453);
+  box-shadow: 0 3px 6px #15202b;
+  pointer-events: none;
+}
+.gf-street-actions {
+  display: flex;
+  gap: 5px;
+}
+.gf-street .gf-street-result {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-content: center;
+  align-content: center;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #152333de;
+  color: #fff1de;
+}
+.gf-street-result p {
+  font:
+    750 22px system-ui,
+    sans-serif;
+  margin: 0;
+  color: inherit;
+}
+.gf-street-result button {
+  min-height: 72px;
+  font-size: 20px;
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .activity-main:has(.gf-street) {
+    max-width: none;
+  }
+  .game-panel.gf-street {
+    display: grid;
+    grid-template-columns: minmax(226px, 1fr) 242px;
+    grid-template-rows: auto 1fr;
+    margin: auto;
+    max-width: calc((100dvh - 61px) * 1.56 + 242px);
+  }
+  .gf-street-display {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    align-self: center;
+  }
+  .gf-street-head {
+    grid-column: 2;
+    padding: 2px 6px;
+  }
+  .gf-street-console {
+    grid-column: 2;
+    align-content: space-around;
+    padding: 5px 7px;
+  }
+  .gf-street-controls {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .gf-street-stick {
+    width: 104px;
+    height: 72px;
+  }
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  .gf-street .gf-street-canvas {
+    height: min(calc((100vw - 12px) * 0.875), 57svh);
+    object-fit: cover;
+  }
+}
+
+.gf-street-records {
+  margin: 0;
+  color: #bad1d0;
+  font:
+    600 18px/1.25 system-ui,
+    sans-serif;
+}

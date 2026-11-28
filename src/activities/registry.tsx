@@ -9,6 +9,13 @@ import { SymmetryGame } from "./shared/SymmetryGame";
 import { TangramLite } from "./shared/TangramLite";
 import * as Q from "./data/quizData";
 
+const CubeValley = dynamic(() => import("./games/CubeValley"), { ssr: false, loading: GameSkeleton });
+const PrismCitadel = dynamic(() => import("./games/PrismCitadel"), { ssr: false, loading: GameSkeleton });
+const IslandCommand = dynamic(() => import("./games/IslandCommand"), { ssr: false, loading: GameSkeleton });
+const FossilStreet = dynamic(() => import("./games/FossilStreet"), { ssr: false, loading: GameSkeleton });
+const NeonSector = dynamic(() => import("./games/NeonSector"), { ssr: false, loading: GameSkeleton });
+const CoreCourier = dynamic(() => import("./games/CoreCourier"), { ssr: false, loading: GameSkeleton });
+const OrbitRun = dynamic(() => import("./games/OrbitRun"), { ssr: false, loading: GameSkeleton });
 const MemoryGame = dynamic(() => import("./games/MemoryGame").then((m) => m.MemoryGame), { ssr: false, loading: GameSkeleton });
 const SnakeGame = dynamic(() => import("./games/SnakeGame").then((m) => m.SnakeGame), { ssr: false, loading: GameSkeleton });
 const StarCatch = dynamic(() => import("./games/StarCatch").then((m) => m.StarCatch), { ssr: false, loading: GameSkeleton });
@@ -72,6 +79,13 @@ const HAYVANLAR: ExploreItem[] = [
 ];
 
 export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
+  "kup-vadisi": () => <CubeValley />,
+  "prizma-kalesi": () => <PrismCitadel />,
+  "ada-komutani": () => <IslandCommand />,
+  "fosil-sokagi": () => <FossilStreet />,
+  "neon-bolge": () => <NeonSector />,
+  "cekirdek-kuryesi": () => <CoreCourier />,
+  "yorunge-kirici": () => <OrbitRun />,
   "gok-adalari": () => <SkyIslands />,
   "super-ayi": () => <SuperBear />,
   "flappy-bird": () => <FlappyBird />,

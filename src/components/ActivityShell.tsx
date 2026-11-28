@@ -2,6 +2,7 @@
 
 import "./game/game-frame.css";
 import dynamic from "next/dynamic";
+import { cabinetCover } from "@/lib/arcade";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { SkyStageSelection } from "@/activities/games/sky/stageSelection";
@@ -96,6 +97,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
   const wellbeing = useWellbeing();
   const guide = learning.guide;
   const emoji = meta?.emoji ?? "🎮";
+  const cover = cabinetCover(slug);
   const isArcade = info?.kind === "arcade";
 
   // Egzersiz oturumlarında StartCard atlanır.
@@ -174,7 +176,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
           emoji={emoji}
           line={guide.short ?? guide.intro}
           title={title}
-          cover={slug === "gok-adalari" ? "/games/gok-adalari.webp" : undefined}
+          cover={cover}
           onStart={start}
           onPickStage={openPicker}
           onMap={goMap}
@@ -185,7 +187,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
 
   return (<>
     <div
-      className={`activity-page gf-page${slug === "gok-adalari" ? " gf-expedition" : ""}${sheetOpen ? " gf-sheet-open" : ""}`}
+      className={`activity-page gf-page${slug === "gok-adalari" ? " gf-expedition" : cover ? " gf-cabinet" : ""}${sheetOpen ? " gf-sheet-open" : ""}`}
       inert={wellbeing.blocking || picking}
     >
       <div className="sky-gradient" aria-hidden />
@@ -202,7 +204,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
             emoji={emoji}
             started={started}
             sheetOpen={sheetOpen}
-            onExit={goMap}
+            onExit={() => new URLSearchParams(window.location.search).get("salon") === "1" ? router.push("/atari/") : goMap()}
             onPickStage={openPicker}
           >
             {slug === "gok-adalari"

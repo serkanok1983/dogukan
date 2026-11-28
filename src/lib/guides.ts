@@ -8,6 +8,55 @@ export type Guide = {
 };
 
 export const GUIDES: Record<string, Guide> = {
+  "kup-vadisi": {
+    type: "Atari oyunu",
+    intro: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
+    short: "Kristalleri kaz, suya köprü kur ve feneri yak!",
+    controls: ["Yürü, Kaz veya Kur aracını seçip kareye dokun. Döndür ile adanın öbür yanına bak."],
+    learn: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
+  },
+  "prizma-kalesi": {
+    type: "Atari oyunu",
+    intro: "Koridorda dönünce az önce yanında duran duvar karşına geçer.",
+    short: "Üç kristali bul ve ışıklı geçide ulaş!",
+    controls: ["Oklarla dön ve ilerle. Ekranı yana sürükleyerek dön, ileri ya da geri gitmek için yukarı veya aşağı sürükleyip tut. Gözcü yaklaşınca atış yap."],
+    learn: "Koridorda dönünce az önce yanında duran duvar karşına geçer.",
+  },
+  "ada-komutani": {
+    type: "Atari oyunu",
+    intro: "Madeni gemi yapımında kullanınca bir sonraki gemi için tekrar maden gerekir.",
+    short: "Maden topla, gemi üret ve kıyıdaki kuleleri yak!",
+    controls: ["Topla ile mekikleri gönder. Üret ile filoya gemi kat. İlerle ile kuleye yönel veya Koru ile limana dön."],
+    learn: "Madeni gemi yapımında kullanınca bir sonraki gemi için tekrar maden gerekir.",
+  },
+  "fosil-sokagi": {
+    type: "Atari oyunu",
+    intro: "İki düğmeye farklı sırada basmak kahramana farklı hareketler yaptırır.",
+    short: "Sokakta ilerle, mekanik dinozorları geç!",
+    controls: ["Yönlerle sokağın içinde yer değiştir. A ile yumruk at, B ile zıpla. Havada A ile uçan tekme yap."],
+    learn: "İki düğmeye farklı sırada basmak kahramana farklı hareketler yaptırır.",
+  },
+  "neon-bolge": {
+    type: "Atari oyunu",
+    intro: "İzin güvenli zemine kavuşunca tahtanın bir parçasını çevreler.",
+    short: "İzini kapat, neon alanı ele geçir!",
+    controls: ["Oklarla güvenli zeminden çıkıp tekrar güvenli zemine dön. Nöbetçi açık izine değmeden sınırı kapat."],
+    learn: "İzin güvenli zemine kavuşunca tahtanın bir parçasını çevreler.",
+  },
+  "cekirdek-kuryesi": {
+    type: "Atari oyunu",
+    intro: "Bir kayanın altını kazınca desteği kalkar ve aşağı düşebilir.",
+    short: "Çekirdekleri topla, düşen kayaları geç ve asansörü aç!",
+    controls: ["Oklarla kaz. Kayayı yana it. Bütün çekirdekleri alınca çıkışa gir."],
+    learn: "Bir kayanın altını kazınca desteği kalkar ve aşağı düşebilir.",
+  },
+  "yorunge-kirici": {
+    type: "Atari oyunu",
+    intro: "Yaklaşan kaya kokpit camında giderek daha büyük görünür.",
+    short: "Kayaları parçala, yeşil kristalleri vur ve kuşağı geç!",
+    controls: ["Nişangâhı sürükle, Işın ile parçala. Yaklaşan kayalara karşı Kalkan düğmesini kullan. Klavyede oklar, boşluk ve X ile uç."],
+    learn: "Yaklaşan kaya kokpit camında giderek daha büyük görünür.",
+  },
   "gok-adalari": {
     type: "Üç boyutlu keşif oyunu",
     intro: "Ayınla turuncu kristalleri topla. Her kristal bir köprü parçası. Karşı kıyıdaki kemerin altına girip altın elması al.",
@@ -137,8 +186,8 @@ export const GUIDES: Record<string, Guide> = {
   },
   "serit-yarisi": {
     type: "Yarış Oyunu",
-    intro: "75 saniye boyunca sür! Yıldız, nitro ve kalkan topla.",
-    controls: ["Sol / Sağ veya kaydır", "🛡️ bir çarpışmayı engeller"],
+    intro: "Virajda şeridini seç, rakipleri solla ve üç etabı tamamla.",
+    controls: ["Oklarla veya kaydırarak şerit değiştir. Nitro dolunca düğmeye ya da boşluğa bas. Kalkan bir çarpışmayı engeller."],
     learn: "Hızlı karar verme ve odaklanma.",
     short: "Arabanı sür, yıldızları topla!",
   },

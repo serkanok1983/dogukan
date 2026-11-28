@@ -1,0 +1,173 @@
+import { VECTORS, type Direction, type GridState, type Signal } from "./types";
+
+export const CAVE_COLS = 13;
+export const CAVE_ROWS = 10;
+export const CAVES = [
+  {
+    name: "Kehribar Ocağı",
+    rows: [
+      "#############",
+      "#P...O....C.#",
+      "#.##...##...#",
+      "#..C...#...O#",
+      "#.###..#.##.#",
+      "#...O..#.C..#",
+      "#...##..#...#",
+      "#.C....O..E.#",
+      "#.....#.....#",
+      "#############",
+    ],
+  },
+  {
+    name: "Bakır Damarı",
+    rows: [
+      "#############",
+      "#P.O....#..C#",
+      "#...#C..#.O.#",
+      "##..#...#...#",
+      "#.C.###...###",
+      "#...O...O.C.#",
+      "#.#  ##..#..#",
+      "#C# .##..#.E#",
+      "#...O....#..#",
+      "#############",
+    ],
+  },
+  {
+    name: "Volkan Asansörü",
+    rows: [
+      "#############",
+      "#P..O  .#..C#",
+      "#.###.#.#...#",
+      "#C..#.C..O#.#",
+      "#.O.#.###.#.#",
+      "#...#..C....#",
+      "#####.#####.#",
+      "#C....O ..E.#",
+      "#..O.#...#..#",
+      "#############",
+    ],
+  },
+  {
+    name: "Gece Vardiyası",
+    rows: [
+      "#############",
+      "#P..C#...O.C#",
+      "#.O..#.##...#",
+      "#..#...#..O.#",
+      "#.##.####...#",
+      "#..#..C..##.#",
+      "#C...O.O..#.#",
+      "#..##...#...#",
+      "#C.....O#.E.#",
+      "#############",
+    ],
+  },
+] as const;
+
+export type Cave = GridState & {
+  cells: string[];
+  needed: number;
+  cores: number;
+  falling: Set<number>;
+  gravity: number;
+  facing: Direction;
+  name: string;
+  moves: number;
+};
+export function createCave(level: number): Cave {
+  const layout = CAVES[(level - 1) % CAVES.length];
+  const mirror = Math.floor((level - 1) / CAVES.length) % 2 === 1;
+  const cells = layout.rows.flatMap((row) =>
+    mirror ? [...row].reverse() : [...row],
+  );
+  const player = cells.indexOf("P");
+  cells[player] = " ";
+  return {
+    level,
+    player,
+    clock: 0,
+    score: 0,
+    phase: "playing",
+    cells,
+    falling: new Set(),
+    gravity: 0,
+    facing: "right",
+    name: layout.name,
+    needed: cells.filter((c) => c === "C").length,
+    cores: 0,
+    moves: 0,
+  };
+}
+
+export function moveCave(game: Cave, dir: Direction): Signal {
+  if (game.phase !== "playing") return "quiet";
+  game.facing = dir;
+  const [dx, dy] = VECTORS[dir];
+  const next = game.player + dx + dy * CAVE_COLS;
+  const tile = game.cells[next];
+  if (tile === "#" || !tile) return "quiet";
+  let sound: Signal = "quiet";
+  if (tile === "E") {
+    if (game.cores < game.needed) return "locked";
+    game.phase = "won";
+    game.score += Math.max(100, 600 - game.moves * 3);
+  } else if (tile === "O") {
+    if (!dx || game.falling.has(next) || game.cells[next + dx] !== " ")
+      return "quiet";
+    game.cells[next + dx] = "O";
+    sound = "push";
+  } else if (tile === "C") {
+    game.cores++;
+    game.score += 100;
+    sound = "core";
+  } else if (tile === ".") sound = "dig";
+  if (tile !== "E") game.cells[next] = " ";
+  game.player = next;
+  game.moves++;
+  return sound;
+}
+
+export function gravityStep(game: Cave): Signal {
+  if (game.phase !== "playing") return "quiet";
+  const moving = new Set<number>();
+  const free = (index: number) =>
+    game.cells[index] === " " && index !== game.player;
+  let sound: Signal = "quiet";
+  // Sweep upwards so a moving boulder advances exactly one cell per step.
+  for (let i = game.cells.length - CAVE_COLS - 1; i >= CAVE_COLS; i--) {
+    if (game.cells[i] !== "O") continue;
+    const below = i + CAVE_COLS;
+    if (below === game.player && game.falling.has(i)) {
+      game.phase = "lost";
+      return "hit";
+    }
+    let destination = i;
+    if (free(below)) destination = below;
+    else if (game.cells[below] === "O") {
+      for (const dx of [-1, 1]) {
+        if (free(i + dx) && free(below + dx)) {
+          destination = below + dx;
+          break;
+        }
+      }
+    }
+    if (destination !== i) {
+      game.cells[i] = " ";
+      game.cells[destination] = "O";
+      moving.add(destination);
+    } else if (game.falling.has(i)) sound = "fall";
+  }
+  game.falling = moving;
+  return sound;
+}
+
+export function tickCave(game: Cave, seconds: number): Signal {
+  if (game.phase !== "playing") return "quiet";
+  game.clock += seconds;
+  game.gravity += seconds;
+  const interval = Math.max(0.22, 0.39 - (game.level - 1) * 0.016);
+  if (game.gravity < interval) return "quiet";
+  game.gravity -= interval;
+  return gravityStep(game);
+}

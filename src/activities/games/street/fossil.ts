@@ -1,0 +1,247 @@
+export const DISTRICTS = [
+  "Fosil İskelesi",
+  "Kehribar Hangarı",
+  "Volkan Garajı",
+] as const;
+export const ZONE_LENGTH = 740;
+export type Dino = {
+  x: number;
+  y: number;
+  health: number;
+  maxHealth: number;
+  kind: number;
+  windup: number;
+  recovery: number;
+  action: number;
+  stun: number;
+  id: number;
+  direction: number;
+};
+export type Spark = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  color: string;
+};
+export type StreetEvent =
+  | "jab"
+  | "strike"
+  | "kick"
+  | "jump"
+  | "hit"
+  | "fall"
+  | "hurt"
+  | "district"
+  | "gate"
+  | "win"
+  | "out";
+export type Street = ReturnType<typeof newStreet>;
+
+function spawnPack(zone: number): Dino[] {
+  return Array.from({ length: zone + 2 }, (_, i) => {
+    const kind = (zone + i) % 3;
+    const health = 2 + (kind === 2 ? 1 : 0) + (zone === 2 && i === 0 ? 2 : 0);
+    return {
+      x: zone * ZONE_LENGTH + 350 + 72 * i,
+      y: 0.29 + (i % 3) * 0.22,
+      health,
+      maxHealth: health,
+      kind,
+      windup: 0,
+      recovery: 0.9 + i * 0.45,
+      action: 0,
+      stun: 0,
+      id: zone * 7 + i,
+      direction: -1,
+    };
+  });
+}
+
+export function newStreet() {
+  return {
+    x: 105,
+    y: 0.55,
+    face: 1,
+    time: 0,
+    health: 6,
+    score: 0,
+    zone: 0,
+    defeated: 0,
+    camera: 0,
+    stride: 0,
+    combo: 0,
+    chain: 0,
+    attack: 0,
+    jump: 0,
+    move: "jab" as "jab" | "strike" | "kick",
+    grace: 0,
+    shake: 0,
+    clear: false,
+    done: false,
+    enemies: spawnPack(0),
+    sparks: [] as Spark[],
+    gates: 0,
+  };
+}
+
+export function jumpHeight(s: Street) {
+  return s.jump > 0 ? Math.sin((Math.PI * s.jump) / 0.8) * 90 : 0;
+}
+
+export function streetJump(s: Street): StreetEvent[] {
+  if (s.done || s.jump > 0) return [];
+  s.jump = 0.8;
+  return ["jump"];
+}
+
+function sparks(s: Street, x: number, y: number, color: string) {
+  for (let i = 0; i < 9; i++) {
+    const angle = i * 2.4 + s.time,
+      speed = 36 + i * 11;
+    s.sparks.push({
+      x,
+      y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed - 45,
+      life: 0.22 + i * 0.022,
+      color,
+    });
+  }
+}
+
+export function streetPunch(s: Street): StreetEvent[] {
+  if (s.done || s.attack > 0) return [];
+  s.combo = s.chain > 0 ? (s.combo % 3) + 1 : 1;
+  s.chain = 0.78;
+  s.move = s.jump > 0 ? "kick" : s.combo === 3 ? "strike" : "jab";
+  const heavy = s.move !== "jab";
+  s.attack = heavy ? 0.34 : 0.2;
+  const reach = heavy ? 110 : 85;
+  const near = s.enemies.filter(
+    (e) =>
+      e.health > 0 &&
+      Math.abs(e.y - s.y) <= 0.27 &&
+      Math.abs(e.x - s.x) <= reach,
+  );
+  if (near.length)
+    s.face =
+      Math.sign(
+        near.reduce((a, b) =>
+          Math.abs(a.x - s.x) < Math.abs(b.x - s.x) ? a : b,
+        ).x - s.x,
+      ) || s.face;
+  const events: StreetEvent[] = [s.move];
+  for (const e of near) {
+    if ((e.x - s.x) * s.face < -16) continue;
+    e.health = Math.max(0, e.health - (heavy ? 2 : 1));
+    e.stun = heavy ? 0.56 : 0.28;
+    e.windup = 0;
+    e.recovery = 0.46;
+    e.x += s.face * (heavy ? 21 : 9);
+    s.shake = heavy ? 0.2 : 0.1;
+    s.score += heavy ? 24 : 12;
+    sparks(s, e.x, 239 + e.y * 127 - 40, heavy ? "#ffdb75" : "#a0ffe8");
+    events.push("hit");
+    if (!e.health) {
+      s.defeated++;
+      s.score += 65;
+      events.push("fall");
+    }
+  }
+  return events;
+}
+
+export function stepStreet(
+  s: Street,
+  dt: number,
+  dx: number,
+  dy: number,
+): StreetEvent[] {
+  const events: StreetEvent[] = [];
+  if (s.done) return events;
+  s.time += dt;
+  s.attack = Math.max(0, s.attack - dt);
+  s.chain = Math.max(0, s.chain - dt);
+  s.jump = Math.max(0, s.jump - dt);
+  s.grace = Math.max(0, s.grace - dt);
+  s.shake = Math.max(0, s.shake - dt);
+  const norm = Math.max(1, Math.hypot(dx, dy));
+  if (dx && !s.attack) s.face = Math.sign(dx);
+  const speed = s.attack && !s.jump ? 95 : 175;
+  s.x = Math.max(
+    s.zone * ZONE_LENGTH + 20,
+    Math.min(
+      (s.zone + 1) * ZONE_LENGTH - (s.clear ? 0 : 70),
+      s.x + (dx / norm) * speed * dt,
+    ),
+  );
+  s.y = Math.min(0.97, Math.max(0.04, s.y + (dy / norm) * 0.92 * dt));
+  s.stride += (Math.abs(dx) + Math.abs(dy)) * dt * 12;
+  s.camera += (Math.max(0, s.x - 214) - s.camera) * (1 - Math.exp(-6 * dt));
+  for (const e of s.enemies) {
+    e.stun = Math.max(0, e.stun - dt);
+    e.action = Math.max(0, e.action - dt);
+    if (!e.health || e.stun > 0) continue;
+    const ex = s.x - e.x,
+      ey = s.y - e.y;
+    if (e.windup > 0) {
+      e.windup = Math.max(0, e.windup - dt);
+      if (!e.windup) {
+        e.action = 0.24;
+        e.recovery = 1.1 + (e.id % 3) * 0.16;
+        if (
+          Math.abs(ex) < 78 &&
+          Math.abs(ey) < 0.2 &&
+          jumpHeight(s) < 28 &&
+          !s.grace
+        ) {
+          s.health--;
+          s.grace = 1.45;
+          s.shake = 0.24;
+          sparks(s, s.x, 239 + s.y * 127 - 44, "#ff886d");
+          events.push("hurt");
+        }
+      }
+      continue;
+    }
+    e.direction = Math.sign(ex) || e.direction;
+    e.recovery = Math.max(0, e.recovery - dt);
+    const closing = Math.max(0, Math.abs(ex) - 48);
+    const chase = (e.kind === 1 ? 85 : 59) + s.zone * 6;
+    e.x += e.direction * Math.min(closing, dt * chase);
+    e.y += Math.sign(ey) * Math.min(Math.abs(ey), dt * 0.27);
+    if (closing < 18 && Math.abs(ey) < 0.18 && !e.recovery) e.windup = 0.66;
+  }
+  for (const p of s.sparks) {
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += dt * 210;
+    p.life -= dt;
+  }
+  s.sparks = s.sparks.filter((p) => p.life > 0);
+  s.enemies = s.enemies.filter((e) => e.health > 0 || e.stun > 0);
+  if (!s.clear && !s.enemies.length) {
+    s.clear = true;
+    s.gates++;
+    events.push("gate");
+  }
+  if (s.health <= 0) {
+    s.done = true;
+    events.push("out");
+  } else if (s.clear && s.x >= (s.zone + 1) * ZONE_LENGTH) {
+    s.score += 100;
+    if (s.zone === DISTRICTS.length - 1) {
+      s.done = true;
+      events.push("win");
+    } else {
+      s.zone++;
+      s.clear = false;
+      s.health = Math.min(6, s.health + 2);
+      s.enemies = spawnPack(s.zone);
+      events.push("district");
+    }
+  }
+  return events;
+}
