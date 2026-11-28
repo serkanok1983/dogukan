@@ -70,6 +70,7 @@ export function newStreet() {
     zone: 0,
     defeated: 0,
     camera: 0,
+    zoom: 1,
     stride: 0,
     combo: 0,
     chain: 0,
@@ -153,11 +154,42 @@ export function streetPunch(s: Street): StreetEvent[] {
   return events;
 }
 
+function trackStreetCamera(s: Street, dt: number, width: number) {
+  let left = s.x,
+    right = s.x;
+  for (const enemy of s.enemies) {
+    if (enemy.health <= 0) continue;
+    left = Math.min(left, enemy.x);
+    right = Math.max(right, enemy.x);
+  }
+  const margin = 64;
+  const damping = 1 - Math.exp(-8 * dt);
+  // Zoom only as far as the current encounter needs. Both silhouettes and
+  // their health bars keep a screen-space margin at either street boundary.
+  const targetZoom = Math.min(
+    1,
+    (width - 2 * margin) / Math.max(1, right - left),
+  );
+  s.zoom += (targetZoom - s.zoom) * damping;
+  const view = width / s.zoom,
+    inset = margin / s.zoom;
+  const anchor = Math.min(214, view * 0.42);
+  const target = Math.max(
+    -inset,
+    right + inset - view,
+    Math.min(s.x - anchor, left - inset),
+  );
+  const followed = s.camera + (target - s.camera) * damping;
+  const lead = 56 / s.zoom;
+  s.camera = Math.max(s.x - view + lead, Math.min(s.x - lead, followed));
+}
+
 export function stepStreet(
   s: Street,
   dt: number,
   dx: number,
   dy: number,
+  viewportWidth = 640,
 ): StreetEvent[] {
   const events: StreetEvent[] = [];
   if (s.done) return events;
@@ -179,7 +211,7 @@ export function stepStreet(
   );
   s.y = Math.min(0.97, Math.max(0.04, s.y + (dy / norm) * 0.92 * dt));
   s.stride += (Math.abs(dx) + Math.abs(dy)) * dt * 12;
-  s.camera += (Math.max(0, s.x - 214) - s.camera) * (1 - Math.exp(-6 * dt));
+  trackStreetCamera(s, dt, viewportWidth);
   for (const e of s.enemies) {
     e.stun = Math.max(0, e.stun - dt);
     e.action = Math.max(0, e.action - dt);

@@ -296,22 +296,92 @@ export function paint(
   }
   return hits;
 }
+function containsPoint(face: P[], x: number, y: number): boolean {
+  let inside = false;
+  for (let a = 0, b = face.length - 1; a < face.length; b = a++) {
+    const [xa, ya] = face[a],
+      [xb, yb] = face[b];
+    if (ya > y !== yb > y && x < ((xb - xa) * (y - ya)) / (yb - ya) + xa)
+      inside = !inside;
+  }
+  return inside;
+}
+
 export function pickCell(hits: Hit[], x: number, y: number): number {
-  for (let i = hits.length - 1; i >= 0; i--) {
-    const hit = hits[i];
-    for (const p of hit.sides) {
-      let inside = false;
-      for (let a = 0, b = p.length - 1; a < p.length; b = a++) {
-        if (
-          p[a][1] > y !== p[b][1] > y &&
-          x <
-            ((p[b][0] - p[a][0]) * (y - p[a][1])) / (p[b][1] - p[a][1]) +
-              p[a][0]
-        )
-          inside = !inside;
-      }
-      if (inside) return hit.id;
+  // Tops overlap on steep steps. Prefer the center closest to the finger
+  // before considering the front faces of either column.
+  let nearest = -1,
+    bestDistance = Infinity;
+  for (const hit of hits) {
+    if (!containsPoint(hit.sides[0], x, y)) continue;
+    const distance = (hit.top[0] - x) ** 2 + (hit.top[1] - y) ** 2;
+    if (distance <= bestDistance) {
+      nearest = hit.id;
+      bestDistance = distance;
     }
   }
+  if (nearest >= 0) return nearest;
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const hit = hits[i];
+    if (hit.sides.slice(1).some((face) => containsPoint(face, x, y)))
+      return hit.id;
+  }
   return -1;
+}
+
+export function drawLens(
+  c: CanvasRenderingContext2D,
+  hits: Hit[],
+  x: number,
+  y: number,
+  scale: number,
+) {
+  const el = c.canvas,
+    id = pickCell(hits, x, y),
+    hit = hits.find((cell) => cell.id === id);
+  if (hit) {
+    const face = hit.sides[0];
+    poly(c, face, "#ffe79545");
+    c.strokeStyle = "#ffed99";
+    c.lineWidth = 2 * scale;
+    c.stroke();
+  }
+  const radius = Math.min(50 * scale, el.width * 0.18, el.height * 0.3);
+  const cx =
+    x > el.width / 2 ? radius + scale * 7 : el.width - radius - scale * 7;
+  const cy = el.height - radius - scale * 7;
+  const sourceRadius = radius / 2.5;
+  c.save();
+  c.beginPath();
+  c.arc(cx, cy, radius, 0, Math.PI * 2);
+  c.clip();
+  c.fillStyle = "#172f37";
+  c.fillRect(cx - radius, cy - radius, 2 * radius, 2 * radius);
+  c.drawImage(
+    el,
+    x - sourceRadius,
+    y - sourceRadius,
+    sourceRadius * 2,
+    sourceRadius * 2,
+    cx - radius,
+    cy - radius,
+    radius * 2,
+    radius * 2,
+  );
+  c.restore();
+  c.beginPath();
+  c.arc(cx, cy, radius, 0, Math.PI * 2);
+  c.strokeStyle = "#1c393d";
+  c.lineWidth = 7 * scale;
+  c.stroke();
+  c.strokeStyle = "#ffed99";
+  c.lineWidth = 3 * scale;
+  c.stroke();
+  c.beginPath();
+  c.arc(cx, cy, 3.5 * scale, 0, Math.PI * 2);
+  c.fillStyle = "#153846";
+  c.fill();
+  c.strokeStyle = "#fff8d2";
+  c.lineWidth = 1.5 * scale;
+  c.stroke();
 }

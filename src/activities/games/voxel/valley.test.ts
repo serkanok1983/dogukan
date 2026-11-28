@@ -1,3 +1,4 @@
+import { pickCell } from "./render";
 import { describe, expect, it } from "vitest";
 import { act, portal, validSave, valley } from "./valley";
 
@@ -68,4 +69,43 @@ it("kristal kazısı ile köprü kurma ayrı, geçici parçacıklar üretir", as
   ]);
   advanceMotion(motion, 0.5);
   expect(motion.chips).toHaveLength(0);
+});
+
+describe("İzometrik yüz seçimi", () => {
+  it("köprünün merkezine dokununca öndeki kayanın cephesini seçmez", () => {
+    const shapes: Parameters<typeof pickCell>[0] = [
+      {
+        id: 24,
+        top: [15, 20],
+        sides: [
+          [
+            [15, 14],
+            [26, 20],
+            [15, 26],
+            [4, 20],
+          ],
+        ],
+      },
+      {
+        id: 32,
+        top: [20, 12],
+        sides: [
+          [
+            [20, 6],
+            [31, 12],
+            [20, 18],
+            [9, 12],
+          ],
+          [
+            [9, 12],
+            [20, 18],
+            [20, 28],
+            [9, 22],
+          ],
+        ],
+      },
+    ];
+    expect(pickCell(shapes, 15, 20)).toBe(24);
+    expect(pickCell(shapes, 20, 12)).toBe(32);
+  });
 });

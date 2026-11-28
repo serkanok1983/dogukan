@@ -19,6 +19,7 @@ import {
   type StreetEvent,
 } from "./street/fossil";
 import { drawStreet } from "./street/fossilArt";
+import { VIEW_H, VIEW_W } from "./street/art";
 
 const INSTRUCTION =
   "Yön pediyle yürüyüp robot dinozorlarla aynı hizaya gel. A yumruk atar. Peş peşe üç yumruk güçlü vurur. B ile zıpla, havada A ile uçan tekme at. Kapı açılınca sağa ilerle. Klavyede oklar, Z ve X kullanılır.";
@@ -86,9 +87,24 @@ export default function FossilStreet() {
     };
     sync();
     pref.addEventListener("change", sync);
-    const ctx = canvas.current?.getContext("2d");
-    if (ctx) drawStreet(ctx, fight.current, fullMotion.current);
-    return () => pref.removeEventListener("change", sync);
+    const screen = canvas.current;
+    const resize = () => {
+      if (!screen || !screen.clientHeight) return;
+      const width = Math.min(
+        VIEW_W,
+        Math.round((VIEW_H * screen.clientWidth) / screen.clientHeight),
+      );
+      if (screen.width !== width) screen.width = width;
+      const ctx = screen.getContext("2d");
+      if (ctx) drawStreet(ctx, fight.current, fullMotion.current);
+    };
+    resize();
+    const observer = new ResizeObserver(resize);
+    if (screen) observer.observe(screen);
+    return () => {
+      observer.disconnect();
+      pref.removeEventListener("change", sync);
+    };
   }, []);
   useGameBoot(start);
   useRegisterRestart(start);
@@ -176,7 +192,7 @@ export default function FossilStreet() {
       stick.current[0];
     const dy =
       Number(k.has("ArrowDown")) - Number(k.has("ArrowUp")) + stick.current[1];
-    feedback(stepStreet(s, frame / 60, dx, dy));
+    feedback(stepStreet(s, frame / 60, dx, dy, canvas.current?.width));
     render();
     if (s.time >= nextHud.current) {
       setHud(instruments(s));

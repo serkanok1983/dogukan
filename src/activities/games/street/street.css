@@ -219,3 +219,8 @@
     600 18px/1.25 system-ui,
     sans-serif;
 }
+
+.gf-street:has(.gf-street-stick) .gf-street-canvas {
+  aspect-ratio: 64 / 41;
+  object-fit: contain;
+}

@@ -33,7 +33,7 @@ function backdrop(c: Brush, s: Street) {
     p = s.camera;
   c.fillStyle = gradient(c, 0, 238, ...t.sky);
   c.fillRect(0, 0, 640, 410);
-  ellipse(c, 473 - p * 0.022, 78, 40, 40, "#ffdf9c");
+  ellipse(c, c.canvas.width * 0.74 - p * 0.022, 78, 40, 40, "#ffdf9c");
   // Distant terrain, stacks and cranes move at different depths.
   const ridge: number[] = [-20, 230];
   for (let x = -20; x <= 670; x += 16)
@@ -128,13 +128,18 @@ function backdrop(c: Brush, s: Street) {
   const seam = Math.floor(p / 137);
   for (let i = seam - 3; i < seam + 9; i++) {
     const x = i * 137 - p;
-    line(c, "#262d3b", 3, [320 + (x - 320) * 0.59, 241, x, 410]);
+    line(c, "#262d3b", 3, [
+      c.canvas.width / 2 + (x - c.canvas.width / 2) * 0.59,
+      241,
+      x,
+      410,
+    ]);
     for (let k = 0; k < 3; k++) {
       const xx = x + k * 28;
       polygon(c, "#97826c", [xx, 391, xx + 12, 391, xx + 5, 398, xx - 7, 398]);
     }
   }
-  const gate = (s.zone + 1) * ZONE_LENGTH - p;
+  const gate = ((s.zone + 1) * ZONE_LENGTH - p) * s.zoom;
   if (gate < 690 && gate > -40) {
     for (const gx of [gate - 9, gate + 6]) {
       c.fillStyle = "#192c3b";
@@ -259,7 +264,7 @@ function hero(c: Brush, s: Street) {
 function dinosaur(c: Brush, s: Street, e: Dino) {
   const x = e.x - s.camera,
     y = 239 + e.y * 127;
-  if (x < -100 || x > 748) return;
+  if (x < -100 || x > c.canvas.width / s.zoom + 100) return;
   const scale =
     (0.71 + 0.26 * e.y) * (e.kind === 2 ? 1.14 : e.kind === 1 ? 0.91 : 1);
   const walk = Math.sin(s.time * (e.kind === 1 ? 11 : 7) + e.id) * 6;
@@ -372,6 +377,9 @@ export function drawStreet(c: Brush, s: Street, motion = true) {
   if (motion && s.shake > 0)
     c.translate(Math.sin(s.time * 96) * s.shake * 11, 0);
   backdrop(c, s);
+  c.save();
+  c.translate(0, 239 * (1 - s.zoom));
+  c.scale(s.zoom, s.zoom);
   const actors = [...s.enemies].sort((a, b) => a.y - b.y);
   let drawn = false;
   for (const e of actors) {
@@ -387,9 +395,9 @@ export function drawStreet(c: Brush, s: Street, motion = true) {
     c.globalAlpha = Math.min(1, p.life * 6);
     line(c, p.color, 3, [x, p.y, x - p.vx * 0.045, p.y - p.vy * 0.045]);
   }
-  c.globalAlpha = 1;
+  c.restore();
   if (s.clear) {
-    const x = 589 + Math.sin(s.time * 5) * 4;
+    const x = c.canvas.width - 51 + Math.sin(s.time * 5) * 4;
     polygon(c, "#183632", [x - 20, 24, x + 26, 24, x + 26, 59, x - 20, 59]);
     line(c, "#91ffd0", 6, [x - 10, 41, x + 14, 41]);
     line(c, "#91ffd0", 5, [x + 3, 31, x + 15, 41, x + 3, 51]);

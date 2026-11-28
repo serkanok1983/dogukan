@@ -204,7 +204,12 @@ export default function IslandCommand() {
           key={a.order}
           type="button"
           aria-label={a.label}
-          onClick={() => order(a.order)}
+          onPointerDown={(event) => {
+            if (event.button === 0) order(a.order);
+          }}
+          onClick={(event) => {
+            if (event.detail === 0) order(a.order);
+          }}
         >
           <span aria-hidden>{a.icon}</span>
           {a.label}

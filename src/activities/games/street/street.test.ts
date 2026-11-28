@@ -75,6 +75,26 @@ describe("Şerit Yarışı", () => {
 });
 
 describe("Fosil Sokağı", () => {
+  it("dar ve geniş sahnelerde ilk sokağın iki sınırında karakteri kadrajda tutar", () => {
+    for (const width of [465, 640]) {
+      const s = newStreet();
+      for (const direction of [-1, 1]) {
+        for (let frame = 0; frame < 300; frame++) {
+          stepStreet(s, 1 / 60, direction, 0, width);
+          const screenX = (s.x - s.camera) * s.zoom;
+          expect(screenX).toBeGreaterThan(45);
+          expect(screenX).toBeLessThan(width - 40);
+        }
+        expect(s.x).toBe(direction === -1 ? 20 : ZONE_LENGTH - 70);
+        for (const enemy of s.enemies) {
+          const screenX = (enemy.x - s.camera) * s.zoom;
+          expect(screenX).toBeGreaterThan(24);
+          expect(screenX).toBeLessThan(width - 24);
+        }
+      }
+    }
+  });
+
   it("derinlik ve zamanlama vuruşları ayırır; havada tekme yapılır", () => {
     const s = newStreet();
     const e = s.enemies[0];
