@@ -1,0 +1,175 @@
+.gf-rhythm {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 6px;
+  width: min(100%, 830px);
+  height: min(
+    850px,
+    calc(100dvh - 54px - var(--safe-top) - var(--safe-bottom))
+  );
+  min-height: 232px;
+  margin: 0 auto;
+  padding: 6px max(6px, var(--safe-x));
+  box-sizing: border-box;
+  border-radius: 12px;
+  background: #102431;
+  color: #ffe9c8;
+  font-size: 18px;
+  line-height: 1.1;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.gf-rhythm-hud,
+.gf-rhythm-tally {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.gf-rhythm-hud {
+  padding: 2px 3px;
+}
+.gf-rhythm-hud strong,
+.gf-rhythm-hud div > span {
+  display: block;
+}
+.gf-rhythm-hud strong {
+  font-size: clamp(18px, 3.5vw, 27px);
+  color: #ffe3ac;
+}
+.gf-rhythm-hud span {
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.gf-rhythm-tally {
+  flex-direction: column;
+  align-items: end;
+  gap: 1px;
+}
+.gf-rhythm-tally span:first-child {
+  color: #89f9db;
+  font-weight: 800;
+}
+.gf-rhythm-view {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid #757b7d;
+  border-radius: 10px;
+}
+.gf-rhythm-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.gf-rhythm-readout {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 10px);
+  width: max-content;
+  padding: 5px 11px;
+  border-radius: 7px;
+  background: #102331df;
+  color: #fff6de;
+  font-size: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+.gf-rhythm-pads {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(72px, 1fr));
+  gap: 5px;
+}
+.gf-rhythm-pads button {
+  --pad-light: #ffae56;
+  --pad-shade: #663f31;
+  min-width: 72px;
+  min-height: 72px;
+  padding: 4px;
+  border: 2px solid var(--pad-light);
+  border-bottom-width: 5px;
+  border-radius: 10px;
+  color: #fff6e2;
+  background: linear-gradient(180deg, var(--pad-shade), #172733);
+  touch-action: manipulation;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+.gf-rhythm-pads button:nth-child(2) {
+  --pad-light: #56eed2;
+  --pad-shade: #205451;
+}
+.gf-rhythm-pads button:nth-child(3) {
+  --pad-light: #ffa0bf;
+  --pad-shade: #604052;
+}
+.gf-rhythm-pads b {
+  display: block;
+  font-size: 24px;
+  line-height: 1;
+  color: var(--pad-light);
+}
+.gf-rhythm-pads button[data-cue="true"] {
+  background: var(--pad-shade);
+  box-shadow: inset 0 0 0 3px var(--pad-light);
+}
+.gf-rhythm-pads button:active {
+  color: #102331;
+  background: var(--pad-light);
+}
+.gf-rhythm-pads button:active b {
+  color: #102331;
+}
+.gf-rhythm-pads button:focus-visible,
+.gf-rhythm-finish button:focus-visible {
+  outline: 3px solid white;
+  outline-offset: -5px;
+}
+.gf-rhythm-finish {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  justify-items: center;
+  background: #102431ed;
+  color: #fff0d5;
+  text-align: center;
+}
+.gf-rhythm-finish h2,
+.gf-rhythm-finish p {
+  margin: 0;
+}
+.gf-rhythm-finish button {
+  min-height: 72px;
+  padding: 8px 18px;
+  font: inherit;
+  background: #ffcf89;
+  color: #132b35;
+  border-radius: 10px;
+}
+@media (orientation: landscape) and (max-height: 440px) {
+  .gf-rhythm {
+    gap: 3px;
+    padding-block: 3px;
+  }
+  .gf-rhythm-hud div {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .gf-rhythm-tally {
+    flex-direction: row;
+  }
+  .gf-rhythm-pads button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+}

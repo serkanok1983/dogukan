@@ -3,7 +3,7 @@
 import { useContext, useEffect, useRef, useState } from "react";
 import { numberWord } from "@/activities/engine/numbers";
 import { SkyFieldMap } from "./SkyFieldMap";
-import { skySound } from "./skySounds";
+import { playSkyMoves, skySound, wakeSkyAudio } from "./skySounds";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
@@ -271,11 +271,9 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       setMoveLine("");
       moveUntil.current = 0;
     }
-    if (events.includes("hit") || events.includes("slam")) {
-      haptic("hit");
-      skySound(events.includes("slam") ? "heavy" : "impact");
-    } else if (events.includes("punch") || events.includes("dash")) skySound("swipe");
-    if (events.includes("uppercut") || events.includes("wallJump")) sounds.spring();
+    if (events.length) playSkyMoves(events, w.player.action);
+    if (events.includes("hit") || events.includes("slam")) haptic("hit");
+    if (events.includes("wallJump")) sounds.spring();
     if (events.includes("fly")) skySound("wing");
     if (events.includes("jump")) sounds.jump();
     if (events.includes("glide")) sounds.boost();
@@ -380,7 +378,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     setField({world: w, target: aimAt(w, hud.destination), title: friendCard && friend ? friend.name : w.stage.name, details: [...new Set(details.filter(Boolean))]});
   }
   return (
-    <section className="gf-sky" aria-label="Gök Adaları">
+    <section className="gf-sky" aria-label="Gök Adaları" onPointerDownCapture={wakeSkyAudio}>
       <canvas className="gf-sky-view" ref={canvas} aria-label="Gök Adaları oyun alanı" {...drag} />
       <div className="gf-sky-shade" aria-hidden />
       <button className="gf-sky-mission" type="button" disabled={!active} onClick={() => showMap(false)} aria-label="Görev haritasını aç">

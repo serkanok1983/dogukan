@@ -50,6 +50,13 @@ export const GUIDES: Record<string, Guide> = {
     controls: ["Oklarla kaz. Kayayı yana it. Bütün çekirdekleri alınca çıkışa gir."],
     learn: "Bir kayanın altını kazınca desteği kalkar ve aşağı düşebilir.",
   },
+  "ritim-rihtimi": {
+    type: "Ritim oyunu",
+    intro: "Şekil çizgiye varınca aynı işaretli çalgıya vur.",
+    short: "Şekli izle, çizgiye gelince çalgına vur!",
+    controls: ["Sol şeritte davula, ortada tahtaya, sağda çana vur. Aynı şekilleri sessiz oynarken de izleyebilirsin."],
+    learn: "Düzenli aralıklarla vurarak ritmi sürdürebilirsin.",
+  },
   "yorunge-kirici": {
     type: "Atari oyunu",
     intro: "Yaklaşan kaya kokpit camında giderek daha büyük görünür.",

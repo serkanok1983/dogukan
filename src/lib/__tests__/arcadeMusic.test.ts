@@ -66,8 +66,8 @@ function graph() {
 }
 
 describe("Atari besteleri", () => {
-  it("her kabinin özgün ezgisi, senkopu ve geçerli sekiz ölçüsü var", () => {
-    const slugs = CABINETS.map((c) => c.slug).sort();
+  it("ortak müzikçaları kullanan kabinlerin özgün ezgisi, senkopu ve sekiz ölçüsü var", () => {
+    const slugs = CABINETS.filter((c) => !c.interactiveMusic).map((c) => c.slug).sort();
     expect(Object.keys(ARCADE_SCORES).sort()).toEqual(slugs);
     const melodies = new Set<string>();
     const arrangements = new Set<string>();

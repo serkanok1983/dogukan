@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type PointerEvent, type RefObject } from "react";
+import { wakeSkyAudio } from "./skySounds";
 
 type Action = "jump" | "punch" | "build";
 type Touch = { action: Action; element: HTMLButtonElement };
@@ -93,6 +94,7 @@ export function useSkyKeyboard(input: Input, enabled: boolean) {
       if (e.target instanceof HTMLElement && (
         e.target.isContentEditable || e.target.matches("input,textarea,select")
       )) return;
+      if (!e.repeat) wakeSkyAudio();
       // Space keeps its native click on HUD and pause buttons. The face buttons
       // are handled on keydown/keyup so holding the focused A button can fly.
       if (e.code === "Space" && e.target instanceof HTMLButtonElement) {
@@ -178,6 +180,7 @@ export function readSkyInput(c: Controls, seconds: number) {
     c.padBlocked &= mask;
     const usable = mask & ~c.padBlocked;
     const fresh = usable & ~c.padButtons;
+    if (fresh) wakeSkyAudio();
     for (let i = 0; i < PAD_ACTIONS.length; i++) if (fresh & (1 << i)) enqueue(c, PAD_ACTIONS[i]);
     c.padButtons = usable;
     padJump = !!(usable & 1);
@@ -284,7 +287,10 @@ export function SkyActionPad({ input, canBuild, jumpLabel = "Zıpla", attackLabe
         // Assistive activation and Enter produce a click without a pointer press.
         if (e.detail === 0) {
           const action = (e.target as Element).closest("button")?.dataset.skyAction as Action | undefined;
-          if (action) enqueue(input.current, action);
+          if (action) {
+            wakeSkyAudio();
+            enqueue(input.current, action);
+          }
         }
       }}>
       {canBuild && <button type="button" className="gf-sky-action gf-sky-build" data-sky-action="build" aria-label="Kur">

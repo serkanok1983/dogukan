@@ -81,6 +81,14 @@ const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
     "Bir kitabı masanın kenarından itince altında masa kalmayan kitap yere düşer.",
     "Kayanın altındaki toprağı kazmadan önce nereye kaçabilirsin?",
   ),
+  "ritim-rihtimi": knowledge(
+    "bes-duyum",
+    "Ritim",
+    "Düzenli aralıklarla vurarak ritmi sürdürebilirsin.",
+    "Seslerin ve aralarındaki sessizliklerin düzenine ritim denir.",
+    "Yürürken ayak seslerine uyup el çırparak aynı ritmi tutabilirsin.",
+    "Davulla başlayıp bir vuruş bekledikten sonra çana vurursan ritim nasıl değişir?",
+  ),
   "yorunge-kirici": knowledge(
     "bes-duyum",
     "Perspektif",

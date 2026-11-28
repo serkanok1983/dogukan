@@ -8,8 +8,8 @@ import { getActivityInfo } from "../worlds";
 describe("Atari Salonu", () => {
   it("her kabin bir oyuna açılır ve kapağı statik yayına girer", () => {
     const slugs = CABINETS.map((c) => c.slug);
-    expect(new Set(slugs).size).toBe(11);
-    expect(slugs.length).toBe(11);
+    expect(new Set(slugs).size).toBe(slugs.length);
+    expect(slugs).toHaveLength(12);
     for (const { slug } of CABINETS) {
       expect(findActivity(slug)?.label, slug).toBeTruthy();
       expect(getActivityInfo(slug)?.kind, slug).toBe("arcade");

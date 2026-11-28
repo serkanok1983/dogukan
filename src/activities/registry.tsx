@@ -16,6 +16,7 @@ const FossilStreet = dynamic(() => import("./games/FossilStreet"), { ssr: false,
 const NeonSector = dynamic(() => import("./games/NeonSector"), { ssr: false, loading: GameSkeleton });
 const CoreCourier = dynamic(() => import("./games/CoreCourier"), { ssr: false, loading: GameSkeleton });
 const OrbitRun = dynamic(() => import("./games/OrbitRun"), { ssr: false, loading: GameSkeleton });
+const RhythmHarbor = dynamic(() => import("./games/RhythmHarbor"), { ssr: false, loading: GameSkeleton });
 const MemoryGame = dynamic(() => import("./games/MemoryGame").then((m) => m.MemoryGame), { ssr: false, loading: GameSkeleton });
 const SnakeGame = dynamic(() => import("./games/SnakeGame").then((m) => m.SnakeGame), { ssr: false, loading: GameSkeleton });
 const StarCatch = dynamic(() => import("./games/StarCatch").then((m) => m.StarCatch), { ssr: false, loading: GameSkeleton });
@@ -86,6 +87,7 @@ export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
   "neon-bolge": () => <NeonSector />,
   "cekirdek-kuryesi": () => <CoreCourier />,
   "yorunge-kirici": () => <OrbitRun />,
+  "ritim-rihtimi": () => <RhythmHarbor />,
   "gok-adalari": () => <SkyIslands />,
   "super-ayi": () => <SuperBear />,
   "flappy-bird": () => <FlappyBird />,

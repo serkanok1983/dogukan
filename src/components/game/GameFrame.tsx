@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, type MouseEventHandler } from "react";
 import dynamic from "next/dynamic";
 import { ArcadeMusic, ArcadeSoundButton, ArcadeMusicButton } from "@/components/arcade/ArcadeAudio";
-import { cabinetCover } from "@/lib/arcade";
+import { CABINETS } from "@/lib/arcade";
 import { SayButton } from "@/components/SayButton";
 import { VOICE } from "@/content/voice";
 import { useGameActive, useGamePauseControl } from "@/lib/gameSession";
@@ -61,7 +61,7 @@ export function GameFrame({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const heldByOverlay = useRef(false);
   const running = started && active;
-  const cabinet = Boolean(cabinetCover(slug));
+  const cabinet = CABINETS.find((item) => item.slug === slug);
 
   useEffect(() => {
     setClockContext({ slug, kind, running });
@@ -171,7 +171,7 @@ export function GameFrame({
         >
           <span aria-hidden>⏸</span>
         </button>
-        {cabinet && <ArcadeMusic slug={slug} />}
+        {cabinet && !cabinet.interactiveMusic && <ArcadeMusic slug={slug} />}
         <span className="gf-topbar-emoji" aria-hidden>
           {emoji}
         </span>

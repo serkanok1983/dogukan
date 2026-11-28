@@ -11,6 +11,7 @@ export const TALK_QUESTIONS: Record<string, string> = {
   "fosil-sokagi": "Uçan tekme için önce ne yapman gerekiyor?",
   "neon-bolge": "Aynı yerden iki farklı yolla dönsen hangi yol daha büyük bir alan kapatır?",
   "cekirdek-kuryesi": "Kayanın altındaki toprağı kazmadan önce nereye kaçabilirsin?",
+  "ritim-rihtimi": "Davulla başlayıp bir vuruş bekledikten sonra çana vurursan ritim nasıl değişir?",
   "yorunge-kirici": "Aynı boydaki iki kayadan hangisi cama daha yakın görünüyor?",
   "gok-adalari": "Köprünün kaç parçası eksik? Onları kurmak için kaç kristal getirirdin?",
   "super-ayi":

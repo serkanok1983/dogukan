@@ -4,6 +4,7 @@ import { findActivity } from "../src/lib/menu";
 import { KEYS } from "../src/lib/storage";
 
 const pads: Record<string, string> = {
+  "ritim-rihtimi": ".gf-rhythm-pads button",
   "serit-yarisi": ".gf-street-key",
   "fosil-sokagi": ".gf-street-stick,.gf-street-key",
   "kup-vadisi": ".gf-valley-tools button,.gf-valley-turn",

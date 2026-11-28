@@ -1,10 +1,28 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createGameJuice, POP_FONT } from "@/lib/gameJuice";
 import { fakeContext2d } from "./canvasStub";
 
 describe("gameJuice skor baloncukları", () => {
   afterEach(() => {
+    vi.unstubAllGlobals();
     document.documentElement.style.removeProperty("--font-nunito");
+  });
+
+  it("darbe halkası yalnız kısa bir süre çizilir ve az hareket tercihinde oluşmaz", () => {
+    const preference = { matches: false };
+    vi.stubGlobal("matchMedia", () => preference);
+    const { ctx } = fakeContext2d();
+    ctx.stroke = vi.fn();
+    const fx = createGameJuice();
+    fx.burst(20, 30);
+    fx.draw(ctx, 100, 100);
+    expect(ctx.stroke).toHaveBeenCalledTimes(1);
+    fx.update(16);
+    fx.draw(ctx, 100, 100);
+    preference.matches = true;
+    fx.burst(10, 20);
+    fx.draw(ctx, 100, 100);
+    expect(ctx.stroke).toHaveBeenCalledTimes(1);
   });
 
   it("ctx.font'a çözülmemiş CSS değişkeni yazmaz (canvasFont)", () => {

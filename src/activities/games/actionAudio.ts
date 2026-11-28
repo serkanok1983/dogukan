@@ -30,6 +30,15 @@ const texture = (
 // Each sample is made on its first hit. Short envelopes leave space for the
 // score, and impacts retain a pitched component on small phone speakers.
 const patches = {
+  glassBrick: [
+    light(587, 560, 0.16, 0.22),
+    light(1190, 1070, 0.11, 0.09),
+    texture(1670, 440, 0.09, 0.12, 0.58, 0.36),
+  ],
+  paddle: [
+    texture(295, 154, 0.09, 0.24, 0.14, 0.35),
+    light(885, 410, 0.05, 0.07),
+  ],
   gear: [texture(155, 88, 0.085, 0.12, 0.25, 0.35)],
   overtake: [texture(360, 99, 0.28, 0.12, 0.57, 0.15)],
   slipstream: [

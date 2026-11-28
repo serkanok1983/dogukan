@@ -144,6 +144,7 @@ export function strike(world: SkyWorld, move: keyof typeof ACTION_DURATION | "sl
     t.kickZ += (d ? dz / d : fz) * push;
     t.lift = move === "uppercut" ? 1.35 : 0.2;
     events.push("hit");
+    if (t.kind === "guardian") events.push("stoneHit");
     if (t.kind === "crate" && !t.alive) events.push("release");
     if (t.kind !== "crate" && !t.alive) events.push("defeat");
   }

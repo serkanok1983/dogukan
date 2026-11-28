@@ -501,7 +501,7 @@ export type SkyWorld = {
 };
 
 export type SkyInput = { right: number; forward: number; yaw: number; jump: boolean; build: boolean; punch?: boolean; jumpHeld?: boolean };
-export type SkyEvent = "jump" | "glide" | "collect" | "beaconCollect" | "build" | "respawn" | "win" | "punch" | "dash" | "uppercut" | "dive" | "slam" | "climb" | "wallJump" | "fly" | "hit" | "release" | "defeat" | "hurt" | "heal" | "lifeLost" | "gameOver" | "storyStep" | "storyMiss" | "routeBeat";
+export type SkyEvent = "jump" | "glide" | "collect" | "beaconCollect" | "build" | "respawn" | "win" | "punch" | "dash" | "uppercut" | "dive" | "slam" | "land" | "climb" | "wallJump" | "fly" | "hit" | "stoneHit" | "release" | "defeat" | "hurt" | "heal" | "lifeLost" | "gameOver" | "storyStep" | "storyMiss" | "routeBeat";
 
 const RADIUS = 0.34;
 const HEIGHT = 1.45;
@@ -724,7 +724,9 @@ function advance(world: SkyWorld, dx: number, dz: number, held: boolean, dt: num
   updateFlight(world, held, dt, events);
   slide(p, "x", p.vx * dt, solids);
   slide(p, "z", p.vz * dt, solids);
+  const landing = !p.grounded && p.vy < -3.4 && p.action !== "dive";
   const floor = climbWall(world, dz, dt, events) ? undefined : moveVertically(p, dt, solids);
+  if (landing && floor) events.push("land");
   if (p.action === "dive" && floor) {
     p.slamTime = 0.36;
     p.action = "idle";

@@ -1,5 +1,11 @@
-export type Cabinet = { slug: string; genre: string; action: string };
+export type Cabinet = { slug: string; genre: string; action: string; interactiveMusic?: boolean };
 export const CABINETS: readonly Cabinet[] = [
+  {
+    slug: "ritim-rihtimi",
+    genre: "Ritim",
+    action: "Şekil çizgiye varınca vur, üç çalgıyla limanı çaldır.",
+    interactiveMusic: true,
+  },
   {
     slug: "serit-yarisi",
     genre: "Yarış",

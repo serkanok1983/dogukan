@@ -5,25 +5,19 @@ import { assetPath } from "@/lib/asset";
 import { sounds } from "@/lib/sounds";
 import "./arcade-launch.css";
 
-const title = "Atari Salonu";
 export function ArcadeLaunch() {
   return (
-    <section
-      className="home-arcade-launch"
-      style={{
-        backgroundImage: `linear-gradient(90deg,#0a1727 8%,#101c2ae8 47%,#0c162580),url("${assetPath("/games/arcade/serit-yarisi.webp")}")`,
-      }}
-    >
-      <Link
-        href="/atari/"
-        onClick={() => { sounds.unlock(); sounds.tap(); }}
-      >
-        <span className="home-arcade-stripes" aria-hidden />
-        <strong>{title}</strong>
-        <span className="home-arcade-enter">
-          Salona gir <b aria-hidden>↗</b>
+    <nav className="home-arcade-launch" aria-label="Oyun seçimi">
+      <Link href="/atari/" aria-label="Tüm oyunlar · Atari Salonu"
+        onClick={() => { sounds.unlock(); sounds.tap(); }}>
+        <span className="home-arcade-frames" aria-hidden>
+          {["serit-yarisi", "kup-vadisi", "yorunge-kirici"].map(slug => (
+            <i key={slug} style={{ backgroundImage: `url("${assetPath(`/games/arcade/${slug}.webp`)}")` }} />
+          ))}
         </span>
+        <span className="home-arcade-title"><span>Atari Salonu</span><strong>Tüm oyunlar</strong></span>
+        <span className="home-arcade-enter" aria-hidden>▶</span>
       </Link>
-    </section>
+    </nav>
   );
 }

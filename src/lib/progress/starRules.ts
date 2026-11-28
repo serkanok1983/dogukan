@@ -26,6 +26,7 @@ export const STAR_TABLE: Readonly<Record<string, StarRule>> = {
   "fosil-sokagi": { measure: "score", t: [100, 350, 700] },
   "neon-bolge": { measure: "score", t: [50, 260, 700] },
   "cekirdek-kuryesi": { measure: "score", t: [100, 350, 700] },
+  "ritim-rihtimi": { measure: "score", t: [450, 1600, 4200] },
   "yorunge-kirici": { measure: "score", t: [45, 300, 800] },
   "gok-adalari": { measure: "level", t: [1, 2, 3], fallback: [2, 5, 9] },
   // game-designer §2.1 tablosu

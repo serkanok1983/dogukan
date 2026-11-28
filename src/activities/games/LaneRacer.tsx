@@ -7,6 +7,8 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
+import { useSettings } from "@/lib/settings";
+import { startRallyEngine } from "./street/rallyEngine";
 import { playActionCue } from "./actionAudio";
 import { Action, Cabinet, useStreetKeys } from "./street/Cabinet";
 import {
@@ -44,6 +46,16 @@ export function LaneRacer() {
     scores = useGameScore("serit-yarisi");
   const [hud, setHud] = useState(() => instruments(newRace()));
   const [result, setResult] = useState("");
+  const soundEnabled = useSettings((s) => s.soundOn);
+  const engine = useRef<ReturnType<typeof startRallyEngine>>(undefined);
+  useEffect(() => {
+    if (!running || result || !soundEnabled) return;
+    engine.current = startRallyEngine();
+    return () => {
+      engine.current?.stop();
+      engine.current = undefined;
+    };
+  }, [running, result, soundEnabled]);
   const nextHud = useRef(0);
   const render = () => {
     const ctx = canvas.current?.getContext("2d");
@@ -91,6 +103,7 @@ export function LaneRacer() {
   useGameLoop(running && !result, (frame) => {
     const s = race.current,
       events = stepRace(s, frame / 60);
+    engine.current?.rev(s.speed, s.boost, s.stun);
     for (const event of events) {
       switch (event) {
         case "draft":

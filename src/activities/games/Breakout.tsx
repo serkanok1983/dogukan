@@ -9,6 +9,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
 import { GameTouchBar } from "@/components/GameTouchBar";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
+import { playActionCue } from "./actionAudio";
 
 const GAME_SLUG = "tugla-kir";
 const GAME_W = 900;
@@ -37,6 +38,7 @@ export function Breakout() {
   const ballRef = useRef({ x: GAME_W / 2, y: GAME_H - 58, dx: 320, dy: -320, r: 9 });
   const bricksRef = useRef<Brick[]>([]);
   const scoreRef = useRef(0);
+  const chain = useRef(0);
   const overRef = useRef(false);
   const lastTs = useRef(0);
 
@@ -64,6 +66,7 @@ export function Breakout() {
     paddleRef.current = { x: GAME_W / 2 - 64, y: GAME_H - 34, w: 128, h: 14, speed: 610 };
     ballRef.current = { x: GAME_W / 2, y: GAME_H - 58, dx: 320, dy: -320, r: 9 };
     scoreRef.current = 0;
+    chain.current = 0;
     overRef.current = false;
     submitted.current = false;
     lastTs.current = 0;
@@ -91,6 +94,7 @@ export function Breakout() {
     const fx = juiceRef.current;
 
     const onKeyDown = (e: KeyboardEvent) => {
+      if (!running) return;
       if (e.code === "ArrowLeft") keysRef.current.left = true;
       if (e.code === "ArrowRight") keysRef.current.right = true;
     };
@@ -103,6 +107,7 @@ export function Breakout() {
       return ((clientX - rect.left) / rect.width) * GAME_W;
     };
     const onPointer = (e: PointerEvent) => {
+      if (!running || overRef.current) return;
       const p = paddleRef.current;
       const x = cssToX(e.clientX);
       p.x = Math.max(0, Math.min(GAME_W - p.w, x - p.w / 2));
@@ -131,16 +136,16 @@ export function Breakout() {
         if (ball.x < ball.r) {
           ball.x = ball.r;
           ball.dx = Math.abs(ball.dx);
-          acelyaSounds.hit();
+          playActionCue("rail", 0.85);
         } else if (ball.x > GAME_W - ball.r) {
           ball.x = GAME_W - ball.r;
           ball.dx = -Math.abs(ball.dx);
-          acelyaSounds.hit();
+          playActionCue("rail", 1.1);
         }
         if (ball.y < ball.r) {
           ball.y = ball.r;
           ball.dy = Math.abs(ball.dy);
-          acelyaSounds.hit();
+          playActionCue("rail", 1.25);
         }
         if (ball.y - ball.r > GAME_H) {
           overRef.current = true;
@@ -163,7 +168,8 @@ export function Breakout() {
           ball.dx = Math.sin(angle) * speed;
           ball.dy = -Math.abs(Math.cos(angle) * speed);
           ball.y = paddle.y - ball.r - 1;
-          acelyaSounds.hit();
+          chain.current = 0;
+          playActionCue("paddle", 1 + 0.2 * Math.abs(rel));
           fx.burst(ball.x, paddle.y, "#fca5a5", 8);
         }
 
@@ -183,12 +189,16 @@ export function Breakout() {
             if (m === fromLeft || m === fromRight) ball.dx *= -1;
             else ball.dy *= -1;
             b.status = 0;
-            acelyaSounds.explode();
+            chain.current += 1;
+            const multiple = Math.min(chain.current, 5);
+            const points = 10 * multiple;
+            playActionCue("glassBrick", [1, 1.125, 1.25, 1.5, 1.875][multiple - 1]);
             fx.burst(b.x + b.w / 2, b.y + b.h / 2, b.color, 18);
-            fx.popScore(b.x + b.w / 2, b.y - 6, "+10");
-            scoreRef.current += 10;
+            fx.popScore(b.x + b.w / 2, b.y + b.h / 2, multiple > 1 ? `×${multiple}   +${points}` : "+10");
+            const previous = scoreRef.current;
+            scoreRef.current += points;
             setScore(scoreRef.current);
-            if (scoreRef.current % 100 === 0) void scoreGame.checkMilestone(scoreRef.current);
+            if (Math.floor(previous / 100) < Math.floor(scoreRef.current / 100)) void scoreGame.checkMilestone(scoreRef.current);
             break;
           }
         }
@@ -221,8 +231,12 @@ export function Breakout() {
         ctx.fill();
         for (const b of bricksRef.current) {
           if (!b.status) continue;
+          ctx.fillStyle = "#070e26";
+          ctx.fillRect(b.x + 2, b.y + 5, b.w, b.h);
           ctx.fillStyle = b.color;
           ctx.fillRect(b.x, b.y, b.w, b.h);
+          ctx.fillStyle = "rgba(16,19,56,0.28)";
+          ctx.fillRect(b.x, b.y + b.h - 5, b.w, 5);
           ctx.fillStyle = "rgba(255,255,255,0.28)";
           ctx.fillRect(b.x + 3, b.y + 3, b.w - 6, 4);
         }

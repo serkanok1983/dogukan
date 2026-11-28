@@ -26,6 +26,13 @@ export type JuiceFloat = {
 export function createGameJuice() {
   const particles: JuiceParticle[] = [];
   const floats: JuiceFloat[] = [];
+  const rings: { x: number; y: number; color: string; age: number; speed: number }[] = [];
+  let motionPreference: MediaQueryList | undefined;
+  function reduceMotion() {
+    if (typeof window === "undefined") return false;
+    motionPreference ??= window.matchMedia?.("(prefers-reduced-motion: reduce)");
+    return motionPreference?.matches === true;
+  }
   let shake = 0;
   let flash = 0;
   /** wrapDraw sahneyi zaten kaydırdıysa draw ikinci kez kaydırmaz. */
@@ -66,15 +73,22 @@ export function createGameJuice() {
 
   return {
     burst(x: number, y: number, color = "#5eead4", count = 14, speed = 4) {
-      for (let i = 0; i < count; i++) {
-        const a = (Math.PI * 2 * i) / count + Math.random() * 0.4;
+      const reduced = reduceMotion();
+      const amount = Math.min(reduced ? 3 : 36, count);
+      if (count >= 12 && !reduced) {
+        if (rings.length >= 8) rings.shift();
+        rings.push({ x, y, color, age: 0, speed });
+      }
+      if (particles.length + amount > 180) particles.splice(0, particles.length + amount - 180);
+      for (let i = 0; i < amount; i++) {
+        const a = (Math.PI * 2 * i) / amount + Math.random() * 0.4;
         const v = speed * (0.5 + Math.random());
         particles.push({
           x,
           y,
-          vx: Math.cos(a) * v,
-          vy: Math.sin(a) * v,
-          life: 28 + Math.random() * 18,
+          vx: reduced ? 0 : Math.cos(a) * v,
+          vy: reduced ? 0 : Math.sin(a) * v,
+          life: reduced ? 6 : 28 + Math.random() * 18,
           color,
           size: 2 + Math.random() * 3,
         });
@@ -84,10 +98,10 @@ export function createGameJuice() {
       floats.push({ x, y, text, color, life: 48, vy: -1.2 });
     },
     shakeScreen(amount = 6) {
-      shake = Math.min(18, shake + amount);
+      if (!reduceMotion()) shake = Math.min(18, shake + amount);
     },
     flashScreen(alpha = 0.25) {
-      flash = Math.max(flash, alpha);
+      if (!reduceMotion()) flash = Math.min(0.18, Math.max(flash, alpha));
     },
     /** Titreşim (yalnızca olay anında; kare başına çağırma). */
     haptic(kind: HapticKind) {
@@ -95,6 +109,10 @@ export function createGameJuice() {
     },
     /** `dt` 60 Hz birimindedir (useGameLoop); verilmezse kare başına 1. */
     update(dt = 1) {
+      for (let i = rings.length - 1; i >= 0; i--) {
+        rings[i].age += dt;
+        if (rings[i].age >= 16) rings.splice(i, 1);
+      }
       for (let i = particles.length - 1; i >= 0; i--) {
         const p = particles[i];
         p.x += p.vx * dt;
@@ -125,6 +143,19 @@ export function createGameJuice() {
         ctx.save();
         ctx.fillStyle = `rgba(255,255,255,${flash})`;
         ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+      if (rings.length) {
+        ctx.save();
+        for (const ring of rings) {
+          const progress = ring.age / 16;
+          ctx.globalAlpha = 0.65 * (1 - progress);
+          ctx.lineWidth = 1 + 2 * (1 - progress);
+          ctx.strokeStyle = ring.color;
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, 4 + ring.speed * 7 * progress, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.restore();
       }
       for (const p of particles) {

@@ -8,6 +8,7 @@ export const KEYS = {
   loggedIn: "dogukan-logged-in",
   player: "dogukan-player",
   settings: "dogukan-settings-v1",
+  arcadeFilter: "dogukan-atari-filtre",
   outbox: "dogukan-outbox-v1",
   errors: "dogukan-errors",
   pinLock: "dogukan-pin-lock",

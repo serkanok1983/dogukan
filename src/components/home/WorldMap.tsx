@@ -109,9 +109,9 @@ export function WorldMap() {
           </section>
         )}
 
-        <SkyLaunch sleeping={evening && !coplay && getActivityInfo("gok-adalari")?.kind === "arcade"} />
-
         <ArcadeLaunch />
+
+        <SkyLaunch sleeping={evening && !coplay && getActivityInfo("gok-adalari")?.kind === "arcade"} />
 
         <section className="home-hero" aria-label="Bugün">
           <ContinueTile />

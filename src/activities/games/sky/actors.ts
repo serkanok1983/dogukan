@@ -710,6 +710,15 @@ export function expeditionTargets(
     if (hit > 0) {
       const age = 1 - hit,
         crate = t.kind === "crate";
+      // Anchor a single readable contact mark to the surface facing the bear.
+      // This stays stationary and short even when multiple targets are hit.
+      if (t.hitTime > 0.18) {
+        const dx = p.x - t.x, dz = p.z - t.z;
+        const span = Math.max(0.16, Math.hypot(dx, dz));
+        const x = t.x + 0.48 * dx / span, z = t.z + 0.48 * dz / span;
+        const radius = crate || !t.alive ? 0.53 : 0.39;
+        star(mesh, x, t.y + (t.kind === "guardian" ? 1.18 : 0.8), z, radius, cameraYaw, 0.28);
+      }
       for (let k = 0; k < 6; k++) {
         const a = (k / 6) * tau + i * 0.71;
         const radius = 0.27 + age * (crate ? 1.05 : 0.79);

@@ -1,5 +1,6 @@
 import "./home.css";
 import type { CSSProperties } from "react";
+import { ArcadeLaunch } from "@/components/arcade/ArcadeLaunch";
 import { WORLDS } from "@/lib/worlds";
 import { HomeWordmark, SkyCover } from "./SkyCover";
 
@@ -16,6 +17,7 @@ export function HomeSkeleton() {
         <div className="home-bar home-bar-skeleton" aria-hidden>
           <HomeWordmark />
         </div>
+        <div inert aria-hidden><ArcadeLaunch /></div>
         <SkyCover />
         <ul className="home-islands">
           {worlds.map((w) => (

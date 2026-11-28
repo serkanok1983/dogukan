@@ -19,6 +19,7 @@ export const MENU: MenuCategory[] = [
       { slug: "ada-komutani", label: "Ada Komutanı", emoji: "🚢" },
       { slug: "neon-bolge", label: "Neon Bölge", emoji: "🔷" },
       { slug: "cekirdek-kuryesi", label: "Çekirdek Kuryesi", emoji: "💠" },
+      { slug: "ritim-rihtimi", label: "Ritim Rıhtımı", emoji: "🥁" },
       { slug: "yorunge-kirici", label: "Yörünge Kırıcı", emoji: "🪐" },
       { slug: "super-ayi", label: "Süper Ayı", emoji: "🐻" },
       { slug: "flappy-bird", label: "Flappy Bird", emoji: "🐤" },
