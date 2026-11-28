@@ -142,6 +142,8 @@ export function harborBand(offset: number) {
     [130.81, 103.83, 116.54, 155.56],
     [146.83, 174.61, 130.81, 110],
     [164.81, 130.81, 146.83, 196],
+    [174.61, 220, 196, 130.81],
+    [196, 146.83, 164.81, 220],
   ];
   function accompany(passage: number, tick: number, at: number) {
     if (!music) return;
@@ -175,6 +177,10 @@ export function harborBand(offset: number) {
     }
     if (passage === 2 && beat === 7)
       tone(music, at, root * 3, root * 3, 0.26, 0.063);
+    if (passage >= 3 && (beat === 1 || beat === 5)) {
+      const upper = root * (beat === 1 ? 2 : 3);
+      tone(music, at, upper, upper * 0.998, 0.16, 0.065, "sine");
+    }
   }
 
   let index = downbeats.findIndex((e) => e.time >= offset - 0.03);

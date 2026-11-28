@@ -97,3 +97,17 @@
     pointer-events: none;
   }
 }
+.gf-orbit-belt {
+  position: absolute;
+  z-index: 1;
+  left: 8px;
+  top: 30px;
+  padding: 3px 7px;
+  border-radius: 5px;
+  color: #d9ffec;
+  background: #102837cf;
+  font-weight: 600;
+  font-size: 18px;
+  line-height: 1.15;
+  pointer-events: none;
+}

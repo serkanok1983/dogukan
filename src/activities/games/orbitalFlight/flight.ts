@@ -16,6 +16,9 @@ export type Flight = {
   pilot: Vec;
   target: Vec;
   rocks: Rock[];
+  gate: (Vec & { z: number }) | null;
+  gateIn: number;
+  passed: number;
   sparks: Spark[];
   age: number;
   spawnIn: number;
@@ -33,7 +36,14 @@ export type Flight = {
   done: boolean;
 };
 export type FlightEvent =
-  "fire" | "split" | "crystal" | "hit" | "shield" | "wave" | "echo" | "end";
+  "gate" | "fire" | "split" | "crystal" | "hit" | "shield" | "wave" | "echo" | "end";
+const BELTS = [
+  { name: "Kaya Denizi", gates: 0, drift: 0 },
+  { name: "Bakır Geçit", gates: 1, drift: 0 },
+  { name: "Kuyruklu Yıldız Akıntısı", gates: 1, drift: .28 },
+  { name: "Çifte Ay Tüneli", gates: 2, drift: .16 },
+] as const;
+export const belt = (wave: number) => BELTS[(wave - 1) % BELTS.length];
 export const quota = (wave: number) => 4 + Math.min(wave, 8);
 export const clamp = (n: number, bound: number) =>
   Math.min(bound, Math.max(-bound, n));
@@ -65,6 +75,7 @@ export function launch(pick = Math.random): Flight {
     sparks: [],
     age: 0,
     spawnIn: 1.8,
+    gate: null, gateIn: .5, passed: 0,
     wave: 1,
     cleared: 0,
     score: 0,
@@ -157,15 +168,37 @@ export function step(
       } else {
         f.cleared++;
         events.push("crystal");
-        if (f.cleared === quota(f.wave)) {
-          f.wave++;
-          f.cleared = 0;
-          f.score += 200;
-          f.hull = Math.min(3, f.hull + 1);
-          events.push("wave");
-        }
+
       }
     }
+  }
+  const lane = belt(f.wave);
+  if (lane.gates && f.passed < lane.gates) {
+    f.gateIn -= dt;
+    if (!f.gate && f.gateIn <= 0) {
+      f.gate = { x: (pick() - .5) * 1.12, y: (pick() - .5) * .81, z: 4.3 };
+    }
+    if (f.gate) {
+      f.gate.z -= dt * 1.1;
+      if (f.gate.z <= .2) {
+        const scale = depthScale(f.gate.z);
+        if (Math.hypot(f.pilot.x - f.gate.x * scale, f.pilot.y - f.gate.y * scale) <= .29 * scale) {
+          f.passed++;
+          f.score += 150;
+          f.recharge = Math.max(0, f.recharge - 2);
+          burst(f, f.pilot, "#99fada", pick);
+          events.push("gate");
+        }
+        f.gate = null;
+        f.gateIn = 1;
+      }
+    }
+  }
+  if (f.cleared >= quota(f.wave) && f.passed >= lane.gates) {
+    f.wave++; f.cleared = 0; f.passed = 0; f.gate = null; f.gateIn = .5;
+    f.score += 200;
+    f.hull = Math.min(3, f.hull + 1);
+    events.push("wave");
   }
   f.spawnIn -= dt;
   if (f.spawnIn <= 0) {
@@ -180,6 +213,7 @@ export function step(
     );
   }
   for (const r of f.rocks) {
+    r.x += dt * lane.drift * Math.cos(f.age * 1.2 + r.shape);
     r.z -= dt * Math.min(2.1, 0.76 + f.wave * 0.105);
     r.spin += dt * (r.fragment ? 1.25 : 0.55);
     if (r.z > 0.22) continue;

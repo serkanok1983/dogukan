@@ -83,10 +83,30 @@
     column-gap: 4px;
   }
   .fighting-game .score-hud { grid-area: 1 / 1; }
-  .fighting-game .round-label { grid-area: 1 / 3; align-self: center; }
+  .fighting-game .fight-roster-bar, .fighting-game .round-label { grid-area: 1 / 3; align-self: center; }
   .fighting-game .fight-stage { grid-area: 1 / 2 / 3; height: 100%; }
   .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible { display: contents; }
   .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone { align-self: center; justify-self: center; gap: 3px; }
   .fighting-game .gf-zone-left { grid-area: 2 / 1; }
   .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone-right { grid-area: 2 / 3; grid-template-columns: repeat(3, var(--kid-touch)); }
 }
+
+.fight-roster-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.fight-roster-bar .round-label { margin: 0; }
+.fight-roster-bar button, .fight-char-btn {
+  min-width:72px;
+  min-height:72px;
+  font-size:18px;
+}
+.fight-roster-bar button, .fight-char-lalin {
+  background:#254844;
+  color:#d5f5d9;
+  border:1px solid #719e8a;
+  border-radius:10px;
+}
+.fight-char-btns { flex-wrap:wrap; }

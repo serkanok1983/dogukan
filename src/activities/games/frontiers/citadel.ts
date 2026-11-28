@@ -55,6 +55,34 @@ export const REALMS = [
       "###########",
     ],
   },
+  {
+    name: "Gelgit Arşivi",
+    bright: "#8af9d9", light: "#629caa", dark: "#193b4a",
+    sky: "#12364b", stone: "#588a8c", glow: "#ffd995",
+    rows: [
+      "###########",
+      "#S..#..*.G#",
+      "#.#.#.###.#",
+      "#*#.w...#.#",
+      "#.###.#w..#",
+      "#.....#.*.#",
+      "###########",
+    ],
+  },
+  {
+    name: "Güneş Dökümhanesi",
+    bright: "#ffdd75", light: "#a6776c", dark: "#432d42",
+    sky: "#382638", stone: "#a65c49", glow: "#86f4ff",
+    rows: [
+      "###########",
+      "#S..#.*..G#",
+      "#.#.#.###.#",
+      "#.#..w..#*#",
+      "#.####w...#",
+      "#*.....#..#",
+      "###########",
+    ],
+  },
 ] as const;
 
 export function makeCitadel(level = 0, score = 0, health = 4) {

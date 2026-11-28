@@ -33,7 +33,7 @@ test("kıyıda yürüyüp kazılan hazine tekrar açıldığında çantada durur
   await openFromHome();
   await page.getByRole("button", { name: "Kaz", exact: true }).tap();
   await expect(page.getByText("Kumu yokladın. Pusulayı izle.")).toBeVisible();
-  await expect(page.getByText("0/8", { exact: true })).toBeVisible();
+  await expect(page.getByText("0/10", { exact: true })).toBeVisible();
   const pad = page.locator(".gf-hunt-controls .gf-street-stick");
   const bounds = await pad.boundingBox();
   if (!bounds) throw new Error("Yön çubuğu görünmüyor.");
@@ -67,9 +67,9 @@ test("kıyıda yürüyüp kazılan hazine tekrar açıldığında çantada durur
     touchPoints: [],
   });
   await openFromHome();
-  await expect(page.getByText("1/8", { exact: true })).toBeVisible();
+  await expect(page.getByText("1/10", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Hazine haritasını aç" }).tap();
-  await page.getByText("Çantam · 1/8", { exact: true }).tap();
+  await page.getByText("Çantam · 1/10", { exact: true }).tap();
   await expect(
     page.getByRole("listitem").filter({ hasText: "Sedef düğme" }),
   ).toBeVisible();

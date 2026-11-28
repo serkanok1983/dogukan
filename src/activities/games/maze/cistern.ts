@@ -44,6 +44,27 @@ const plans = [
       "###############",
     ],
   },
+  {
+    name: "Üç Savak Geçidi",
+    color: "#e19578",
+    masonry: ["#4b6674", "#667b80", "#809791"],
+    rows: [
+      "#################",
+      "#S...#..b#...#.X#",
+      "#.#..#.#.#...#..#",
+      "#.#..A.#.#.#.C..#",
+      "#....#...#.#.#.##",
+      "#..#.#.#.B...#..#",
+      "#a.#.#...#.#.#..#",
+      "#....#...#..c#..#",
+      "#################",
+    ],
+  },
+];
+export const WHEELS = [
+  { name: "Altın", color: "#e7ae43" },
+  { name: "Mavi", color: "#62c8cc" },
+  { name: "Mercan", color: "#ec815e" },
 ];
 export const FLOORS = plans.map((plan) => {
   let spawn = { x: 1.5, z: 1.5 },
@@ -55,8 +76,10 @@ export const FLOORS = plans.map((plan) => {
       const point = { x: x + 0.5, z: z + 0.5 };
       if (cell === "S") spawn = point;
       if (cell === "X") exit = point;
-      if (cell === "a" || cell === "b") wheels[cell === "a" ? 0 : 1] = point;
-      if (cell === "A" || cell === "B") grates[cell === "A" ? 0 : 1] = point;
+      const wheel = "abc".indexOf(cell),
+        gate = "ABC".indexOf(cell);
+      if (wheel >= 0) wheels[wheel] = point;
+      if (gate >= 0) grates[gate] = point;
     }),
   );
   return { ...plan, spawn, exit, wheels, grates };
@@ -85,11 +108,8 @@ const cell = (w: Cistern, x: number, z: number) =>
   w.floor.rows[Math.floor(z)]?.[Math.floor(x)] ?? "#";
 export function solid(w: Cistern, x: number, z: number) {
   const mark = cell(w, x, z);
-  return (
-    mark === "#" ||
-    (mark === "A" && w.lift[0] < 0.73) ||
-    (mark === "B" && w.lift[1] < 0.73)
-  );
+  const gate = "ABC".indexOf(mark);
+  return mark === "#" || (gate >= 0 && w.lift[gate] < 0.73);
 }
 export function stepWalk(
   w: Cistern,

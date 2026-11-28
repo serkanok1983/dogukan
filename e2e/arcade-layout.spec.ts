@@ -4,13 +4,14 @@ import { findActivity } from "../src/lib/menu";
 import { KEYS } from "../src/lib/storage";
 
 const pads: Record<string, string> = {
+  "royal-match": ".gf-garden-board,.gf-garden-footer button",
   labirent: ".gf-cistern-controls > *",
   "hazine-haritasi": ".gf-hunt-controls > *",
   "viraj-gp": ".gf-gp-controls > *",
   "ritim-rihtimi": ".gf-rhythm-pads button",
   "serit-yarisi": ".gf-street-key",
   "fosil-sokagi": ".gf-street-stick,.gf-street-key",
-  "kup-vadisi": ".gf-valley-tools button,.gf-valley-turn",
+  "kup-vadisi": ".gf-fr-nav,.gf-fr-actions button,.gf-fr-stick",
   "prizma-kalesi": ".gf-frontier-controls button",
   "ada-komutani": ".gf-frontier-controls button",
   "yorunge-kirici": ".gf-orbit-pad button",

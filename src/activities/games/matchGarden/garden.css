@@ -1,0 +1,211 @@
+.gf-garden {
+  --garden-gold: #dfbd79;
+  width: min(100%, 660px);
+  height: min(
+    950px,
+    calc(100dvh - 51px - var(--safe-top) - var(--safe-bottom))
+  );
+  min-height: 322px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(44px, 0.35fr) auto minmax(0, 1fr) auto;
+  align-items: center;
+  background: #143c39;
+  color: #fff3d2;
+  padding: 6px max(7px, var(--safe-x)) 3px;
+  box-sizing: border-box;
+  font-size: 18px;
+  line-height: 1.12;
+  user-select: none;
+}
+.gf-garden-header,
+.gf-garden-targets,
+.gf-garden-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gf-garden-header {
+  padding: 2px 7px 6px;
+}
+.gf-garden-level {
+  color: #d5ddbc;
+  font-size: 18px;
+}
+.gf-garden-header h2 {
+  font:
+    700 clamp(23px, 5vw, 37px)/1 Georgia,
+    serif;
+  color: #ffebbd;
+  margin: 2px 0 0;
+}
+.gf-garden-moves {
+  min-width: 66px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #ffe6ae;
+}
+.gf-garden-moves b {
+  font:
+    700 30px/1 Georgia,
+    serif;
+}
+.gf-garden-panorama {
+  position: relative;
+  overflow: hidden;
+  align-self: stretch;
+  background: #92aa8c;
+  border: 2px solid #b79b68;
+  border-radius: 8px 8px 2px 2px;
+  min-height: 0;
+}
+.gf-garden-painting {
+  display: block;
+  height: 100%;
+  width: 100%;
+  object-fit: fill;
+}
+.gf-garden-panorama span {
+  position: absolute;
+  left: 6px;
+  bottom: 5px;
+  padding: 3px 8px;
+  background: #234943;
+  color: #f9e7bd;
+  border-radius: 3px;
+  font-size: 18px;
+}
+.gf-garden-targets {
+  padding: 4px 7px;
+  min-height: 30px;
+  justify-content: flex-start;
+}
+.gf-garden-targets span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  color: #fff3cd;
+}
+.gf-garden-targets i {
+  font-size: 22px;
+  font-style: normal;
+  line-height: 1;
+}
+.gf-garden-targets strong {
+  margin-left: auto;
+  color: #e1d8ac;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.gf-garden-table {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+.gf-garden-board {
+  display: block;
+  width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  box-sizing: border-box;
+  aspect-ratio: 1;
+  border: 4px ridge #c8a873;
+  background: #315b52;
+  border-radius: 7px;
+  touch-action: none;
+  cursor: pointer;
+}
+.gf-garden-board:focus-visible {
+  outline: 3px solid #fff4c7;
+  outline-offset: 1px;
+}
+.gf-garden-footer {
+  padding: 3px 3px 0;
+  min-height: 72px;
+}
+.gf-garden-footer p {
+  margin: 0;
+  color: #eee3c0;
+  font-size: 18px;
+  max-width: 24ch;
+}
+.gf-garden button {
+  min-width: 72px;
+  min-height: 72px;
+  padding: 5px 13px;
+  border-radius: 10px;
+  border: 2px solid #b79e6e;
+  background: #31534a;
+  color: #fff3cb;
+  line-height: 1.15;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 18px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.gf-garden button:active {
+  transform: translateY(1px);
+}
+.gf-garden button:disabled {
+  opacity: 0.58;
+}
+.gf-garden-result {
+  position: absolute;
+  inset: auto 5% 8%;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  padding: 16px;
+  border-radius: 12px;
+  border: 2px solid #cfb785;
+  background: #1e423cf5;
+  box-shadow: 0 4px 12px #102b2d85;
+  text-align: center;
+}
+.gf-garden-result strong {
+  font:
+    700 clamp(23px, 5vw, 33px)/1.05 Georgia,
+    serif;
+}
+.gf-garden-result button {
+  background: #e6bf76;
+  color: #344234;
+  min-width: 76%;
+}
+@media (orientation: landscape) and (max-height: 600px) {
+  .gf-garden {
+    width: min(100%, 950px);
+    height: calc(100dvh - 50px - var(--safe-top) - var(--safe-bottom));
+    min-height: 228px;
+    grid-template-columns: minmax(160px, 0.72fr) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    column-gap: 7px;
+  }
+  .gf-garden-table {
+    grid-column: 2;
+    grid-row: 1 / 5;
+  }
+  .gf-garden-header,
+  .gf-garden-panorama,
+  .gf-garden-targets,
+  .gf-garden-footer {
+    grid-column: 1;
+  }
+  .gf-garden-header {
+    padding: 0 3px 4px;
+  }
+  .gf-garden-panorama {
+    grid-row: 2;
+  }
+  .gf-garden-footer {
+    min-height: 72px;
+  }
+}

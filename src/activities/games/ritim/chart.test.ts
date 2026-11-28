@@ -45,7 +45,7 @@ describe("Ritim Rıhtımı", () => {
     expect(v.end).toBe("retry");
     expect(strike(v, 0, n.at)).toBeNull();
   });
-  it("üç iskeleyi doğru ritimle açar, seriyi ve puanı sonraki iskeleye taşır", () => {
+  it("her iskeleyi doğru ritimle açar, seriyi ve puanı sonraki iskeleye taşır", () => {
     const v = castOff();
     let total = 0,
       combo = 0;
@@ -61,4 +61,13 @@ describe("Ritim Rıhtımı", () => {
     expect(v.score).toBe(total);
     expect(v.best).toBe(combo);
   });
+});
+
+it("son iskelede yeniden deneyince şarkı doğru anda ve sıfır puanla başlar", () => {
+  const index = PASSAGES.length - 1;
+  const v = castOff(index);
+  expect(v.elapsed).toBe(PASSAGES[index].start);
+  expect(v.score).toBe(0);
+  const first = PASSAGES[index].notes[0];
+  expect(strike(v, first.lane, first.at)).toBe("perfect");
 });

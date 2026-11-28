@@ -48,3 +48,26 @@ it("tam zamanında açılan kalkan iki kristal yansıtır, eski kalkan yalnızca
     expect(f.score).toBe(fresh ? 120 : 0);
   }
 });
+
+it("Bakır Geçit kristal kotasından sonra halkayı gerçekten uçmayı gerektirir; kaçırınca yeni kapı gelir", () => {
+  const f = launch(() => .5);
+  f.wave = 2; f.cleared = quota(2); f.spawnIn = 100; f.rocks = [];
+  f.gate = {x: .56, y: .27, z: .2};
+  expect(step(f, .02, false, false, () => .5)).not.toContain("gate");
+  expect(f.wave).toBe(2);
+  for (let i=0;i<280&&f.wave===2;i++) step(f,.02,false,false,()=>.5);
+  expect(f.wave).toBe(3);
+  expect(f.score).toBe(350);
+});
+
+it("Çifte Ay Tüneli iki halkayı sayar ve akıntı kayaları yana taşır", () => {
+  const f = launch(() => .5);
+  f.wave = 4; f.cleared = quota(4);
+  const x = f.rocks[0].x;
+  for(let i=0;i<2;i++) {
+    f.gate={x:0,y:0,z:.20};
+    expect(step(f,.02,false,false,()=>.5)).toContain("gate");
+    expect(f.wave).toBe(i === 0 ? 4 : 5);
+  }
+  expect(f.rocks[0].x).not.toBe(x);
+});

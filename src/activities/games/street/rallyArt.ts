@@ -65,6 +65,24 @@ const COURSES = [
     verge: "#b57656",
     stripe: "#ffce61",
   },
+  {
+    sky: ["#334a77", "#93c2ca", "#f9d7a8"],
+    sun: "#ffebbc",
+    peaks: "#97a698",
+    foothill: "#698f85",
+    ground: "#d2c9a6",
+    verge: "#dbcfae",
+    stripe: "#70d3cc",
+  },
+  {
+    sky: ["#595575", "#af9aac", "#f1d0ae"],
+    sun: "#f9dfab",
+    peaks: "#9b9294",
+    foothill: "#7d8575",
+    ground: "#999579",
+    verge: "#ac9e80",
+    stripe: "#f5b96b",
+  },
 ];
 const PAINT = ["#f28a3e", "#64e0cd", "#ad9cfb", "#ffbf57"];
 
@@ -83,6 +101,8 @@ function coupe(
   c.scale(scale, scale);
   ellipse(c, 0, -3, 62, 9, "#141828ad");
   c.rotate(tilt * 0.11);
+  if (car === "kartal") c.scale(1.13, 0.77);
+  if (car === "bora") c.scale(0.92, 1.07);
   if (car === "poyraz") c.scale(1.07, 0.79);
   if (car === "kaya") c.scale(0.96, 1.16);
   if (car === "simsek") c.scale(0.87, 1.03);
@@ -206,6 +226,47 @@ function coupe(
       c.fillStyle = "#ff956f";
       c.fillRect(x, -34, 8, 12);
     }
+  } else if (car === "kartal") {
+    for (const side of [-1, 1])
+      polygon(c, paint, [
+        side * 40,
+        -10,
+        side * 60,
+        -14,
+        side * 64,
+        -43,
+        side * 54,
+        -47,
+        side * 47,
+        -29,
+      ]);
+    polygon(c, "#223b47", [-67, -48, 65, -48, 63, -40, -64, -40]);
+    for (const dx of [-55, 47]) {
+      c.fillStyle = "#2f4854";
+      c.fillRect(dx, -41, 6, 17);
+    }
+    line(c, "#b9fff7", 3, [-64, -48, 63, -48]);
+    polygon(c, "#ebf6e9", [-4, -61, 3, -61, 7, -27, -6, -27]);
+  } else if (car === "bora") {
+    polygon(
+      c,
+      paint,
+      [-40, -31, -37, -62, -23, -73, 26, -73, 41, -58, 42, -31],
+    );
+    polygon(
+      c,
+      "#284350",
+      [-33, -42, -30, -60, -20, -66, 23, -66, 33, -55, 34, -43],
+    );
+    for (const x of [-27, -9, 9, 27]) {
+      ellipse(c, x, -72, 6, 5, "#344340");
+      ellipse(c, x, -73, 4, 3, "#ffe5a4");
+    }
+    line(c, "#382f30", 6, [-44, -60, 44, -60]);
+    for (const x of [-50, 40]) {
+      c.fillStyle = "#472f2e";
+      c.fillRect(x, -17, 11, 16);
+    }
   }
   c.restore();
 }
@@ -304,6 +365,26 @@ function roadside(
       [-26, 0, -16, -49, -11, -36, -16, -7, 5, -85, 12, -78, 4, -16],
     );
     polygon(c, "#a3d3df", [5, -85, 18, -78, 20, -52, 12, -64]);
+  } else if (zone === 6) {
+    polygon(c, "#c4c5af", [-6, 0, -3, -93, 3, -93, 6, 0]);
+    const angle = index * 1.37;
+    for (let i = 0; i < 3; i++) {
+      c.save();
+      c.translate(0, -92);
+      c.rotate(angle + (Math.PI * i * 2) / 3);
+      polygon(c, "#f6eed5", [-2, 0, -3, -26, 1, -45, 3, -13]);
+      c.restore();
+    }
+    ellipse(c, 0, -92, 5, 4, "#617987");
+  } else if (zone === 7) {
+    polygon(
+      c,
+      "#756e67",
+      [-23, 0, -19, -72, -27, -78, -27, -88, 23, -88, 23, -78, 16, -72, 20, 0],
+    );
+    polygon(c, "#c2ad88", [-23, 0, -19, -72, -27, -78, 1, -78, -1, 0]);
+    for (const yy of [-17, -35, -54, -70])
+      line(c, "#998873", 2, [-19, yy, 16, yy + 1]);
   } else if (zone === 5) {
     polygon(
       c,
@@ -401,6 +482,22 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
         horizon - height * 0.76,
       ]);
     }
+  } else if (track === "kemer") {
+    const shift = (s.distance * 0.13) % 120;
+    c.save();
+    c.lineWidth = 8;
+    c.strokeStyle = "#998d81";
+    for (let i = -1; i < 8; i++) {
+      const x = i * 120 - shift,
+        y = horizon + 12;
+      c.beginPath();
+      c.arc(x, y, 56, Math.PI, 2 * Math.PI);
+      c.stroke();
+      c.fillStyle = "#a89985";
+      c.fillRect(x - 61, y - 63, 121, 10);
+      c.fillRect(x + 55, y - 59, 10, 65);
+    }
+    c.restore();
   } else if (track === "kanyon") {
     for (let i = -1; i < 5; i++) {
       const x = i * 180 - ((s.distance * 0.09) % 180);
@@ -633,22 +730,22 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
         c.translate(v.x + v.w * gate.lane * 0.64, v.y);
         c.scale(v.p, v.p);
         const ink =
-          gate.route === "cam"
+          gate.style === "cam"
             ? "#96ffa4"
-            : gate.route === "buz"
+            : gate.style === "buz"
               ? "#95fbff"
               : "#ffda72";
         polygon(c, "#152f3e", [-61, 1, -46, -10, 46, -10, 61, 1]);
         for (const dx of [-30, 0, 30]) {
           polygon(c, ink, [dx - 11, -2, dx, -9, dx + 11, -2, dx, -5]);
         }
-        if (gate.route !== "buz") {
+        if (gate.style !== "buz") {
           for (const dx of [-54, 54]) {
             line(c, "#22383e", 7, [dx, 0, dx, -57]);
             line(c, ink, 4, [dx, -2, dx, -54]);
             polygon(c, ink, [dx, -58, dx + Math.sign(-dx) * 20, -55, dx, -42]);
           }
-          if (gate.route === "kanyon") {
+          if (gate.style === "kanyon") {
             line(c, ink, 3, [-54, -58, 54, -58]);
             ellipse(c, 0, -58, 13, 13, "#203543");
             ellipse(c, 0, -58, 10, 10, ink);

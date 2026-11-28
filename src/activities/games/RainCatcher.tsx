@@ -86,21 +86,23 @@ export function RainCatcher() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const onMove = (e: MouseEvent | TouchEvent) => {
+    const onMove = (e: PointerEvent) => {
       if (!running || overRef.current || done) return;
       const rect = canvas.getBoundingClientRect();
-      const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
+      const clientX = e.clientX;
       umbrellaX.current = Math.max(0.06, Math.min(0.94, (clientX - rect.left) / rect.width));
     };
-    canvas.addEventListener("mousemove", onMove);
-    canvas.addEventListener("touchmove", onMove, { passive: true });
+    canvas.addEventListener("pointerdown", onMove);
+    canvas.addEventListener("pointermove", onMove);
 
     let raf = 0;
     const loop = () => {
       if (!running || overRef.current || done) return;
       frame.current++;
 
-      const speed = 0.006 + scoreRef.current * 0.00004;
+      const speed = 0.006 + Math.min(0.012, scoreRef.current * 0.00004);
+      const elapsed = DURATION - timeLeftRef.current;
+      const wind = elapsed < 9 ? 0 : Math.sin((elapsed - 9) * Math.PI / 12);
       if (frame.current % 14 === 0) {
         const isHail = Math.random() < 0.15;
         drops.current.push({
@@ -114,11 +116,23 @@ export function RainCatcher() {
 
       // Draw sky
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#374151");
+      bg.addColorStop(0, wind > 0.1 ? "#315775" : wind < -0.1 ? "#544862" : "#374151");
       bg.addColorStop(0.5, "#4b5563");
       bg.addColorStop(1, "#1f2937");
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, W, H);
+      if (Math.abs(wind) > 0.1) {
+        ctx.strokeStyle = "#c1e4ef80";
+        ctx.lineWidth = 2;
+        for (let gust = 0; gust < 7; gust++) {
+          const x = ((gust * 73 + wind * frame.current + W * 100) % W);
+          const y = 65 + (gust * 51) % 270;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x + wind * 20, y - 2);
+          ctx.stroke();
+        }
+      }
 
       // Draw clouds
       ctx.fillStyle = "rgba(107,114,128,0.5)";
@@ -132,6 +146,7 @@ export function RainCatcher() {
       // Update and draw drops
       drops.current = drops.current.filter((d) => {
         d.y += d.vy;
+        d.x = Math.max(0.04, Math.min(0.96, d.x + wind * (d.kind === "hail" ? 0.0006 : 0.0019)));
         const dx = d.x * W;
         const dy = d.y * H;
 
@@ -212,15 +227,15 @@ export function RainCatcher() {
 
     return () => {
       cancelAnimationFrame(raf);
-      canvas.removeEventListener("mousemove", onMove);
-      canvas.removeEventListener("touchmove", onMove);
+      canvas.removeEventListener("pointerdown", onMove);
+      canvas.removeEventListener("pointermove", onMove);
     };
   }, [running, done, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game gf-toast-low">
       <ScoreHud score={score} selfHigh={scoreGame.selfHigh} rivalHigh={scoreGame.rivalHigh} rivalName={scoreGame.rivalName} playerName={scoreGame.playerName} />
-      <p className="round-label">Şemsiyeyi kaydır, yağmur damlalarını yakala! ❄️ doludan kaçın</p>
+      <p className="round-label">Rüzgâr yağmuru yana taşır. Şemsiyeyi damlanın düşeceği yere kaydır.</p>
       {!active && <p className="game-waiting">ℹ️ Başla{"'"}ya basınca oyun başlar</p>}
       <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
       {done && (

@@ -12,6 +12,8 @@ import { GameTouchBar } from "@/components/GameTouchBar";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { speak } from "@/lib/speech";
 
+import { racketReturn } from "./classics/racket";
+
 const GAME_SLUG = "pong";
 const GAME_W = 800;
 const GAME_H = 400;
@@ -50,6 +52,9 @@ export function Pong() {
     up: false,
     down: false,
     prevTotal: 0,
+    prevPaddle: GAME_H / 2 - 40,
+    spin: 0,
+    spinGlow: 0,
     ended: false,
   });
 
@@ -73,6 +78,9 @@ export function Pong() {
 
   const resetBall = () => {
     const s = state.current;
+    s.prevPaddle = s.playerY;
+    s.spin = 0;
+    s.spinGlow = 0;
     s.ballX = GAME_W / 2;
     s.ballY = GAME_H / 2;
     s.ballDX = s.ballSpeed * (Math.random() > 0.5 ? 1 : -1);
@@ -189,17 +197,39 @@ export function Pong() {
         else if (s.computerY + paddleH / 2 > s.ballY + 20) s.computerY -= 8 * 0.7;
         s.computerY = Math.max(0, Math.min(GAME_H - paddleH, s.computerY));
 
+        s.spin = s.spin * 0.72 + (s.playerY - s.prevPaddle) * 0.28;
+        s.prevPaddle = s.playerY;
+        s.spinGlow = Math.max(0, s.spinGlow - 1);
         s.ballX += s.ballDX;
         s.ballY += s.ballDY;
         if (s.ballY < 0 || s.ballY > GAME_H) s.ballDY *= -1;
 
-        if (s.ballX < paddleW && s.ballY > s.playerY && s.ballY < s.playerY + paddleH) {
-          s.ballDX = Math.abs(s.ballDX);
+        if (
+          s.ballDX < 0 &&
+          s.ballX < paddleW &&
+          s.ballY > s.playerY &&
+          s.ballY < s.playerY + paddleH
+        ) {
+          const hit = racketReturn(
+            s.ballY,
+            s.playerY,
+            paddleH,
+            s.spin,
+            Math.hypot(s.ballDX, s.ballDY),
+          );
+          s.ballDX = hit.dx;
+          s.ballDY = hit.dy;
+          s.ballX = paddleW;
+          if (Math.abs(hit.spin) > 0.4) {
+            s.spinGlow = 24;
+            fx.popScore(60, s.ballY, "Falso");
+          }
           acelyaSounds.hit();
           fx.burst(s.ballX, s.ballY, "#5eead4", 10);
           fx.shakeScreen(3);
         }
         if (
+          s.ballDX > 0 &&
           s.ballX > GAME_W - paddleW &&
           s.ballY > s.computerY &&
           s.ballY < s.computerY + paddleH
@@ -249,6 +279,7 @@ export function Pong() {
         ctx.fillRect(0, s.playerY, paddleW, paddleH);
         ctx.fillRect(GAME_W - paddleW, s.computerY, paddleW, paddleH);
         ctx.beginPath();
+        ctx.fillStyle = s.spinGlow ? "#74edca" : "#ffffff";
         ctx.arc(s.ballX, s.ballY, 8, 0, Math.PI * 2);
         ctx.fill();
       });

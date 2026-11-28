@@ -168,6 +168,18 @@ function atlas(symbol: string, variant: number): HTMLCanvasElement {
       [13, 7],
     ]);
   }
+  if(symbol === "S") {
+    polygon(c,"#394e52",[[3,24],[10,19],[27,19],[31,23],[25,29],[8,29]]);
+    polygon(c,"#d4b06d",[[6,23],[10,20],[26,20],[28,23],[24,26],[9,26]]);
+    c.strokeStyle="#506377"; c.lineWidth=4; c.beginPath(); c.moveTo(15,23);c.lineTo(21,11);c.stroke();
+    c.fillStyle="#fcbe65";c.beginPath();c.arc(22,10,4.8,0,Math.PI*2);c.fill();
+  }
+  if(symbol === "D") {
+    c.fillStyle="#55636c";c.fillRect(0,1,34,32);
+    for(let i=0;i<4;i++){c.fillStyle="#81909a";c.fillRect(2,3+7*i,30,3);c.fillStyle="#303d48";c.fillRect(2,6+7*i,30,3);}
+    polygon(c,"#d4aa61",[[11,14],[16,10],[23,14],[23,21],[16,24],[11,20]]);
+    c.fillStyle="#5b4c37";c.fillRect(15,14,3,6);
+  }
   if (symbol === "C") {
     const glow = c.createRadialGradient(17, 17, 3, 17, 17, 16);
     glow.addColorStop(0, "#69ffdf80");

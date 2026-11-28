@@ -42,7 +42,7 @@ export const MENU: MenuCategory[] = [
       { slug: "balon-patlat", label: "Balon Patlat", emoji: "🎈" },
       { slug: "renk-yaris", label: "Renk Yarışı", emoji: "🌈" },
       { slug: "kaydir-puzzle", label: "Kaydırmalı Bulmaca", emoji: "🧩" },
-      { slug: "royal-match", label: "Royal Match", emoji: "💎" },
+      { slug: "royal-match", label: "Saray Bahçesi", emoji: "💎" },
       { slug: "hizli-matematik", label: "Hızlı Matematik", emoji: "⚡" },
       { slug: "kelime-avcisi", label: "Kelime Avcısı", emoji: "🔤" },
       { slug: "hedef-vur", label: "Doğru Hedef", emoji: "🎯" },

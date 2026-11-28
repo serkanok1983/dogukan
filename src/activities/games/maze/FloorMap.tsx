@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { nextMark, routeTo, type Cistern } from "./cistern";
+import { WHEELS, nextMark, routeTo, type Cistern } from "./cistern";
 
 export function FloorMap({
   world,
@@ -68,7 +68,7 @@ export function FloorMap({
             cy={p.z}
             r=".31"
             strokeWidth=".16"
-            stroke={i ? "#97e7ec" : "#ffcb68"}
+            stroke={WHEELS[i].color}
             fill={world.opened[i] ? "#8a9d8d" : "#334647"}
           />
         ))}

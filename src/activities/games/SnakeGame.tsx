@@ -13,6 +13,8 @@ import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { GameTouchBar } from "@/components/GameTouchBar";
 import { speak } from "@/lib/speech";
 
+import { nextFruit, portalExit, snakeGrove } from "./classics/ports";
+
 const GAME_SLUG = "yilan-oyunu";
 const GRID = 24;
 const CELL = 24;
@@ -36,6 +38,7 @@ export function SnakeGame() {
   useCanvasFit(canvasRef, GAME_SIZE, GAME_SIZE, { hudRef, minWidth: 300 });
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
+  const [apples,setApples]=useState(0);
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
   const juiceRef = useRef(createGameJuice());
@@ -49,6 +52,7 @@ export function SnakeGame() {
     dir: { x: 1, y: 0 },
     nextDir: { x: 1, y: 0 },
     food: { x: 15, y: 12 },
+    apples:0, bonus:true,
   });
 
   const reset = useCallback(() => {
@@ -57,6 +61,7 @@ export function SnakeGame() {
       dir: { x: 1, y: 0 },
       nextDir: { x: 1, y: 0 },
       food: { x: 15, y: 12 },
+    apples:0, bonus:true,
     };
     particles.current = [];
     accRef.current = 0;
@@ -64,6 +69,7 @@ export function SnakeGame() {
     waitingRef.current = true;
     speak(WAIT_LINE);
     setScore(0);
+    setApples(0);
     setOver(false);
     submitted.current = false;
     scoreGame.resetMilestones();
@@ -78,14 +84,6 @@ export function SnakeGame() {
     }
   }, [over, score, scoreGame]);
 
-  const spawnFood = useCallback((snake: Pt[]) => {
-    let f: Pt;
-    do {
-      f = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
-    } while (snake.some((s) => s.x === f.x && s.y === f.y));
-    return f;
-  }, []);
-
   const draw = useCallback(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -94,7 +92,8 @@ export function SnakeGame() {
     const fx = juiceRef.current;
     const { snake, food } = state.current;
     const pulse = 0.7 + Math.sin(performance.now() * 0.008) * 0.3;
-    ctx.fillStyle = "#0f172a";
+    const grove=snakeGrove(state.current.apples);
+    ctx.fillStyle = "#0f2429";
     ctx.fillRect(0, 0, GAME_SIZE, GAME_SIZE);
     for (let i = 0; i < GRID; i++) {
       for (let j = 0; j < GRID; j++) {
@@ -107,6 +106,12 @@ export function SnakeGame() {
     fx.wrapDraw(ctx, GAME_SIZE, GAME_SIZE, () => {
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+      for(const gate of grove.gates){
+        const x=(gate.x+.5)*CELL,y=(gate.y+.5)*CELL;
+        ctx.fillStyle=grove.water;ctx.fillRect(x-CELL/2,y-CELL/2,CELL,CELL);
+        ctx.strokeStyle="#82ffdf";ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(x,y,CELL*.39,CELL*.34,0,0,Math.PI*2);ctx.stroke();
+        ctx.fillStyle="#ffdd83";ctx.fillRect(x-2,y-CELL*.38,4,4);
+      }
       snake.forEach((s, i) => {
         ctx.fillStyle = i === 0 ? "#22d3ee" : "#34d399";
         ctx.fillRect(s.x * CELL + 2, s.y * CELL + 2, CELL - 4, CELL - 4);
@@ -141,7 +146,9 @@ export function SnakeGame() {
     if (!running || over) return;
     const st = state.current;
     st.dir = st.nextDir;
-    const head = { x: st.snake[0].x + st.dir.x, y: st.snake[0].y + st.dir.y };
+    const incoming = { x: st.snake[0].x + st.dir.x, y: st.snake[0].y + st.dir.y };
+    const portal=portalExit(incoming,st.apples);
+    const head=portal??incoming;
     if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID) {
       setOver(true);
       juiceRef.current.shakeScreen(10);
@@ -149,12 +156,18 @@ export function SnakeGame() {
       sounds.wrong();
       return;
     }
-    if (st.snake.some((s) => s.x === head.x && s.y === head.y)) {
+    const eating=head.x===st.food.x&&head.y===st.food.y;
+    const solid=eating?st.snake:st.snake.slice(0,-1);
+    if (solid.some((s) => s.x === head.x && s.y === head.y)) {
       setOver(true);
       juiceRef.current.shakeScreen(10);
       juiceRef.current.flashScreen(0.25);
       sounds.wrong();
       return;
+    }
+    if(portal) {
+      sounds.tap();
+      if(st.bonus){ st.bonus=false;setScore(s=>s+5);juiceRef.current.popScore(head.x*CELL,head.y*CELL,"+5"); }
     }
     st.snake.unshift(head);
     if (head.x === st.food.x && head.y === st.food.y) {
@@ -171,12 +184,14 @@ export function SnakeGame() {
         void scoreGame.checkMilestone(ns);
         return ns;
       });
-      st.food = spawnFood(st.snake);
+      st.apples++; setApples(st.apples); st.bonus=true;
+      const next=nextFruit(st.snake,st.apples);
+      if(next)st.food=next;else { sounds.win();setOver(true); }
     } else {
       st.snake.pop();
     }
     draw();
-  }, [running, draw, over, spawnFood, scoreGame]);
+  }, [running, draw, over, scoreGame]);
 
   useEffect(() => {
     if (!running) return;
@@ -225,7 +240,7 @@ export function SnakeGame() {
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName} />
-        <p className="round-label">🐍 Elmaları topla, duvara çarpma!</p>
+        <p className="round-label">{snakeGrove(apples).name} · İki turkuaz kapı bir tünel.</p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca yılan hareket eder</p>}
       </div>
       <div className="acelya-game-stage">

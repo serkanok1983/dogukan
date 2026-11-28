@@ -110,7 +110,7 @@ export function Chart({
         <span aria-label="Kuzey yukarıda">↑ Kuzey</span>
         {count < finds.length
           ? `${count + 1}. işaret · ${names[count]}`
-          : "Sekiz emanet çantanda."}
+          : "On emanet çantanda."}
       </p>
       {count > 0 && (
         <details>

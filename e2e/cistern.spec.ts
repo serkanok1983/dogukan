@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { KEYS } from "../src/lib/storage";
 
 test.use({ reducedMotion: "reduce" });
-test("çarkları bularak üç sarnıç katını dokunmatik kumandayla geçer", async ({
+test("çarkları bularak dört sarnıç katını dokunmatik kumandayla geçer", async ({
   page,
   context,
   baseURL,
@@ -26,7 +26,7 @@ test("çarkları bularak üç sarnıç katını dokunmatik kumandayla geçer", a
   await page.clock.pauseAt(new Date(startTime.getTime() + 60000));
   await page.getByRole("button", { name: "Başla", exact: true }).tap();
   const region = page.getByRole("region", { name: "Labirent", exact: true });
-  await expect(region.getByText("Kat 1/3")).toBeVisible();
+  await expect(region.getByText("Kat 1/4")).toBeVisible();
   const session = await context.newCDPSession(page);
   const dispatch = (
     type: "touchStart" | "touchEnd",
@@ -74,8 +74,8 @@ test("çarkları bularak üç sarnıç katını dokunmatik kumandayla geçer", a
       yaw: (-numbers[2] * Math.PI) / 180,
     };
   }
-  for (let floor = 0; floor < 3; floor++) {
-    const actions = floor === 2 ? 3 : 2;
+  for (let floor = 0; floor < 4; floor++) {
+    const actions = [2, 2, 3, 4][floor];
     for (let n = 0; n < actions; n++) {
       const route = await plan(page);
       if (floor === 0 && n === 0)
@@ -130,7 +130,7 @@ test("çarkları bularak üç sarnıç katını dokunmatik kumandayla geçer", a
   }
   await expect(
     region.getByRole("dialog", { name: "Sarnıcın çıkışı" }),
-  ).toContainText("Üç katın kapısı açıldı");
+  ).toContainText("Dört katın kapısı açıldı");
   await region.getByRole("button", { name: "Tekrar gez" }).tap();
-  await expect(region.getByText("Kat 1/3")).toBeVisible();
+  await expect(region.getByText("Kat 1/4")).toBeVisible();
 });

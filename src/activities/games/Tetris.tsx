@@ -12,6 +12,10 @@ import { GameTouchBar } from "@/components/GameTouchBar";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { canvasFont } from "@/lib/canvasFont";
 
+import { stackBonus } from "./classics/stackBonus";
+import { shuffle } from "@/lib/utils";
+import { playActionCue } from "./actionAudio";
+
 const GAME_SLUG = "tetris";
 const GAME_W = 400;
 const GAME_H = 720;
@@ -47,6 +51,9 @@ export function Tetris() {
   const [score, setScore] = useState(0);
   const [lines, setLines] = useState(0);
   const [level, setLevel] = useState(1);
+  const [combo,setCombo]=useState(0);
+  const streak=useRef(0);
+  const bag=useRef<(keyof typeof SHAPES)[]>([]);
   const [over, setOver] = useState(false);
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
@@ -62,7 +69,8 @@ export function Tetris() {
   const overRef = useRef(false);
 
   const randomPiece = (): Piece => {
-    const k = KEYS[Math.floor(Math.random() * KEYS.length)];
+    if(!bag.current.length)bag.current=shuffle([...KEYS]);
+    const k=bag.current.shift()!;
     const s = SHAPES[k];
     return { key: k, color: s.color, matrix: s.m.map((r) => [...r]), x: 3, y: 0 };
   };
@@ -113,6 +121,12 @@ export function Tetris() {
 
     if (piece) {
       const m = piece.matrix;
+      let shadowY=piece.y;
+      while(!collides(piece.x,shadowY+1,m))shadowY++;
+      ctx.strokeStyle=piece.color;ctx.lineWidth=2;ctx.globalAlpha=.65;
+      for(let row=0;row<m.length;row++)for(let col=0;col<m[row].length;col++)
+        if(m[row][col])ctx.strokeRect(OFFSET_X+(piece.x+col)*CELL+3,(shadowY+row)*CELL+3,CELL-7,CELL-7);
+      ctx.globalAlpha=1;
       for (let r = 0; r < m.length; r++)
         for (let c = 0; c < m[r].length; c++)
           if (m[r][c] && piece.y + r >= 0) drawCell(piece.x + c, piece.y + r, piece.color);
@@ -141,8 +155,11 @@ export function Tetris() {
         r++;
       }
     }
+    const award=stackBonus(cleared,streak.current,levelRef.current,cleared>0&&board.every(row=>row.every(cell=>!cell)));
+    streak.current=award.streak;setCombo(award.streak);
     if (cleared) {
-      const pts = [0, 100, 300, 500, 800][cleared] * levelRef.current;
+      const pts = [0, 100, 300, 500, 800][cleared] * levelRef.current+award.bonus;
+      if(award.bonus)playActionCue("checkpoint",Math.min(1.6,1+award.streak*.1));
       scoreRef.current += pts;
       linesRef.current += cleared;
       levelRef.current = 1 + Math.floor(linesRef.current / 10);
@@ -216,6 +233,7 @@ export function Tetris() {
   const reset = useCallback(() => {
     boardRef.current = emptyBoard();
     scoreRef.current = 0;
+    bag.current=[];streak.current=0;setCombo(0);
     linesRef.current = 0;
     levelRef.current = 1;
     dropMsRef.current = 600;
@@ -324,7 +342,7 @@ export function Tetris() {
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName} />
         <p className="round-label">
-          Skor: {score} · Satır: {lines} · Seviye: {level}
+          Satır {lines} · Seviye {level} · {combo>1 ? `Zincir ×${combo}` : "Art arda satırları tamamla"}
         </p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca Tetris başlar</p>}
       </div>

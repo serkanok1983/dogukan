@@ -10,10 +10,10 @@ export type Guide = {
 export const GUIDES: Record<string, Guide> = {
   "kup-vadisi": {
     type: "Atari oyunu",
-    intro: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
-    short: "Köprü kur, vinçle uzan ve feneri yak!",
-    controls: ["Sol çubukla dolaş, etrafına bakmak için manzarayı sürükle. Kaz ile malzeme topla, Kur ile yapı seç. İki kristalle feneri yak. İskeleden başka vadiye geçebilir ve yapılarına geri dönebilirsin."],
-    learn: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
+    intro: "Ağaçtan odun, kayadan taş topla. İkisini birleştirip kazma yapabilirsin.",
+    short: "Ağaç kes, kazma yap, evini kur!",
+    controls: ["Sol çubukla yürü, bakmak için manzarayı sürükle. Ağaca ya da kayaya yaklaşıp vur. Çantanda alet yap ve evinin parçalarını seç.", "Haritadan madeni veya ev arsasını bulabilirsin. Fener Koyu’nda iki kristal toplayıp feneri yakabilirsin."],
+    learn: "Ağaçtan odun, kayadan taş topla. İkisini birleştirip kazma yapabilirsin.",
   },
   "prizma-kalesi": {
     type: "Atari oyunu",
@@ -124,7 +124,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   "flappy-bird": {
     type: "Klasik Beceri Oyunu",
-    intro: "Klasik Flappy Bird! Küçük kuşu boruların arasından geçir. Her boru +1 puan. Çarpınca oyun biter.",
+    intro: "Kuşu boruların arasından geçir. Altın halkanın ortasından uçunca bir boru çarpmasına dayanacak kalkan kazanırsın.",
     controls: ["Ekrana dokun veya Boşluk tuşuna bas — zıpla", "Boruların ortasından geç"],
     learn: "Zamanlama ve sabır: çok hızlı veya yavaş zıplama boruya çarptırır.",
     short: "Kuşu uçur, boruların arasından geçir!",
@@ -132,7 +132,7 @@ export const GUIDES: Record<string, Guide> = {
   "super-ayi": {
     type: "Macera Oyunu",
     intro:
-      "Cesur ayıyı kontrol et! 100 seviyelik kampanya: her bölüm biraz daha zorlar (daha geniş harita, daha çok düşman, daha hızlı hareket). Bal topla, düşmanlara yumruk at veya üstlerine zıpla; her seviyede bayrağa ulaşınca bir sonrakine geçersin. Son seviyeyi bitirince kutlama ekranı gelir.",
+      "Cesur ayıyı kontrol et! 100 seviyelik kampanya: her bölüm biraz daha zorlar (daha geniş harita, daha çok düşman, daha hızlı hareket). Benekli mantarlar seni yüksekteki bala fırlatır. Bal topla, düşmanlara yumruk at veya üstlerine zıpla; her seviyede bayrağa ulaşınca bir sonrakine geçersin. Son seviyeyi bitirince kutlama ekranı gelir.",
     controls: [
       "← → — koş",
       "↑ veya Boşluk — zıpla (havada bir kez daha!)",
@@ -193,7 +193,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   "ziplama-adasi": {
     type: "Zıplama Oyunu",
-    intro: "Yeşil adalara zıplayarak yüksel. Yıldızları topla, düşme!",
+    intro: "Adalara zıplayarak yüksel. Ok işaretli bulut kapısına inersen karşı kapıdan havalanırsın.",
     controls: ["◀ ▶ veya ekranın sol/sağı — hareket", "Otomatik zıplama"],
     learn: "Zamanlama ve dikkat: doğru platforma iniş önemli.",
     short: "Adadan adaya zıpla, yıldızları topla!",
@@ -214,8 +214,8 @@ export const GUIDES: Record<string, Guide> = {
   },
   "kosu-macera": {
     type: "Koşu Oyunu",
-    intro: "Karakter otomatik koşar. Zıpla, kaktüs ve kuşlardan kaç, altınları topla!",
-    controls: ["Ekrana dokun — zıpla", "60 saniye dayan"],
+    intro: "Kaktüsün üstünden zıpla. Alçak taş tünelin altından kay.",
+    controls: ["Ekrana dokun veya yukarı oka basarak zıpla.", "Alçak tünelde aşağı ok ya da Kay düğmesini basılı tut."],
     learn: "Zamanlama ve refleks.",
     short: "Zıpla, engellerden kaç, altınları topla!",
   },
@@ -578,7 +578,7 @@ export const GUIDES: Record<string, Guide> = {
   "royal-match": {
     type: "Örüntü Oyunu",
     intro: "Komşu taşların yerini değiştirerek aynı özellikteki taşlardan sıralar oluştur.",
-    controls: ["Bir taşı komşusuna doğru kaydır", "Üç veya daha fazla aynı taşı yan yana getir"],
+    controls: ["Bir taşı komşusuna kaydır veya iki komşuya sırayla dokun. Üç aynı taşı yan yana getir.", "Dört taşla roket yap. Hedefteki taşları hamlelerin bitmeden toplayınca bahçenin bir köşesi onarılır."],
     learn: "Renk, biçim ve konuma göre örüntü arar; bir hamlenin sonraki düzeni nasıl değiştirdiğini planlarsın.",
     short: "Aynı taşları yan yana getir!",
   },
@@ -605,7 +605,7 @@ export const GUIDES: Record<string, Guide> = {
   },
   "hazine-haritasi": {
     type: "Harita Oyunu",
-    intro: "Sedef Koyu’nda pusulayı ve haritayı kullan. İşaretin yanındaki kumu kaz, kayıp sekiz emaneti bul.",
+    intro: "Sedef Koyu’nda pusulayı ve haritayı kullan. İşaretin yanındaki kumu kaz, kayıp on emaneti bul.",
     controls: ["Sol çubukla yürü. Etrafına bakmak için manzarayı kaydır.", "Haritadan kıyıyı incele. Çarpıyı bulunca Kaz düğmesine bas.", "Klavyede oklarla yürü, Q ve E ile bak, boşlukla zıpla, F ile kaz."],
     learn: "Haritalar gerçek alanları küçültülmüş simge, yön ve göreli konumlarla gösteren modellerdir.",
     short: "Adada dolaş, işareti bulunca kaz!",

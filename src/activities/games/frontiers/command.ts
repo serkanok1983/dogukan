@@ -1,6 +1,6 @@
 export type Point = { x: number; y: number };
 export type Crew = Point & { health: number; shot: number; id: number };
-type Link = Point & { charge: number; cooldown: number };
+type Link = Point & { charge: number; cooldown: number; shipyard: boolean };
 export type Spark = {
   from: Point;
   to: Point;
@@ -8,7 +8,7 @@ export type Spark = {
   hostile: boolean;
   beacon?: boolean;
 };
-const MISSIONS = [
+export const MISSIONS = [
   {
     name: "Sedef Sığlığı",
     sea: "#16455c",
@@ -43,6 +43,18 @@ const MISSIONS = [
       { x: 6, y: 1 },
     ],
   },
+  {
+    name: "Mercan Tersanesi", sea: "#185369", grass: "#478e76", sand: "#dfac85",
+    ore: { x: 1, y: 2 },
+    relays: [{ x: 3, y: 3 }, { x: 5, y: 1 }, { x: 6, y: 4 }],
+    shipyard: 0,
+  },
+  {
+    name: "Ay Hilali Boğazı", sea: "#30385d", grass: "#7e6978", sand: "#d6b689",
+    ore: { x: 2, y: 1 },
+    relays: [{ x: 3, y: 4 }, { x: 5, y: 2 }, { x: 3, y: 0 }, { x: 6, y: 3 }],
+    shipyard: 1,
+  },
 ] as const;
 export const DOCK = { x: 1, y: 4 };
 export type Order = "gather" | "recruit" | "advance" | "defend";
@@ -53,6 +65,7 @@ export type CommandEvent =
   | "stock"
   | "tower"
   | "link"
+  | "repair"
   | "hit"
   | "sink"
   | "win"
@@ -74,10 +87,11 @@ function unit(p: Point, id: number, health: number): Crew {
 }
 export function makeCommand(level = 0, score = 0) {
   const mission = MISSIONS[level % MISSIONS.length];
-  const relays: Link[] = mission.relays.map((r) => ({
+  const relays: Link[] = mission.relays.map((r, index) => ({
     ...r,
     charge: 0,
     cooldown: 0,
+    shipyard: "shipyard" in mission && mission.shipyard === index,
   }));
   return {
     mission,
@@ -254,6 +268,11 @@ export function stepCommand(s: CommandWorld, dt: number): CommandEvent[] {
       if (link.charge === 1) {
         s.score += 90;
         events.push("link");
+        if (link.shipyard) {
+          for (const ship of s.squad) ship.health = Math.min(5, ship.health + 2);
+          s.hull = Math.min(10, s.hull + 3);
+          events.push("repair");
+        }
       }
     }
   }

@@ -225,6 +225,37 @@ function otter(mesh: Mesh, t: number, waving: boolean, diver = false) {
   prism(mesh, 0, 1.54 + bob, -0.05, 0.35, 0.1, 0.26, "#efe2b9", 8);
 }
 
+function albatross(mesh: Mesh, t: number) {
+  const rise = 0.06 * Math.sin(t * 2.3);
+  oval(mesh, 0, 0.95 + rise, 0, 0.37, 0.47, 0.36, "#f6edcf");
+  oval(mesh, 0, 1.46 + rise, 0.12, 0.31, 0.29, 0.29, "#fff5d8");
+  box(mesh, 0, 1.35 + rise, 0.43, 0.16, 0.12, 0.43, "#dda15f");
+  for (const side of [-1, 1]) {
+    oval(mesh, side * 0.22, 1.49 + rise, 0.32, 0.044, 0.05, 0.035, "#334750");
+    const tip: Point = [
+      side * 1.25,
+      0.89 + rise + 0.18 * Math.sin(2 * t),
+      -0.16,
+    ];
+    polygon(
+      mesh,
+      [
+        [side * 0.19, 1.24 + rise, -0.12],
+        tip,
+        [side * 0.93, 0.84 + rise, 0.11],
+        [side * 0.27, 0.83 + rise, 0.16],
+      ],
+      "#728188",
+    );
+    polygon(
+      mesh,
+      [tip, [side * 0.88, 0.9 + rise, -0.12], [side * 0.93, 0.84 + rise, 0.11]],
+      "#3b5158",
+    );
+    box(mesh, side * 0.18, 0.39, -0.01, 0.18, 0.09, 0.28, "#d1975c");
+  }
+}
+
 function friend(
   mesh: Mesh,
   name: IslandStory["friend"],
@@ -261,6 +292,7 @@ function friend(
   else if (name === "ipek") stingray(mesh, time);
   else if (name === "cise") kingfisher(mesh, time);
   else if (name === "cakil") harborSeal(mesh, time);
+  else if (name === "pupa") albatross(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -411,7 +443,7 @@ function instrument(
   const night = isNightVoyage(biome),
     coast = isTideVoyage(biome),
     mail = isPostVoyage(biome),
-    delivery = isDeliveryVoyage(biome);
+    delivery = isDeliveryVoyage(biome) || biome === "vane";
   markBase(
     mesh,
     mark,
@@ -629,6 +661,30 @@ export function storyCharactersAndMarks(
       time,
     );
   } else friend(mesh, story.friend, story.friendAt, world.player, time);
+  if (world.stage.biome === "vane") {
+    const { x, y, z } = world.stage.beacon;
+    const progress =
+      world.storyDone.filter(Boolean).length / story.marks.length;
+    const mastX = x + 3,
+      mastZ = z + 1.3;
+    prism(mesh, mastX, y, mastZ, 0.13, 5.3, 0.08, "#81725d", 8);
+    const flagY = y + 1.12 + 3.8 * progress;
+    const end: Point = [
+      mastX + 1.7,
+      flagY - 0.09 + 0.12 * Math.sin(time * 3.1),
+      mastZ + 0.32 * Math.sin(time * 2.6),
+    ];
+    polygon(
+      mesh,
+      [
+        [mastX, flagY, mastZ],
+        end,
+        [mastX + 1.34, flagY - 0.48, end[2] * 0.7 + mastZ * 0.3],
+        [mastX, flagY - 0.64, mastZ],
+      ],
+      "#de654c",
+    );
+  }
   if (isDeliveryVoyage(world.stage.biome)) {
     const { x, y, z } = world.stage.beacon;
     const recipient =

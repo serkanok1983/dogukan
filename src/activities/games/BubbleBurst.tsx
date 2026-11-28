@@ -20,6 +20,7 @@ type Bubble = {
   vy: number;
   color: string;
   hue: number;
+  pearl: boolean;
 };
 
 const COLORS = ["#f472b6", "#60a5fa", "#4ade80", "#fbbf24", "#a78bfa", "#fb7185"];
@@ -102,9 +103,19 @@ export function BubbleBurst() {
         if (Math.hypot(x - b.x, y - b.y) < b.r + 8) {
           spawnBurst(particles.current, b.x, b.y, 12, [b.color, "#fff"]);
           bubbles.current.splice(i, 1);
-          comboRef.current += 1;
+          let count = 1;
+          if (b.pearl) {
+            bubbles.current = bubbles.current.filter((next) => {
+              if (Math.hypot(b.x - next.x, b.y - next.y) > 98 + next.r) return true;
+              spawnBurst(particles.current, next.x, next.y, 8, [next.color, "#fff"]);
+              count++;
+              return false;
+            });
+            sounds.combo(count + 1);
+          }
+          comboRef.current += count;
           const bonus = comboRef.current * 3;
-          const pts = 10 + bonus;
+          const pts = 10 * count + bonus;
           juiceRef.current.burst(b.x, b.y, b.color, 16);
           juiceRef.current.popScore(b.x, b.y - 12, `+${pts}`);
           if (comboRef.current >= 4) juiceRef.current.shakeScreen(3);
@@ -119,12 +130,8 @@ export function BubbleBurst() {
       }
     };
 
-    const onPointer = (e: MouseEvent | TouchEvent) => {
-      const pt = "touches" in e ? e.touches[0] : e;
-      popAt(pt.clientX, pt.clientY);
-    };
-    canvas.addEventListener("mousedown", onPointer);
-    canvas.addEventListener("touchstart", onPointer, { passive: true });
+    const onPointer = (e: PointerEvent) => popAt(e.clientX, e.clientY);
+    canvas.addEventListener("pointerdown", onPointer);
 
     let raf = 0;
     const loop = () => {
@@ -138,6 +145,7 @@ export function BubbleBurst() {
           vy: -(0.6 + Math.random() * 0.8 + scoreRef.current * 0.001),
           color: COLORS[randInt(0, COLORS.length - 1)],
           hue: randInt(0, 360),
+          pearl: frame.current % (28 * 6) === 0,
         });
       }
 
@@ -168,6 +176,16 @@ export function BubbleBurst() {
         ctx.strokeStyle = "rgba(255,255,255,0.5)";
         ctx.lineWidth = 2;
         ctx.stroke();
+        if (b.pearl) {
+          ctx.strokeStyle = "#ffef9f";
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, b.r + 3, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = "#fff8d8";
+          ctx.font = "bold 22px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText("✦", b.x, b.y + 7);
+        }
       });
 
       drawParticles(ctx, particles.current);
@@ -192,8 +210,7 @@ export function BubbleBurst() {
 
     return () => {
       cancelAnimationFrame(raf);
-      canvas.removeEventListener("mousedown", onPointer);
-      canvas.removeEventListener("touchstart", onPointer);
+      canvas.removeEventListener("pointerdown", onPointer);
     };
   }, [running, done, reset, scoreGame]);
 
@@ -206,7 +223,7 @@ export function BubbleBurst() {
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName}
       />
-      <p className="round-label">Baloncuklara dokun, patlat! Seri yap, bonus kazan.</p>
+      <p className="round-label">İncili baloncuğu bul. Dokununca çevresindekiler de patlar.</p>
       {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca baloncuklar gelir</p>}
       <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
       {done && (

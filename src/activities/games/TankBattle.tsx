@@ -13,12 +13,27 @@ import { randInt } from "@/lib/utils";
 import { canvasFont } from "@/lib/canvasFont";
 import "./touch-targets.css";
 
+import { stepCrate, type Crate } from "./classics/supplies";
+
 const W = 360;
 const H = 520;
 const GAME_SLUG = "tank-savasi";
 
-type Bullet = { x: number; y: number; vx: number; vy: number; friendly: boolean };
-type Enemy = { x: number; y: number; hp: number; cd: number; spd: number };
+type Bullet = {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  friendly: boolean;
+};
+type Enemy = {
+  x: number;
+  y: number;
+  hp: number;
+  cd: number;
+  spd: number;
+  courier: boolean;
+};
 type Block = { x: number; y: number; w: number; h: number; hp: number };
 
 function rectsOverlap(
@@ -56,6 +71,9 @@ export function TankBattle() {
   const livesRef = useRef(3);
   const overRef = useRef(false);
   const moveDir = useRef(0);
+  const crates = useRef<Crate[]>([]),
+    armour = useRef(false),
+    spawnCount = useRef(0);
   const submitted = useRef(false);
 
   const buildBlocks = useCallback(() => {
@@ -84,6 +102,9 @@ export function TankBattle() {
 
   const reset = useCallback(() => {
     scoreRef.current = 0;
+    crates.current = [];
+    armour.current = false;
+    spawnCount.current = 0;
     livesRef.current = 3;
     overRef.current = false;
     submitted.current = false;
@@ -142,8 +163,31 @@ export function TankBattle() {
       if (friendly) sounds.shoot();
     };
 
+    function takeHit() {
+      if (armour.current) {
+        armour.current = false;
+        juiceRef.current.burst(
+          px.current + tankW / 2,
+          py.current,
+          "#71ecd3",
+          16,
+        );
+        sounds.pop();
+        return;
+      }
+      livesRef.current--;
+      setLives(livesRef.current);
+      explode(px.current + tankW / 2, py.current + tankH / 2, true);
+      sounds.wrong();
+      if (livesRef.current <= 0) {
+        overRef.current = true;
+        setOver(true);
+      }
+    }
     const spawnEnemy = () => {
+      const courier = spawnCount.current++ % 4 === 1;
       enemies.current.push({
+        courier,
         x: randInt(40, W - 76),
         y: -30,
         hp: 1 + Math.floor(scoreRef.current / 400),
@@ -211,6 +255,15 @@ export function TankBattle() {
           spawnEnemy();
         }
 
+        crates.current = crates.current.filter((b) => {
+          if (stepCrate(b, px.current + tankW / 2, py.current + tankH / 2)) {
+            armour.current = true;
+            sounds.coin();
+            juiceRef.current.popScore(b.x, b.y - 12, "Kalkan");
+            return false;
+          }
+          return b.y < H + 20;
+        });
         for (const e of enemies.current) {
           e.y += e.spd;
           e.cd--;
@@ -236,6 +289,7 @@ export function TankBattle() {
                 if (e.hp <= 0) {
                   const ex = e.x + 16;
                   const ey = e.y + 16;
+                  if (e.courier) crates.current.push({ x: ex, y: ey });
                   explode(ex, ey, true);
                   juiceRef.current.burst(ex, ey, "#f97316", 20);
                   juiceRef.current.popScore(ex, ey - 14, "+80");
@@ -269,14 +323,7 @@ export function TankBattle() {
               !overRef.current
             ) {
               b.y = -999;
-              livesRef.current--;
-              setLives(livesRef.current);
-              explode(px.current + tankW / 2, py.current + tankH / 2, true);
-              sounds.wrong();
-              if (livesRef.current <= 0) {
-                overRef.current = true;
-                setOver(true);
-              }
+              takeHit();
             }
             for (const bl of blocks.current) {
               if (bl.hp > 0 && rectsOverlap(b.x - 4, b.y - 4, 8, 8, bl.x, bl.y, bl.w, bl.h)) {
@@ -297,14 +344,7 @@ export function TankBattle() {
             !overRef.current
           ) {
             enemies.current.splice(i, 1);
-            livesRef.current--;
-            setLives(livesRef.current);
-            explode(px.current + tankW / 2, py.current + tankH / 2, true);
-            sounds.wrong();
-            if (livesRef.current <= 0) {
-              overRef.current = true;
-              setOver(true);
-            }
+            takeHit();
           }
         }
       }
@@ -331,7 +371,7 @@ export function TankBattle() {
       }
 
       for (const e of enemies.current) {
-        ctx.fillStyle = "#dc2626";
+        ctx.fillStyle = e.courier ? "#32887a" : "#dc2626";
         ctx.fillRect(e.x, e.y, 32, 32);
         ctx.fillStyle = "#1f2937";
         ctx.fillRect(e.x + 12, e.y - 8, 8, 14);
@@ -342,6 +382,31 @@ export function TankBattle() {
       ctx.fillStyle = "#14532d";
       ctx.fillRect(px.current + tankW / 2 - 4, py.current - 14, 8, 16);
 
+      for (const crate of crates.current) {
+        ctx.fillStyle = "#234f55";
+        ctx.fillRect(crate.x - 10, crate.y - 9, 20, 18);
+        ctx.strokeStyle = "#85f5ca";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(crate.x - 10, crate.y - 9, 20, 18);
+        ctx.fillStyle = "#b6ffda";
+        ctx.fillRect(crate.x - 2, crate.y - 6, 4, 12);
+        ctx.fillRect(crate.x - 6, crate.y - 2, 12, 4);
+      }
+      if (armour.current) {
+        ctx.strokeStyle = "#74e3cf";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.ellipse(
+          px.current + tankW / 2,
+          py.current + tankH / 2,
+          26,
+          24,
+          0,
+          0,
+          Math.PI * 2,
+        );
+        ctx.stroke();
+      }
       for (const b of bullets.current) {
         ctx.fillStyle = b.friendly ? "#fde047" : "#f87171";
         ctx.beginPath();

@@ -364,6 +364,7 @@ const WALL_MATERIALS: Record<
 > = {
   kelp: ["#759186", "#babc9c", "#88a093", "#9aab97", "#849b90"],
   falls: ["#899cad", "#c2cace", "#9cabb9", "#b2bdc5", "#98a9b4"],
+  vane: ["#81999b", "#d2c095", "#93a5a2", "#b8b08f", "#879d9a"],
   phosphor: ["#718395", "#aeb9b6", "#8897a4", "#98aaa9", "#7e909a"],
   meadow: ["#889678", "#c2bc8e", "#99a181", "#a9b18b", "#959b7f"],
   terraces: ["#948774", "#c3b18a", "#ab9880", "#b3a488", "#9e8f7c"],

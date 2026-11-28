@@ -229,7 +229,7 @@ export function LaneRacer() {
   });
   const readout =
     hud.gateFlash > 0
-      ? hud.route === "buz"
+      ? hud.route === "buz" || hud.route === "ruzgar"
         ? "↑ Hız şeridi"
         : hud.route === "kanyon"
           ? "◷ +3 saniye"

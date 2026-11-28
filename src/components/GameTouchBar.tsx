@@ -33,7 +33,13 @@ type Layout = {
 const LAYOUTS: Record<string, Layout> = {
   "super-ayi": {
     buttons: [
-      { id: "left", label: "◀", aria: "Sola git", code: "ArrowLeft", zone: "left" },
+      {
+        id: "left",
+        label: "◀",
+        aria: "Sola git",
+        code: "ArrowLeft",
+        zone: "left",
+      },
       {
         id: "right",
         label: "▶",
@@ -50,6 +56,18 @@ const LAYOUTS: Record<string, Layout> = {
         fire: true,
       },
       { id: "jump", label: "⤒", aria: "Zıpla", code: "ArrowUp", zone: "right" },
+    ],
+  },
+  "kosu-macera": {
+    buttons: [
+      {
+        id: "slide",
+        label: "⇣ Kay",
+        aria: "Kay",
+        code: "ArrowDown",
+        zone: "left",
+      },
+      { id: "jump", label: "⤒", aria: "Zıpla", code: "Space", zone: "right" },
     ],
   },
   "flappy-bird": {
@@ -70,7 +88,13 @@ const LAYOUTS: Record<string, Layout> = {
     buttons: [
       { id: "up", label: "▲", aria: "Zıpla", code: "ArrowUp", zone: "left" },
       { id: "down", label: "▼", aria: "Eğil", code: "ArrowDown", zone: "left" },
-      { id: "left", label: "◀", aria: "Sola git", code: "ArrowLeft", zone: "left" },
+      {
+        id: "left",
+        label: "◀",
+        aria: "Sola git",
+        code: "ArrowLeft",
+        zone: "left",
+      },
       {
         id: "right",
         label: "▶",
@@ -78,10 +102,34 @@ const LAYOUTS: Record<string, Layout> = {
         code: "ArrowRight",
         zone: "left",
       },
-      { id: "lp", label: "✊", aria: "Hafif yumruk", code: "KeyZ", zone: "right" },
-      { id: "hp", label: "👊", aria: "Güçlü yumruk", code: "KeyX", zone: "right" },
-      { id: "lk", label: "🦶", aria: "Hafif tekme", code: "KeyC", zone: "right" },
-      { id: "vk", label: "🦵", aria: "Güçlü tekme", code: "KeyV", zone: "right" },
+      {
+        id: "lp",
+        label: "✊",
+        aria: "Hafif yumruk",
+        code: "KeyZ",
+        zone: "right",
+      },
+      {
+        id: "hp",
+        label: "👊",
+        aria: "Güçlü yumruk",
+        code: "KeyX",
+        zone: "right",
+      },
+      {
+        id: "lk",
+        label: "🦶",
+        aria: "Hafif tekme",
+        code: "KeyC",
+        zone: "right",
+      },
+      {
+        id: "vk",
+        label: "🦵",
+        aria: "Güçlü tekme",
+        code: "KeyV",
+        zone: "right",
+      },
       {
         id: "throw",
         label: "🤼",
@@ -129,7 +177,13 @@ const LAYOUTS: Record<string, Layout> = {
   },
   asteroids: {
     buttons: [
-      { id: "left", label: "↺", aria: "Sola dön", code: "ArrowLeft", zone: "left" },
+      {
+        id: "left",
+        label: "↺",
+        aria: "Sola dön",
+        code: "ArrowLeft",
+        zone: "left",
+      },
       {
         id: "right",
         label: "↻",
@@ -137,7 +191,13 @@ const LAYOUTS: Record<string, Layout> = {
         code: "ArrowRight",
         zone: "left",
       },
-      { id: "thrust", label: "🔥", aria: "İleri", code: "ArrowUp", zone: "right" },
+      {
+        id: "thrust",
+        label: "🔥",
+        aria: "İleri",
+        code: "ArrowUp",
+        zone: "right",
+      },
       {
         id: "fire",
         label: "🔫",
@@ -151,13 +211,25 @@ const LAYOUTS: Record<string, Layout> = {
   pong: {
     buttons: [
       { id: "up", label: "▲", aria: "Yukarı", code: "ArrowUp", zone: "left" },
-      { id: "down", label: "▼", aria: "Aşağı", code: "ArrowDown", zone: "right" },
+      {
+        id: "down",
+        label: "▼",
+        aria: "Aşağı",
+        code: "ArrowDown",
+        zone: "right",
+      },
     ],
   },
   breakout: {
     buttons: [
       { id: "left", label: "◀", aria: "Sola", code: "ArrowLeft", zone: "left" },
-      { id: "right", label: "▶", aria: "Sağa", code: "ArrowRight", zone: "right" },
+      {
+        id: "right",
+        label: "▶",
+        aria: "Sağa",
+        code: "ArrowRight",
+        zone: "right",
+      },
     ],
   },
   snake: {
@@ -166,13 +238,31 @@ const LAYOUTS: Record<string, Layout> = {
     buttons: [
       { id: "up", label: "▲", aria: "Yukarı", code: "ArrowUp", zone: "left" },
       { id: "left", label: "◀", aria: "Sola", code: "ArrowLeft", zone: "left" },
-      { id: "right", label: "▶", aria: "Sağa", code: "ArrowRight", zone: "left" },
-      { id: "down", label: "▼", aria: "Aşağı", code: "ArrowDown", zone: "left" },
+      {
+        id: "right",
+        label: "▶",
+        aria: "Sağa",
+        code: "ArrowRight",
+        zone: "left",
+      },
+      {
+        id: "down",
+        label: "▼",
+        aria: "Aşağı",
+        code: "ArrowDown",
+        zone: "left",
+      },
     ],
   },
   pinball: {
     buttons: [
-      { id: "left", label: "⟪", aria: "Sol palet", code: "ArrowLeft", zone: "left" },
+      {
+        id: "left",
+        label: "⟪",
+        aria: "Sol palet",
+        code: "ArrowLeft",
+        zone: "left",
+      },
       {
         id: "launch",
         label: "🚀",

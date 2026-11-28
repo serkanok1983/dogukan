@@ -1,3 +1,4 @@
+import { flyThrough, newRelay, relayTarget } from "./relay";
 import { createAsteroidsMusic } from "@/lib/acelyaAsteroidsMusic";
 import { acelyaSounds } from "@/lib/acelyaSounds";
 import { canvasFont } from "@/lib/canvasFont";
@@ -72,6 +73,7 @@ export function mountClassicAsteroids(
   const H = canvas.height;
 
   let level = 0;
+  let relay = newRelay();
   let lives = GAME_LIVES;
   let roids: Roid[] = [];
   let score = 0;
@@ -203,7 +205,8 @@ export function mountClassicAsteroids(
 
   const newLevel = () => {
     music.setAsteroidRatio(1);
-    text = `Seviye ${level + 1}`;
+    relay = newRelay();
+    text = `Seviye ${level + 1} · Röle rotası`;
     textAlpha = 1.0;
     createAsteroidBelt();
   };
@@ -279,6 +282,25 @@ export function mountClassicAsteroids(
     ctx.fillStyle = "black";
     ctx.fillRect(0, 0, W, H);
 
+    const beacon = relayTarget(level, relay.passed, W, H);
+    if (beacon) {
+      ctx.strokeStyle = "#61bcb5";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(beacon.x, beacon.y, 23, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#c5fff1";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.font = canvasFont("bold 18px system-ui");
+      ctx.fillText(String(relay.passed + 1), beacon.x, beacon.y);
+    }
+    if (relay.shield && !ship.dead) {
+      ctx.strokeStyle = "#76dbcb";
+      ctx.beginPath();
+      ctx.arc(ship.x, ship.y, ship.r + 6, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     for (const roid of roids) {
       ctx.strokeStyle = "slategrey";
       ctx.lineWidth = SHIP_SIZE / 20;
@@ -429,8 +451,17 @@ export function mountClassicAsteroids(
     if (!exploding) {
       if (ship.blinkNum === 0 && !ship.dead) {
         for (let i = 0; i < roids.length; i++) {
-          if (distBetweenPoints(ship.x, ship.y, roids[i].x, roids[i].y) < ship.r + roids[i].r) {
-            explodeShip();
+          if (
+            distBetweenPoints(ship.x, ship.y, roids[i].x, roids[i].y) <
+            ship.r + roids[i].r
+          ) {
+            if (relay.shield) {
+              relay.shield = false;
+              ship.blinkNum = 18;
+              ship.blinkTime = Math.ceil(FPS * 0.1);
+              text = "Kalkan";
+              textAlpha = 0.8;
+            } else explodeShip();
             destroyAsteroid(i);
             break;
           }
@@ -439,6 +470,16 @@ export function mountClassicAsteroids(
       ship.a += ship.rot;
       ship.x += ship.thrust.x;
       ship.y += ship.thrust.y;
+      if (!ship.dead) {
+        const award = flyThrough(relay, level, ship.x, ship.y, W, H);
+        if (award) {
+          score += award;
+          syncScore();
+          acelyaSounds.hit();
+          text = relay.shield ? "Kalkan hazır" : `Röle ${relay.passed}/3`;
+          textAlpha = 0.85;
+        }
+      }
     } else {
       ship.explodeTime--;
       if (ship.explodeTime === 0) {

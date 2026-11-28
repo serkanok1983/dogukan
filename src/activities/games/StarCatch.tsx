@@ -49,6 +49,7 @@ export function StarCatch() {
   const comboRef = useRef(0);
   const frame = useRef(0);
   const overRef = useRef(false);
+  const magnetUntil = useRef(0);
   const timeLeftRef = useRef(DURATION);
 
   const reset = useCallback(() => {
@@ -59,6 +60,7 @@ export function StarCatch() {
     comboRef.current = 0;
     frame.current = 0;
     overRef.current = false;
+    magnetUntil.current = 0;
     setScore(0);
     setCombo(0);
     timeLeftRef.current = DURATION;
@@ -99,13 +101,13 @@ export function StarCatch() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const onMove = (e: MouseEvent | TouchEvent) => {
+    const onMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
-      const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
+      const clientX = e.clientX;
       basket.current = Math.max(0.08, Math.min(0.92, (clientX - rect.left) / rect.width));
     };
-    canvas.addEventListener("mousemove", onMove);
-    canvas.addEventListener("touchmove", onMove, { passive: true });
+    canvas.addEventListener("pointerdown", onMove);
+    canvas.addEventListener("pointermove", onMove);
 
     let raf = 0;
     const loop = () => {
@@ -114,7 +116,9 @@ export function StarCatch() {
       const speed = 0.006 + Math.min(0.008, scoreRef.current * 0.00002);
 
       if (frame.current % 38 === 0) {
-        if (Math.random() < 0.12) {
+        if (frame.current % (38 * 8) === 0) {
+          items.current.push({ x: 0.18 + Math.random() * 0.64, y: 0, emoji: "🧲", vy: speed, pts: 15 });
+        } else if (Math.random() < 0.12) {
           items.current.push({
             x: Math.random() * 0.85 + 0.05,
             y: 0,
@@ -142,11 +146,21 @@ export function StarCatch() {
       ctx.fillRect(0, 0, W, H);
 
       const bx = basket.current * W;
+      const magnetic = frame.current < magnetUntil.current;
+      if (magnetic) {
+        ctx.beginPath();
+        ctx.arc(bx, H - 34, W * 0.29, Math.PI, 2 * Math.PI);
+        ctx.strokeStyle = "#98fff2";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      }
       ctx.font = "36px serif";
       ctx.textAlign = "center";
       ctx.fillText("🧺", bx, H - 28);
 
       items.current = items.current.filter((s) => {
+        if (magnetic && !s.bad && s.y > 0.58 && Math.abs(s.x - basket.current) < 0.32)
+          s.x += (basket.current - s.x) * 0.11;
         s.y += s.vy;
         const sx = s.x * W;
         const sy = s.y * H;
@@ -163,6 +177,10 @@ export function StarCatch() {
             sounds.wrong();
             spawnBurst(particles.current, sx, sy, 10, ["#ef4444", "#000"]);
           } else {
+            if (s.emoji === "🧲") {
+              magnetUntil.current = frame.current + 250;
+              sounds.levelUp();
+            }
             comboRef.current += 1;
             const bonus = Math.min(comboRef.current, 10) * 2;
             const gained = s.pts + bonus;
@@ -202,8 +220,8 @@ export function StarCatch() {
     raf = requestAnimationFrame(loop);
     return () => {
       cancelAnimationFrame(raf);
-      canvas.removeEventListener("mousemove", onMove);
-      canvas.removeEventListener("touchmove", onMove);
+      canvas.removeEventListener("pointerdown", onMove);
+      canvas.removeEventListener("pointermove", onMove);
     };
   }, [running, done, reset, scoreGame]);
 
@@ -216,7 +234,7 @@ export function StarCatch() {
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName}
       />
-      <p className="round-label">60 saniye · Yıldız ve meyveleri yakala · 💣 kaçın!</p>
+      <p className="round-label">Mıknatısı yakala. Yıldızları sepetine çekerken bombalardan kaç.</p>
       {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
       <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
       {done ? (

@@ -8,7 +8,7 @@ import {
   wallAt,
   type Citadel,
 } from "../citadel";
-import { DOCK, issueOrder, makeCommand, stepCommand } from "../command";
+import { DOCK, MISSIONS, issueOrder, makeCommand, stepCommand } from "../command";
 
 type Tile = { x: number; y: number };
 function route(s: Citadel, goal: Tile): Tile[] {
@@ -108,7 +108,7 @@ describe("Ada Komutanı", () => {
     expect(s.energy).toBeGreaterThanOrEqual(4);
     expect(s.squad.length).toBe(3);
   });
-  for (let i = 0; i < 3; i++)
+  for (let i = 0; i < MISSIONS.length; i++)
     it(`${i + 1}. kıyı üretim ve gerçek zamanlı filo emirleriyle tamamlanır`, () => {
       const s = makeCommand(i);
       issueOrder(s, "gather");

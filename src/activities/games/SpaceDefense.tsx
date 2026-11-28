@@ -11,10 +11,20 @@ import { randInt } from "@/lib/utils";
 import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
 
+import { cometX } from "./classics/flight";
+
 const GAME_SLUG = "uzay-savunma";
 
 type Bullet = { x: number; y: number };
-type Rock = { x: number; y: number; r: number; vy: number; hp: number; kind: "normal" | "fast" | "big" };
+type Rock = {
+  x: number;
+  y: number;
+  r: number;
+  vy: number;
+  hp: number;
+  origin: number;
+  kind: "normal" | "fast" | "big" | "comet";
+};
 type PowerUp = { x: number; y: number; kind: "life" | "rapid" };
 
 const W = 320;
@@ -129,9 +139,18 @@ export function SpaceDefense() {
       const spawnRate = Math.max(22, 50 - waveRef.current * 3);
       if (frame.current % spawnRate === 0) {
         const roll = Math.random();
-        const kind: Rock["kind"] = roll > 0.9 ? "big" : roll > 0.7 ? "fast" : "normal";
+        const kind: Rock["kind"] =
+          waveRef.current >= 2 && frame.current % (spawnRate * 5) === 0
+            ? "comet"
+            : roll > 0.9
+              ? "big"
+              : roll > 0.7
+                ? "fast"
+                : "normal";
+        const x = 0.1 + Math.random() * 0.8;
         rocks.current.push({
-          x: 0.1 + Math.random() * 0.8,
+          x,
+          origin: x,
           y: -0.05,
           r: kind === "big" ? 22 : kind === "fast" ? 12 : 14 + randInt(0, 6),
           vy: (kind === "fast" ? 0.007 : 0.005) + waveRef.current * 0.0004,
@@ -157,6 +176,7 @@ export function SpaceDefense() {
 
       rocks.current = rocks.current.filter((rock) => {
         rock.y += rock.vy;
+        if (rock.kind === "comet") rock.x = cometX(rock.origin, rock.y);
         let destroyed = false;
         bullets.current = bullets.current.filter((b) => {
           const dx = (b.x - rock.x) * W;
@@ -185,11 +205,12 @@ export function SpaceDefense() {
           killsRef.current += 1;
           setScore(scoreRef.current);
           scoreGame.checkMilestone(scoreRef.current);
-          if (killsRef.current % 12 === 0) {
+          if (rock.kind === "comet" || killsRef.current % 12 === 0) {
             powerUps.current.push({
               x: rock.x,
               y: rock.y,
-              kind: Math.random() > 0.5 ? "rapid" : "life",
+              kind:
+                rock.kind === "comet" || Math.random() > 0.5 ? "rapid" : "life",
             });
           }
           return false;
@@ -249,7 +270,22 @@ export function SpaceDefense() {
       rocks.current.forEach((rock) => {
         const rx = rock.x * W;
         const ry = rock.y * H;
-        ctx.fillStyle = rock.kind === "big" ? "#dc2626" : rock.kind === "fast" ? "#a855f7" : "#f97316";
+        if (rock.kind === "comet") {
+          ctx.fillStyle = "#7be5f4aa";
+          ctx.beginPath();
+          ctx.moveTo(rx - rock.r, ry);
+          ctx.lineTo(cometX(rock.origin, rock.y - 0.08) * W, ry - 33);
+          ctx.lineTo(rx + rock.r, ry);
+          ctx.fill();
+        }
+        ctx.fillStyle =
+          rock.kind === "comet"
+            ? "#b9f4f1"
+            : rock.kind === "big"
+              ? "#dc2626"
+              : rock.kind === "fast"
+                ? "#a855f7"
+                : "#f97316";
         ctx.beginPath();
         ctx.arc(rx, ry, rock.r, 0, Math.PI * 2);
         ctx.fill();

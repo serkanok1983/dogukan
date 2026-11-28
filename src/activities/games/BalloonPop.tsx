@@ -8,24 +8,23 @@ import { ScoreHud } from "@/components/ScoreHud";
 import { SayButton } from "@/components/SayButton";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
 import { randInt, shuffle } from "@/lib/utils";
 
 const GAME_SLUG = "balon-patlat";
 const ROUNDS = 6;
 
 type Balloon = { id: number; answer: number; color: string };
-type Problem = { a: number; b: number; correct: number; order: number[] };
+type Problem = { a: number; b: number; missing: boolean; order: number[] };
 
-function makeProblem(): Problem {
+function makeProblem(missing = false): Problem {
   const a = randInt(1, 5);
   const b = randInt(1, 5);
   // Doğru balon her turda başka yerde olsun ("hep soldakine bas" öğrenilmesin).
-  return { a, b, correct: a + b, order: shuffle([0, 1, 2, 3]) };
+  return { a, b, missing, order: shuffle([0, 1, 2, 3]) };
 }
 
 function problemSay(p: Problem): string {
-  return `${p.a} artı ${p.b} kaç eder?`;
+  return p.missing ? `${p.a} üstüne kaç eklersen ${p.a + p.b} eder?` : `${p.a} artı ${p.b} kaç eder?`;
 }
 
 export function BalloonPop() {
@@ -37,7 +36,8 @@ export function BalloonPop() {
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
   const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { a, b, correct } = problem;
+  const { a, b, missing } = problem;
+  const correct = missing ? b : a + b;
 
   const options: Balloon[] = [
     { id: 1, answer: correct, color: "#ff6b9d" },
@@ -50,10 +50,6 @@ export function BalloonPop() {
     .filter((bl) => bl.answer > 0);
 
   const done = round >= ROUNDS;
-
-  useEffect(() => {
-    if (running && !done) speak(problemSay(problem));
-  }, [running, done, problem]);
 
   useEffect(
     () => () => {
@@ -72,7 +68,7 @@ export function BalloonPop() {
       advanceTimer.current = setTimeout(() => {
         advanceTimer.current = null;
         setPopped(null);
-        setProblem(makeProblem());
+        setProblem(makeProblem(round + 1 >= ROUNDS / 2));
         setRound((r) => r + 1);
       }, 400);
     } else {
@@ -127,12 +123,12 @@ export function BalloonPop() {
         playerName={scoreGame.playerName}
       />
       <p className="round-label" aria-label={`Tur ${round + 1} / ${ROUNDS}`}>
-        {"🎈".repeat(round + 1)}
-        <span className="gf-balloons-left">{"○".repeat(ROUNDS - round - 1)}</span>
+        {missing ? "☁ Bulut Geçidi " : "🎈 Balon Limanı "}
+        {round + 1}/{ROUNDS}
       </p>
       <div className="gf-balloons-ask">
         <h2 className="count-prompt">
-          {a} + {b} = ?
+          {missing ? `${a} + ? = ${a + b}` : `${a} + ${b} = ?`}
         </h2>
         <SayButton text={problemSay(problem)} size={56} />
       </div>

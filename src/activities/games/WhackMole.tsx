@@ -37,6 +37,7 @@ type Mole = {
   bad: boolean;
   color: string;
   cheek: string;
+  lantern: "start" | "follow" | null;
 };
 
 type HitMarker = { x: number; y: number; ttl: number };
@@ -81,6 +82,7 @@ export function WhackMole() {
   const submitted = useRef(false);
 
   const molesRef = useRef<Mole[]>([]);
+  const emergence = useRef(0);
   const particlesRef = useRef<Particle[]>([]);
   const juiceRef = useRef(createGameJuice());
   const scoreRef = useRef(0);
@@ -93,6 +95,7 @@ export function WhackMole() {
 
   const reset = useCallback(() => {
     molesRef.current = [];
+    emergence.current = 0;
     particlesRef.current = [];
     scoreRef.current = 0;
     spawnCdRef.current = 0;
@@ -233,6 +236,10 @@ export function WhackMole() {
         ctx.font = "18px serif";
         ctx.textAlign = "center";
         ctx.fillText("🚫", mx, my - MOLE_R - 6);
+      } else if (m.lantern) {
+        ctx.font = "22px serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🏮", mx, my - MOLE_R + 2);
       }
 
       if (t > 0.8) {
@@ -315,12 +322,14 @@ export function WhackMole() {
         const r = randInt(0, ROWS - 1);
         const occupied = molesRef.current.some((m) => m.col === c && m.row === r);
         if (!occupied) {
-          const bad = Math.random() < 0.12;
+          const lantern = ++emergence.current % 6 === 0;
+          const bad = !lantern && Math.random() < 0.12;
           molesRef.current.push({
             col: c,
             row: r,
             ttl: moleTtl,
             bad,
+            lantern: lantern ? "start" : null,
             color: bad ? pickRandom(BAD_COLORS) : pickRandom(GOOD_COLORS),
             cheek: pickRandom(CHEEK_COLORS),
           });
@@ -366,7 +375,8 @@ export function WhackMole() {
         const dx = mx - hc.cx;
         const dy = my - (hc.cy - 14);
         const dist = Math.sqrt(dx * dx + dy * dy);
-        if (dist < HOLE_R + 4) {
+        const headY = hc.cy - 14 - Math.min(30, Math.max(0, (80 - m.ttl) * 2));
+        if (dist < HOLE_R + 4 || Math.hypot(dx, my - headY) < MOLE_R + 8) {
           if (m.bad) {
             scoreRef.current = Math.max(0, scoreRef.current - 20);
             setScore(scoreRef.current);
@@ -382,7 +392,19 @@ export function WhackMole() {
             fx.shakeScreen(6);
           } else {
             const bonus = Math.min(Math.floor(scoreRef.current / 50), 3);
-            const gained = 10 + bonus;
+            const gained = 10 + bonus + (m.lantern === "follow" ? 25 : 0);
+            if (m.lantern === "start") {
+              const origin = m.row * COLS + m.col;
+              const dest = HOLE_CENTERS.findIndex((_, index) => {
+                const row = Math.floor(index / COLS), col = index % COLS;
+                return index !== origin && Math.abs(row - m.row) + Math.abs(col - m.col) === 1 &&
+                  !molesRef.current.some((other) => other.row === row && other.col === col);
+              });
+              if (dest >= 0) {
+                molesRef.current.push({ ...m, row: Math.floor(dest / COLS), col: dest % COLS, ttl: 76, lantern: "follow" });
+                sounds.bell(1);
+              }
+            }
             scoreRef.current += gained;
             setScore(scoreRef.current);
             sounds.coin();

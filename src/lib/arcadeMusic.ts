@@ -17,6 +17,10 @@ type Rhythm = {
 };
 
 const rhythms: Record<Groove, Rhythm> = {
+  siciliana: {
+    bass: [[0, 0], [3, 4], [5, 1]],
+    kick: [0], snare: [3], hat: [1, 4, 5], chords: [2, 4],
+  },
   procession: {
     bass: [[0,0], [3,4], [6,1]],
     kick: [0,5], snare: [6], hat: [2,7], chords: [1,6],

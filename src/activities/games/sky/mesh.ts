@@ -68,6 +68,20 @@ export const PALETTE: Record<Stage["biome"], Palette> = {
     sky: "#829fc4",
     horizon: "#d5d7df",
   },
+  vane: {
+    turf: "#8dad7e",
+    grass: "#a3bc85",
+    tuft: "#829c6f",
+    lip: "#ad885a",
+    stone: "#7b9597",
+    dark: "#596f78",
+    vein: "#e6b888",
+    leaf: "#698e7c",
+    tip: "#b8cb99",
+    flower: "#d97e5a",
+    sky: "#82b6bf",
+    horizon: "#ffe2b5",
+  },
   phosphor: {
     turf: "#7a969a",
     grass: "#90aaa6",
@@ -561,7 +575,20 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "kelp") {
+    if (stage.biome === "vane") {
+      const mast = height * 0.74;
+      prism(mesh, px, y, pz, 0.13, mast, 0.06, "#866b4f", 6);
+      polygon(
+        mesh,
+        [
+          [px, y + mast, pz],
+          [px + side * 0.83, y + mast - 0.15, pz + 0.21],
+          [px + side * 0.54, y + mast - 0.5, pz + 0.15],
+          [px, y + mast - 0.34, pz],
+        ],
+        i % 2 ? "#e6be69" : "#ba6353",
+      );
+    } else if (stage.biome === "kelp") {
       kelpFronds(mesh, px, y, pz, height * 0.45);
     } else if (stage.biome === "falls") {
       for (let k = 0; k < 2; k++) {

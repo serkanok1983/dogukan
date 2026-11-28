@@ -55,6 +55,20 @@ export const finds = [
     name: "Kaptanın pusulası",
     mark: "tower",
   },
+  {
+    x: 10.3,
+    z: 9.5,
+    hint: "Dört bakır boruyu bul. En kısa borunun önünde kaz.",
+    name: "Rüzgâr burgusu",
+    mark: "harp",
+  },
+  {
+    x: -12,
+    z: -8.3,
+    hint: "Köprüden güneye geç. İki üçgen yelkenin arasındaki kumu kaz.",
+    name: "Yıldız haritası",
+    mark: "sextant",
+  },
 ] as const;
 
 export const piles = [

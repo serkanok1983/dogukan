@@ -5,7 +5,7 @@ import { GameTouchBar, TOUCH_LAYOUT_IDS, touchLayoutZones } from "@/components/G
 describe("GameTouchBar", () => {
   it("eski düzen anahtarları korunur", () => {
     expect([...TOUCH_LAYOUT_IDS].sort()).toEqual(
-      ["asteroids", "breakout", "dovus-arenasi", "flappy-bird", "pinball", "pong", "snake", "super-ayi", "tetris"].sort(),
+      ["asteroids", "breakout", "dovus-arenasi", "flappy-bird", "pinball", "pong", "snake", "super-ayi", "kosu-macera", "tetris"].sort(),
     );
   });
 

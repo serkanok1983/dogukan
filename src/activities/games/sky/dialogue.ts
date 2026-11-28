@@ -8,8 +8,10 @@ export const GARDEN_ARRIVAL = "Şafak Bahçesi çiçek açtı!";
 export const MOON_ARRIVAL = "Ay Atlası ışıldadı!";
 export const TIDE_ARRIVAL = "Yavrular denize ulaştı!";
 export const POST_ARRIVAL = "Mektuplar havalandı!";
-export const VOYAGE_ENDING = "Üç mektup yerine ulaştı!";
-export const VOYAGE_HOME = "Kıskaç'ın kabuğu, İnci'nin incisi, Hilal'in ayı... Kulenin üç penceresi de parlıyor. Üç arkadaş Lila'nın çizdiği resmi açtı. Şimdi hepsi yavruların denize ulaştığını biliyor!";
+export const DELIVERY_ARRIVAL = "Üç mektup yerine ulaştı!";
+export const WEATHER_VOYAGE_STAGE = 24;
+export const VOYAGE_ENDING = "Fırtına sancağı yükseldi!";
+export const VOYAGE_HOME = "Pupa, kırmızı sancağı gören balıkçı teknelerini saydı. Üçü de rüzgâr dönmeden Yakamoz Kulesi'nin limanına vardı.";
 export const FIRST_VOYAGE_STAGE = 3;
 export const NORTH_VOYAGE_STAGE = 6;
 export const SEED_VOYAGE_STAGE = 9;
@@ -285,6 +287,14 @@ const FRIENDS = {
     steps: ["İlk kapaktan su aktı!", "İkinci su yolu açıldı!", "Uçurtmanın ipi serbest!", "İnci mektubunu yakaladı!"],
     done: "İnci resimdeki üç yavruyu sayıyor. Şu son uçurtmaya bak! Hava kararmadan onu kuleye götürelim.",
   },
+  pupa: {
+    name: "Pupa", portrait: "🪽",
+    intro: "Ben albatros Pupa. Üç tekne açığa çıktı. Rüzgâr dönerken dört işareti sırayla çalıştırıp onlara sancağı gösterelim!",
+    goals: ["Üç noktalı sağ oku bul", "İleri okta sağdan başla", "İleri okta soldan başla", "Sol oktaki beş işareti yap"],
+    hints: ["İlk kıyıdaki sağ okta üç nokta var. Soldaki yıldızdan başla.", "Orta kıyıda iki ileri ok var. Önce yıldızı sağda olanı bul.", "Aynı kıyıda öteki ileri oku bul. Bu kez yıldız solda.", "Yukarıdaki sol okta beş resim var. Sağdaki yıldızdan sola doğru git."],
+    steps: ["İlk yelken rüzgârı tuttu!", "Doğu ipi gerildi!", "Batı ipi de gerildi!", "İşaret hazır. Sancağı çekelim!"],
+    done: "Fenerden limana bak. Kırmızı sancağı gören tekneler dönüyor!",
+  },
   cakil: {
     name: "Çakıl", portrait: "🦭",
     intro: "Ben fok Çakıl. Bak, Hilal'in uçurtması karanlıkta da görünüyor! Kuleyi yakalım, Hilal mektubunu burada bulsun.",
@@ -355,6 +365,7 @@ export function islandMessage(index: number) {
     case 20: return "Üç uçurtma buluttan süzüldü. Aşağıda vatoz İpek kanadını sudan çıkardı. “İlk mektup Kıskaç'ın! İpi yakalamak için benimle koya gel.”";
     case 21: return "Kıskaç, Lila'nın çizdiği üç yavruyu görünce resmini havaya kaldırdı. İkinci uçurtma çağlayanın üstünde asılı kaldı. Yalıçapkını Çise suya daldı, gagasında ipin ucuyla çıktı.";
     case 22: return "İnci mektubunu göğsüne bastırdı. Son uçurtma, denizin mavi mavi parladığı bir kuleye süzüldü. Fok Çakıl suya patisiyle vurdu. “Hilal birazdan burada!”";
+    case 23: return "Üç mektup yerine ulaştı. Çakıl pencereden dışarı baktı. Açıkta üç tekne sallanıyor. Albatros Pupa kanadını salladı. “Rüzgâr dönüyor! İstasyonun sancağını birlikte kaldıralım!”";
     default: return "";
   }
 }

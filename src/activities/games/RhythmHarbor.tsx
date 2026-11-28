@@ -87,7 +87,8 @@ export default function RhythmHarbor() {
     setHud(next);
   }
   function restart() {
-    const run = castOff();
+    const previous = voyage.current;
+    const run = castOff(previous?.end === "retry" ? previous.passage : 0);
     voyage.current = run;
     band.current?.close();
     band.current = null;

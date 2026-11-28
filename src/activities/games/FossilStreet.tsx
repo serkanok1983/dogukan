@@ -11,6 +11,7 @@ import { playActionCue } from "./actionAudio";
 import { Action, Cabinet, Stick, useStreetKeys } from "./street/Cabinet";
 import {
   DISTRICTS,
+  ZONE_LENGTH,
   newStreet,
   stepStreet,
   streetJump,
@@ -51,6 +52,11 @@ function instruments(s: Street) {
                 : ""
           : "",
     clear: s.clear,
+    companion: s.companion,
+    podNear:
+      s.zone > 0 &&
+      !s.companion &&
+      Math.abs(s.x - (s.zone * ZONE_LENGTH + 122)) < 160,
   };
 }
 
@@ -115,6 +121,12 @@ export default function FossilStreet() {
     const s = fight.current;
     for (const event of events) {
       switch (event) {
+        case "rescue":
+          sounds.success();
+          break;
+        case "pulse":
+          playActionCue("overload");
+          break;
         case "counter":
           playActionCue("overload");
           break;
@@ -150,12 +162,14 @@ export default function FossilStreet() {
         case "out": {
           const won = event === "win";
           if (won) {
-            scores.reportLevel(3);
+            scores.reportLevel(DISTRICTS.length);
             sounds.win();
           } else sounds.gameOver();
-          const message = `${won ? "Garaj kapısı açıldı!" : "Tamir molası."} ${s.score} puan.`;
+          const message = `${won ? "Kristal Serası kurtuldu!" : "Tamir molası."} ${s.score} puan.`;
           setResult(message);
-          void scores.submitFinal(s.score, { level: won ? 3 : s.zone });
+          void scores.submitFinal(s.score, {
+            level: won ? DISTRICTS.length : s.zone,
+          });
           break;
         }
       }
@@ -202,7 +216,11 @@ export default function FossilStreet() {
       void scores.checkMilestone(s.score);
     }
   });
-  const readout = hud.clear ? "Kapı açık →" : DISTRICTS[hud.zone];
+  const readout = hud.podNear
+    ? "Kehribarı kır · A"
+    : hud.clear
+      ? "Kapı açık →"
+      : DISTRICTS[hud.zone];
   return (
     <Cabinet
       canvas={canvas}
@@ -214,7 +232,10 @@ export default function FossilStreet() {
       stats={
         <>
           <span>♥ {hud.hp}</span>
-          <span>{hud.move || `${hud.left} robot`}</span>
+          <span>
+            {hud.move ||
+              (hud.companion ? `🦖 · ${hud.left} robot` : `${hud.left} robot`)}
+          </span>
           <span>★ {hud.score}</span>
         </>
       }

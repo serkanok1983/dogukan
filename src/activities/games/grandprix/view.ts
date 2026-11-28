@@ -1,5 +1,5 @@
-import { angleDelta, LENGTH, ROAD, roadAt } from "./circuit";
-import { clamp, type Prix } from "./race";
+import { angleDelta, CIRCUITS, ROAD, roadAt } from "./circuit";
+import { clamp, GP_CARS, type PrixCar, type Prix } from "./race";
 import { addTrackside } from "./trackside";
 
 type Point = { x: number; y: number; z: number };
@@ -48,13 +48,22 @@ function paintCar(
   turn: number,
   color: string,
   brake: boolean,
+  model: PrixCar = "mercan",
 ) {
   const base = groundPoint(r, offset),
     a = r.yaw + turn,
     co = Math.cos(a),
     si = Math.sin(a);
-  const at = (x: number, y: number, z: number) =>
-    project(base.x + x * co + z * si, base.y + y, base.z - x * si + z * co);
+  const at = (x: number, y: number, z: number) => {
+    const width = model === "kartal" ? 1.14 : model === "bora" ? 0.93 : 1;
+    const height = model === "kartal" ? 0.73 : model === "bora" ? 1.25 : 1;
+    const length = model === "kartal" ? 1.13 : model === "bora" ? 0.91 : 1;
+    return project(
+      base.x + x * width * co + z * length * si,
+      base.y + y * height,
+      base.z - x * width * si + z * length * co,
+    );
+  };
   const center = at(0, 0, 0);
   if (center.depth < 3) return;
   type Vertex = [number, number, number];
@@ -195,6 +204,21 @@ function paintCar(
     box("#172229", side * 0.67 - 0.045, 0.77, -2.0, 0.09, 0.36, 0.19);
   }
   box("#242f36", -1.13, 1.12, -2.19, 2.26, 0.087, 0.38, "#556066");
+  if (model === "kartal") {
+    for (const side of [-1, 1]) {
+      box(color, side * 1.13 - 0.11, 0.45, -1.98, 0.22, 0.67, 1.28);
+      box("#182d37", side * 1.1 - 0.07, 0.87, -2.14, 0.14, 0.42, 0.45);
+    }
+    box("#324854", -1.27, 1.25, -2.29, 2.54, 0.1, 0.48);
+    box(color, -0.045, 1.31, -1.61, 0.09, 0.28, 1.29);
+  }
+  if (model === "bora") {
+    box("#253840", -0.72, 1.32, -0.55, 1.44, 0.09, 0.92);
+    for (const x of [-0.48, -0.17, 0.17, 0.48])
+      box("#d5dfbe", x - 0.1, 1.42, 0.2, 0.2, 0.13, 0.14);
+    for (const x of [-0.98, 0.8])
+      box("#313238", x, 0.035, -1.9, 0.18, 0.28, 0.07);
+  }
   faces.sort((a, b) => b.depth - a.depth);
   function rearTrim(
     x: number,
@@ -228,6 +252,7 @@ export function renderPrix(
   sky: HTMLImageElement | null,
   braking: boolean,
 ) {
+  const { length: LENGTH, roadAt } = CIRCUITS[s.track];
   const w = c.canvas.width,
     h = c.canvas.height;
   if (!w || !h) return;
@@ -260,7 +285,7 @@ export function renderPrix(
   };
   c.fillStyle = "#94b9bf";
   c.fillRect(0, 0, w, h);
-  if (sky?.complete && sky.naturalWidth) {
+  if (s.track === "fener" && sky?.complete && sky.naturalWidth) {
     const imageH = horizon * 1.26,
       imageW = Math.max(
         w * 1.35,
@@ -274,6 +299,45 @@ export function renderPrix(
       (sky.naturalWidth - sampleW) * (0.5 + 0.48 * Math.sin(yaw - 0.6));
     c.drawImage(sky, sampleX, sampleY, sampleW, sampleH, 0, 0, w, imageH);
   }
+  if (s.track !== "fener") {
+    const salt = s.track === "tuz",
+      gradient = c.createLinearGradient(0, 0, 0, horizon);
+    gradient.addColorStop(0, salt ? "#4b718e" : "#476e83");
+    gradient.addColorStop(1, salt ? "#f9d4ad" : "#dfdbbb");
+    c.fillStyle = gradient;
+    c.fillRect(0, 0, w, horizon + 2);
+    const x = w * (0.55 + 0.34 * Math.sin(yaw + 0.9)),
+      y = horizon * 0.44;
+    c.fillStyle = salt ? "#ffe5b4" : "#f3eac1";
+    c.beginPath();
+    c.arc(x, y, h * 0.043, 0, Math.PI * 2);
+    c.fill();
+    for (let layer = 0; layer < 2; layer++) {
+      c.beginPath();
+      c.moveTo(-4, horizon + 5);
+      for (let i = 0; i <= 64; i++) {
+        const angle = yaw + (i / 64 - 0.5) * 1.3;
+        const jag =
+          (0.5 + 0.5 * Math.cos(angle * (salt ? 7 : 11) + layer * 3)) * 0.56 +
+          (0.5 + 0.5 * Math.cos(angle * 19 + 1)) * 0.33 +
+          (0.5 + 0.5 * Math.sin(angle * 47)) * 0.11;
+        c.lineTo(
+          (i * w) / 64,
+          horizon - h * (salt ? 0.09 : 0.22) * jag * (layer ? 0.58 : 1),
+        );
+      }
+      c.lineTo(w, horizon + 6);
+      c.closePath();
+      c.fillStyle = salt
+        ? layer
+          ? "#b9aca0"
+          : "#b2acb0"
+        : layer
+          ? "#7e9082"
+          : "#a3b0a1";
+      c.fill();
+    }
+  }
   const verge = c.createLinearGradient(
     0,
     horizon + h * 0.01,
@@ -281,9 +345,9 @@ export function renderPrix(
     horizon + h * 0.21,
   );
   verge.addColorStop(0, "#87999100");
-  verge.addColorStop(0.24, "#899b8b");
-  verge.addColorStop(0.66, "#7c916c");
-  verge.addColorStop(1, "#71865d");
+  verge.addColorStop(0.24, s.track === "tuz" ? "#c8c4af" : "#899b8b");
+  verge.addColorStop(0.66, s.track === "tuz" ? "#e0d5bc" : "#7c916c");
+  verge.addColorStop(1, s.track === "tuz" ? "#c3baa4" : "#71865d");
   c.fillStyle = verge;
   c.fillRect(0, horizon + h * 0.01, w, h);
   function pixel(row: Surface, x: number, height = 0) {
@@ -314,9 +378,33 @@ export function renderPrix(
       near = roadAt(d),
       roadS = ((d % LENGTH) + LENGTH) % LENGTH;
     const alt = Math.abs(i % 2) === 0;
-    band(near, far, -ROAD - 8, ROAD + 8, alt ? "#89986a" : "#87966a");
+    band(
+      near,
+      far,
+      -ROAD - 8,
+      ROAD + 8,
+      s.track === "tuz"
+        ? alt
+          ? "#ded5b9"
+          : "#dbd1b6"
+        : alt
+          ? "#89986a"
+          : "#87966a",
+    );
     band(near, far, -ROAD - 3.6, ROAD + 3.6, alt ? "#beab85" : "#c0ac87");
-    band(near, far, -ROAD - 0.6, ROAD + 0.6, alt ? "#f5e3bb" : "#b85137");
+    band(
+      near,
+      far,
+      -ROAD - 0.6,
+      ROAD + 0.6,
+      alt
+        ? "#f5e3bb"
+        : s.track === "kemer"
+          ? "#408c83"
+          : s.track === "tuz"
+            ? "#5082a1"
+            : "#b85137",
+    );
     band(near, far, -ROAD, ROAD, alt ? "#555b5e" : "#575d60");
     for (const side of [-1, 1]) {
       band(near, far, side * ROAD, side * (ROAD - 0.14), "#e1dfca");
@@ -360,7 +448,12 @@ export function renderPrix(
     if (roadS < 43 && Math.abs(i % 2) === 0)
       for (const side of [-1, 1])
         band(near, far, side * 2.15, side * 2.24, "#e5ddbd");
-    if (Math.abs(i % 4) === 0 && roadS > 89 && roadS < LENGTH - 16) {
+    if (
+      s.track !== "tuz" &&
+      Math.abs(i % 4) === 0 &&
+      roadS > 89 &&
+      roadS < LENGTH - 16
+    ) {
       const side = i % 8 === 0 ? 1 : -1;
       const pos = pixel(near, side * (ROAD + 7 + Math.abs(i % 4)));
       if (pos.depth > 2 && pos.x > -w * 0.2 && pos.x < w * 1.2) {
@@ -429,6 +522,7 @@ export function renderPrix(
     w,
     project,
     (ink, points) => flat(c, ink, points),
+    s.track,
   );
   for (const car of s.rivals) {
     let gap = car.distance - s.distance;
@@ -444,7 +538,17 @@ export function renderPrix(
   }
   objects.push({
     depth: project(base.x, r.y, base.z).depth,
-    draw: () => paintCar(c, project, r, s.offset, s.angle, "#e65b37", braking),
+    draw: () =>
+      paintCar(
+        c,
+        project,
+        r,
+        s.offset,
+        s.angle,
+        GP_CARS[s.car].color,
+        braking,
+        s.car,
+      ),
   });
   objects.sort((a, b) => b.depth - a.depth);
   for (const object of objects) object.draw();

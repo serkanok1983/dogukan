@@ -20,7 +20,7 @@ export type Stage = {
   name: string;
   biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora"
     | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery" | "tide" | "nacre" | "chime" | "meadow" | "terraces" | "post"
-    | "kelp" | "falls" | "phosphor";
+    | "kelp" | "falls" | "phosphor" | "vane";
   story?: IslandStory;
   platforms: Platform[];
   walls: Platform[];
@@ -447,6 +447,18 @@ export const STAGES: readonly Stage[] = [
       { x: -3.9, y: 0.6, z: 13.2, symbol: "left", route: { count: 5, action: "punch", readFrom: "end", pattern: ["step", "step", "punch", "step", "punch"] } },
       { x: 1.9, y: 0.6, z: 13.8, symbol: "left", route: { count: 5, action: "step", readFrom: "end", pattern: ["step", "step", "punch", "punch", "step"] } },
       { x: -0.65, y: 1.25, z: 21, symbol: "right", route: { count: 6, action: "step", readFrom: "end", pattern: ["step", "punch", "punch", "step", "punch", "step"] } },
+    ],
+  }),
+  expedition("İmbat İstasyonu", "vane", [
+    island(0, 0, 1.85, 14.4, 13.4), island(-2, 0.65, 12.05, 9.3, 7.05), island(1.45, 1.25, 20.4, 10, 7.4),
+    rock(4.7, 0.8, 9.45, 2.85, 2.85), rock(6.65, 1.55, 12.45, 3.1, 2.9),
+  ], [point(0, 0.95, 3.8), point(-2, 1.6, 12.05), point(1.45, 2.2, 20.4), point(6.65, 2.5, 12.45)], point(1.45, 1.25, 22.9), 3, {
+    friend: "pupa", friendAt: point(-2.35, 0, -.15), actionHints: true,
+    marks: [
+      { x: -2.9, y: 0, z: 5.7, symbol: "right", route: { count: 3, action: "step", readFrom: "start", pattern: ["step", "punch", "punch"] } },
+      { x: -3.95, y: .65, z: 13, symbol: "forward", route: { count: 4, action: "punch", readFrom: "end", pattern: ["step", "punch", "step", "punch"] } },
+      { x: .25, y: .65, z: 13.8, symbol: "forward", route: { count: 4, action: "step", readFrom: "start", pattern: ["step", "punch", "step", "punch"] } },
+      { x: 3.8, y: 1.25, z: 21.3, symbol: "left", route: { count: 5, action: "punch", readFrom: "end", pattern: ["step", "step", "punch", "step", "punch"] } },
     ],
   }),
 ];

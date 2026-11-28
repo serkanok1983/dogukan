@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   getHitbox,
+  fighterJump,
+  chooseOpponent,
   readGuard,
   takePerfectGuard,
   hurtbox,
@@ -45,4 +47,22 @@ it("yeni savunma tek karşı hamle açar ve basılı tutunca yeniden kazanılmaz
   readGuard(p,false);readGuard(p,true);
   opponent.attack="throw";
   expect(takePerfectGuard(p,opponent)).toBe(false);
+});
+
+it("Lalin ikinci dokunuşla havada bir kez daha yükselir; yere değince yenilenir", () => {
+  const lalin = makeFighter("p1", "lalin", 80, 1, true);
+  expect(fighterJump(lalin, true)).toBe(true);
+  expect(fighterJump(lalin, true)).toBe(false);
+  fighterJump(lalin, false);
+  expect(fighterJump(lalin, true)).toBe(true);
+  fighterJump(lalin, false);
+  expect(fighterJump(lalin, true)).toBe(false);
+  lalin.onGround = true;
+  fighterJump(lalin, false);
+  expect(fighterJump(lalin, true)).toBe(true);
+  const first = makeFighter("p1", "dogukan", 80, 1, true);
+  fighterJump(first, true);
+  fighterJump(first, false);
+  expect(fighterJump(first, true)).toBe(false);
+  expect(chooseOpponent("dogukan", 2)).toBe("lalin");
 });

@@ -128,7 +128,7 @@ describe("Fosil Sokağı", () => {
     expect(stepStreet(s, 0.02, 0, 0)).not.toContain("hurt");
     expect(s.health).toBe(5);
   });
-  it("üç bölgenin kapıları açılır ve normal girdilerle garaja varılır", () => {
+  it("dört bölgenin kapıları açılır ve normal girdilerle kristal serası geçilir", () => {
     const s = newStreet(),
       log: StreetEvent[] = [];
     for (let tick = 0; tick < 60 * 140 && !s.done; tick++) {
@@ -154,10 +154,10 @@ describe("Fosil Sokağı", () => {
       }
       log.push(...stepStreet(s, 1 / 60, dx, dy));
     }
-    expect(s.x).toBe(ZONE_LENGTH * 3);
-    expect(s.gates).toBe(3);
-    expect(s.defeated).toBe(9);
-    expect(log.filter((e) => e === "district")).toHaveLength(2);
+    expect(s.x).toBe(ZONE_LENGTH * 4);
+    expect(s.gates).toBe(4);
+    expect(s.defeated).toBe(14);
+    expect(log.filter((e) => e === "district")).toHaveLength(3);
     expect(log.at(-1)).toBe("win");
     expect(stepStreet(s, 1, 1, 0)).toEqual([]);
   });
@@ -191,4 +191,22 @@ it("dinozorun altın karşı vuruş penceresi erken yumruktan ayrılır", () => 
     expect(d.health).toBe(windup === 0.2 ? 3 : 4);
     expect(streetPunch(s)).toEqual([]);
   }
+});
+
+it("kehribar yavrusu kurtarılır ve uçan tekme birleşince robotu sersemletir", () => {
+  const s = newStreet();
+  s.zone = 1;
+  s.x = ZONE_LENGTH + 112;
+  s.y = 0.55;
+  expect(streetPunch(s)).toContain("rescue");
+  const e = s.enemies[0];
+  e.x = s.x + 50;
+  e.y = s.y;
+  e.health = 6;
+  s.attack = 0;
+  streetJump(s);
+  expect(streetPunch(s)).toContain("pulse");
+  expect(e.stun).toBeGreaterThan(1);
+  s.attack = 0;
+  expect(streetPunch(s)).not.toContain("pulse");
 });

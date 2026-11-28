@@ -10,7 +10,7 @@ export const WALK_SPD = 3.2;
 export const ROUND_TIME = 60;
 export const THROW_RANGE = 52;
 
-export type CharacterId = "dogukan" | "serkan";
+export type CharacterId = "dogukan" | "serkan" | "lalin";
 export type FighterId = "p1" | "cpu";
 export type AttackId = "lp" | "hp" | "lk" | "hk" | "fireball" | "throw";
 
@@ -25,6 +25,15 @@ export type CharProfile = {
 };
 
 export const CHARS: Record<CharacterId, CharProfile> = {
+  lalin: {
+    name: "Lalin",
+    emoji: "🪶",
+    accent: "#71dfb9",
+    fireEmoji: "🌪️",
+    throwEmoji: "🍃",
+    dmgMult: 0.91,
+    spdMult: 1.18,
+  },
   dogukan: {
     name: "Doğukan",
     emoji: "🥋",
@@ -118,6 +127,8 @@ export type Fighter = {
   attack: AttackId | null;
   attackPhase: "startup" | "active" | "recovery" | null;
   onGround: boolean;
+  airJumpUsed: boolean;
+  jumpHeld: boolean;
   hitstun: number;
   blockHeld: boolean;
   guardFrames: number;
@@ -159,6 +170,8 @@ export function makeFighter(
     attack: null,
     attackPhase: null,
     onGround: true,
+    airJumpUsed: false,
+    jumpHeld: false,
     hitstun: 0,
     blockHeld: false,
     guardFrames: 0,
@@ -169,6 +182,32 @@ export function makeFighter(
   };
 }
 
+export function chooseOpponent(
+  player: CharacterId,
+  round: number,
+): CharacterId {
+  const opponents: CharacterId[] =
+    player === "dogukan"
+      ? ["serkan", "lalin"]
+      : player === "serkan"
+        ? ["dogukan", "lalin"]
+        : ["serkan", "dogukan"];
+  return opponents[(round - 1) % opponents.length];
+}
+
+export function fighterJump(f: Fighter, held: boolean) {
+  const fresh = held && !f.jumpHeld;
+  f.jumpHeld = held;
+  if (f.onGround) f.airJumpUsed = false;
+  if (!held || f.state === "crouch") return false;
+  const spring = !f.onGround && f.charId === "lalin" && !f.airJumpUsed && fresh;
+  if (!f.onGround && !spring) return false;
+  if (spring) f.airJumpUsed = true;
+  f.vy = spring ? JUMP_V * 0.76 : JUMP_V;
+  f.onGround = false;
+  f.state = "jump";
+  return true;
+}
 export function getHitbox(f: Fighter): { x: number; y: number; w: number; h: number } | null {
   if (f.state !== "attack" || f.attackPhase !== "active" || !f.attack) return null;
   const a = ATTACKS[f.attack];

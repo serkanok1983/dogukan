@@ -121,6 +121,7 @@ export function SuperBear() {
   );
 
   const goalConsumed = useRef(false);
+  const springs = useRef<{ x: number; y: number }[]>([]);
 
   useCanvasFit(canvasRef, VIEW_W, VIEW_H, { hudRef, minWidth: 300, dpr: "auto" });
 
@@ -128,6 +129,7 @@ export function SuperBear() {
     (lev: number) => {
       const data = buildProceduralLevel(lev, ease);
       plats.current = data.plats;
+      springs.current = data.springs;
       enemies.current = data.enemies.map((e) => ({ ...e }));
       pickups.current = data.pickups.map((p) => ({ ...p }));
       goalX.current = data.goalX;
@@ -314,6 +316,25 @@ export function SuperBear() {
         }
       }
 
+      if (grounded.current) {
+        const pad = springs.current.find(
+          (spring) =>
+            Math.abs(px.current + PLAYER_W / 2 - spring.x) < 19 &&
+            Math.abs(py.current + PLAYER_H - spring.y) < 3,
+        );
+        if (pad) {
+          vy.current = -17.8;
+          grounded.current = false;
+          jumpsLeft.current = 1;
+          sounds.spring();
+          fx.haptic("tick");
+          spawnBurst(particles.current, pad.x, pad.y - 6, 15, [
+            "#ffeea0",
+            "#ed9c5f",
+            "#fff4d8",
+          ]);
+        }
+      }
       if (py.current > VIEW_H + 40) {
         fx.shakeScreen(10);
         fx.flashScreen(0.35);
@@ -526,6 +547,31 @@ export function SuperBear() {
       }
     }
 
+    for (const pad of springs.current) {
+      if (pad.x < cx - 28 || pad.x > cx + VIEW_W + 28) continue;
+      ctx.fillStyle = "#bd895e";
+      ctx.fillRect(pad.x - 8, pad.y - 10, 16, 10);
+      ctx.fillStyle = "#f19b60";
+      ctx.beginPath();
+      ctx.ellipse(pad.x, pad.y - 9, 23, 10, 0, Math.PI, 2 * Math.PI);
+      ctx.fill();
+      ctx.fillStyle = "#b45c45";
+      ctx.fillRect(pad.x - 23, pad.y - 9, 46, 4);
+      ctx.fillStyle = "#fff0a6";
+      for (const offset of [-13, 0, 13]) {
+        ctx.beginPath();
+        ctx.ellipse(
+          pad.x + offset,
+          pad.y - 12 - (offset === 0 ? 3 : 0),
+          3.2,
+          1.8,
+          0,
+          0,
+          2 * Math.PI,
+        );
+        ctx.fill();
+      }
+    }
     for (const p of pickups.current) {
       if (p.taken) continue;
       if (p.x < cx - 40 || p.x > cx + VIEW_W + 40) continue;

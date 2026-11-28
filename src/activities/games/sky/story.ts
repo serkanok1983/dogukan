@@ -15,7 +15,7 @@ export type StoryMark = Vec3 & {
 };
 export type IslandStory = {
   friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen"
-    | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel" | "puskul" | "seksek" | "zarf" | "ipek" | "cise" | "cakil";
+    | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel" | "puskul" | "seksek" | "zarf" | "ipek" | "cise" | "cakil" | "pupa";
   friendAt: Vec3;
   marks: readonly StoryMark[];
   actionHints?: boolean;

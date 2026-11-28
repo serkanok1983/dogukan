@@ -9,6 +9,16 @@ async function enter(page: Page, game: string) {
   await page.goto("atari/");
   await page.getByRole("link", { name: game + " oyna", exact: true }).tap();
   await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  if (game === "Küp Vadisi") {
+    const coast = page.getByRole("button", { name: "Üstten bak", exact: true });
+    const map = page.getByRole("button", { name: "Harita", exact: true });
+    await expect(map.or(coast)).toBeVisible();
+    if (await map.isVisible()) {
+      await map.tap();
+      await page.getByRole("button", { name: /Fener Koyu/ }).tap();
+    }
+    await expect(coast).toBeVisible();
+  }
 }
 
 async function readValley(page: Page): Promise<Valley | null> {

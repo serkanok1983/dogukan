@@ -97,17 +97,35 @@ const GATE_LINES = {
   cam: [0, -1, 1, 0, 1, -1],
   buz: [0, 1, 1, -1, 0],
   kanyon: [0, -1, 0, 1, -1],
+  ruzgar: [1, 0, -1, -1, 1, 0],
+  kemer: [-1, 1, 0, 1, -1, 0],
 } as const;
 
 export function nextGate(s: Race) {
   const route = s.route;
-  if (route !== "cam" && route !== "buz" && route !== "kanyon") return null;
+  if (
+    route !== "cam" &&
+    route !== "buz" &&
+    route !== "kanyon" &&
+    route !== "ruzgar" &&
+    route !== "kemer"
+  )
+    return null;
   if (s.gateAt >= s.finish - 80) return null;
   const lanes = GATE_LINES[route];
-  return { at: s.gateAt, lane: lanes[s.gateCount % lanes.length], route };
+  return {
+    at: s.gateAt,
+    lane: lanes[s.gateCount % lanes.length],
+    route,
+    style: route === "ruzgar" ? "buz" : route === "kemer" ? "cam" : route,
+  };
 }
 
 export function bend(distance: number, track: TrackId = "kiyi") {
+  if (track === "ruzgar")
+    return Math.sin(distance / 184) * 0.92 + Math.sin(distance / 39) * 0.07;
+  if (track === "kemer")
+    return Math.sin(distance / 91) * 0.67 + Math.sin(distance / 34) * 0.31;
   if (track === "cam")
     return Math.sin(distance / 59) * 0.77 + Math.sin(distance / 31) * 0.21;
   if (track === "buz")
@@ -130,8 +148,10 @@ export function stepRace(s: Race, dt: number): RaceEvent[] {
   s.flash = Math.max(0, s.flash - dt);
   const vehicle = CARS[s.car];
   const track = trackAt(s);
-  const grip = track === "buz" ? 0.55 : track === "cam" ? 0.79 : 1;
-  const steering = vehicle.shift * (s.car === "kaya" ? 1 : grip);
+  const grip =
+    track === "buz" ? 0.55 : TRACKS[track].surface === "gravel" ? 0.79 : 1;
+  const steering =
+    vehicle.shift * (s.car === "kaya" || s.car === "bora" ? 1 : grip);
   const targetSpeed =
     s.stun > 0
       ? 20
@@ -150,10 +170,10 @@ export function stepRace(s: Race, dt: number): RaceEvent[] {
       s.gates++;
       s.gateFlash = 1.1;
       s.bonus += 80;
-      if (gate.route === "cam") {
+      if (gate.style === "cam") {
         if (s.gates % 2 === 0) s.cells = Math.min(3, s.cells + 1);
         events.push("slalom");
-      } else if (gate.route === "buz") {
+      } else if (gate.style === "buz") {
         s.boost = Math.max(s.boost, 1.5);
         events.push("strip");
       } else {
@@ -163,7 +183,7 @@ export function stepRace(s: Race, dt: number): RaceEvent[] {
       }
     }
     s.gateCount++;
-    s.gateAt += gate.route === "cam" ? 173 : gate.route === "buz" ? 239 : 204;
+    s.gateAt += gate.style === "cam" ? 173 : gate.style === "buz" ? 239 : 204;
   }
   while (s.nextAt < s.distance + 420 && s.nextAt < s.finish - 12) {
     const n = s.next++;

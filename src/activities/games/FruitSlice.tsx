@@ -12,6 +12,8 @@ import { ScoreHud } from "@/components/ScoreHud";
 
 const GAME_SLUG = "meyve-bicagi";
 
+import { frostFruit, fruitTimeScale } from "./classics/supplies";
+
 type Fruit = {
   id: number;
   emoji: string;
@@ -23,6 +25,7 @@ type Fruit = {
   pts: number;
   sliced: boolean;
   bomb?: boolean;
+  frost?: boolean;
 };
 
 const FRUITS = [
@@ -63,6 +66,7 @@ export function FruitSlice() {
   const overRef = useRef(false);
   const timeLeftRef = useRef(DURATION);
   const nextId = useRef(0);
+  const frozenUntil = useRef(0);
   const trail = useRef<{ x: number; y: number }[]>([]);
   const slicing = useRef(false);
 
@@ -77,6 +81,7 @@ export function FruitSlice() {
     frame.current = 0;
     overRef.current = false;
     nextId.current = 0;
+    frozenUntil.current = 0;
     setScore(0);
     setCombo(0);
     setLives(3);
@@ -160,6 +165,11 @@ export function FruitSlice() {
                 sounds.gameOver();
               }
             } else {
+              if (f.frost) {
+                frozenUntil.current = frame.current + 180;
+                sounds.combo(3);
+                juiceRef.current.popScore(f.x, f.y - 34, "Buz zamanı");
+              }
               comboRef.current += 1;
               const bonus = Math.min(comboRef.current, 10) * 2;
               const pts = f.pts + bonus;
@@ -195,12 +205,21 @@ export function FruitSlice() {
       frame.current++;
 
       // Spawn fruits
-      const spawnEvery = 18 - Math.min(8, Math.floor(scoreRef.current / 100));
-      if (frame.current % Math.max(6, spawnEvery) === 0 && fruits.current.length < MAX_FRUITS) {
-        const isBomb = Math.random() < 0.08;
+      const pace = fruitTimeScale(frame.current, frozenUntil.current);
+      const spawnEvery = Math.round(
+        (18 - Math.min(8, Math.floor(scoreRef.current / 100))) / pace,
+      );
+      if (
+        frame.current % Math.max(6, spawnEvery) === 0 &&
+        fruits.current.length < MAX_FRUITS
+      ) {
+        const frost = frostFruit(nextId.current);
+        const isBomb = !frost && Math.random() < 0.08;
         const fruit = isBomb
           ? { emoji: "💣", pts: 0, r: 26 }
-          : pickRandom(FRUITS);
+          : frost
+            ? { emoji: "🫐", pts: 20, r: 27 }
+            : pickRandom(FRUITS);
         const id = nextId.current++;
         fruits.current.push({
           id,
@@ -213,14 +232,15 @@ export function FruitSlice() {
           pts: fruit.pts,
           sliced: false,
           bomb: isBomb,
+          frost,
         });
       }
 
       // Update fruits
       fruits.current = fruits.current.filter((f) => {
-        f.x += f.vx;
-        f.y += f.vy;
-        f.vy += 0.18; // gravity
+        f.x += f.vx * pace;
+        f.y += f.vy * pace;
+        f.vy += 0.18 * pace; // gravity
         return f.y < H + 60 && f.x > -60 && f.x < W + 60;
       });
 
@@ -228,7 +248,7 @@ export function FruitSlice() {
 
       // Draw
       const bg = ctx.createLinearGradient(0, 0, 0, H);
-      bg.addColorStop(0, "#832561");
+      bg.addColorStop(0, pace < 1 ? "#295982" : "#832561");
       bg.addColorStop(0.4, "#b83b5e");
       bg.addColorStop(1, "#f08a5d");
       ctx.fillStyle = bg;
@@ -255,6 +275,13 @@ export function FruitSlice() {
       // Draw fruits
       fruits.current.forEach((f) => {
         ctx.save();
+        if (f.frost && !f.sliced) {
+          ctx.strokeStyle = "#b8f6ff";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(f.x, f.y, f.r + 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
         ctx.font = `${f.r * 2}px serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";

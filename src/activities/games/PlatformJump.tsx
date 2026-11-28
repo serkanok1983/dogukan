@@ -17,8 +17,9 @@ type Plat = {
   x: number;
   y: number;
   w: number;
-  kind: "normal" | "spring" | "moving";
+  kind: "normal" | "spring" | "moving" | "portal";
   movePhase?: number;
+  exitX?: number;
 };
 
 const W = 320;
@@ -29,6 +30,29 @@ const GRAVITY = 0.42;
 const JUMP = -12.5;
 const SPRING_JUMP = -17;
 const PLAYER_R = 16;
+
+/** The two ends share a height, and always leave the child a normal bounce to steer. */
+export function makeSkyPlatform(index: number, y: number): Plat {
+  if (index % 8 === 3) {
+    const x = index % 16 === 3 ? 24 : W - PW - 24;
+    return { x, y, w: PW, kind: "portal", exitX: W - PW - x };
+  }
+  const roll = Math.random();
+  return {
+    x: randInt(16, W - PW - 16),
+    y,
+    w: PW,
+    kind: roll > 0.9 ? "spring" : roll > 0.82 ? "moving" : "normal",
+    movePhase: Math.random() * Math.PI * 2,
+  };
+}
+export function skyLanding(p: Plat, x: number): number | null {
+  if (x > p.x + 6 && x < p.x + p.w - 6)
+    return p.exitX === undefined ? x : p.exitX + (x - p.x);
+  if (p.exitX !== undefined && x > p.exitX + 6 && x < p.exitX + p.w - 6)
+    return p.x + (x - p.exitX);
+  return null;
+}
 
 function clearInput(leftHeld: React.MutableRefObject<boolean>, rightHeld: React.MutableRefObject<boolean>) {
   leftHeld.current = false;
@@ -58,21 +82,13 @@ export function PlatformJump() {
   const leftHeld = useRef(false);
   const rightHeld = useRef(false);
   const frame = useRef(0);
+  const stageStep = useRef(0);
 
   const addPlatformsAbove = useCallback((fromY: number, count: number) => {
     let y = fromY;
     for (let i = 0; i < count; i++) {
       y -= randInt(58, 76);
-      const kindRoll = Math.random();
-      const kind: Plat["kind"] =
-        kindRoll > 0.9 ? "spring" : kindRoll > 0.82 ? "moving" : "normal";
-      plats.current.push({
-        x: randInt(16, W - PW - 16),
-        y,
-        w: PW,
-        kind,
-        movePhase: Math.random() * Math.PI * 2,
-      });
+      plats.current.push(makeSkyPlatform(++stageStep.current, y));
     }
   }, []);
 
@@ -86,6 +102,7 @@ export function PlatformJump() {
         kind: "normal",
       },
     ];
+    stageStep.current = 0;
     addPlatformsAbove(groundY, 13);
 
     const startPlat = plats.current[0];
@@ -182,27 +199,40 @@ export function PlatformJump() {
       if (vy.current > 0) {
         for (const p of plats.current) {
           const feet = py.current + PLAYER_R;
-          if (
-            feet >= p.y - 6 &&
-            feet <= p.y + 14 &&
-            px.current > p.x + 6 &&
-            px.current < p.x + p.w - 6
-          ) {
+          const landing = skyLanding(p, px.current);
+          if (feet >= p.y - 6 && feet <= p.y + 14 && landing !== null) {
             py.current = p.y - PLAYER_R;
             vy.current = p.kind === "spring" ? SPRING_JUMP : JUMP;
-            if (p.kind === "spring") {
-              sounds.spring();
-              spawnBurst(particles.current, px.current, py.current + PLAYER_R, 14, [
-                "#fde047",
-                "#fbbf24",
-                "#fff",
+            if (p.kind === "portal") {
+              spawnBurst(particles.current, px.current, p.y, 10, [
+                "#90ddd1",
+                "#fff3b0",
               ]);
+              px.current = landing;
+              vx.current *= 0.5;
+              sounds.star();
+              spawnBurst(particles.current, landing, p.y, 10, [
+                "#ffcd86",
+                "#fff3b0",
+              ]);
+            } else if (p.kind === "spring") {
+              sounds.spring();
+              spawnBurst(
+                particles.current,
+                px.current,
+                py.current + PLAYER_R,
+                14,
+                ["#fde047", "#fbbf24", "#fff"],
+              );
             } else {
               sounds.jump();
-              spawnBurst(particles.current, px.current, py.current + PLAYER_R, 6, [
-                "#86efac",
-                "#4ade80",
-              ]);
+              spawnBurst(
+                particles.current,
+                px.current,
+                py.current + PLAYER_R,
+                6,
+                ["#86efac", "#4ade80"],
+              );
             }
             comboRef.current += 1;
             if (comboRef.current % 5 === 0) {
@@ -230,14 +260,7 @@ export function PlatformJump() {
         let topY = plats.current.reduce((m, p) => Math.min(m, p.y), H);
         while (topY > 55) {
           topY -= randInt(58, 76);
-          const kindRoll = Math.random();
-          plats.current.push({
-            x: randInt(16, W - PW - 16),
-            y: topY,
-            w: PW,
-            kind: kindRoll > 0.9 ? "spring" : kindRoll > 0.82 ? "moving" : "normal",
-            movePhase: Math.random() * Math.PI * 2,
-          });
+          plats.current.push(makeSkyPlatform(++stageStep.current, topY));
         }
         plats.current = plats.current.filter((p) => p.y < H + 80);
       }
@@ -269,6 +292,37 @@ export function PlatformJump() {
       });
 
       plats.current.forEach((p) => {
+        if (p.kind === "portal" && p.exitX !== undefined) {
+          for (const end of [p.x, p.exitX]) {
+            const warm = end !== p.x;
+            ctx.fillStyle = warm ? "#a66b50" : "#426e7b";
+            ctx.fillRect(end, p.y, p.w, 11);
+            ctx.fillStyle = warm ? "#e2a366" : "#79caae";
+            ctx.fillRect(end + 4, p.y - 2, p.w - 8, 5);
+            ctx.strokeStyle = warm ? "#ffd584" : "#98f0dc";
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.ellipse(
+              end + p.w / 2,
+              p.y - 7,
+              16,
+              23,
+              0,
+              Math.PI,
+              Math.PI * 2,
+            );
+            ctx.stroke();
+            ctx.fillStyle = "#fff2c3";
+            ctx.beginPath();
+            const direction = end < W / 2 ? 1 : -1,
+              center = end + p.w / 2;
+            ctx.moveTo(center + direction * 7, p.y - 15);
+            ctx.lineTo(center - direction * 4, p.y - 22);
+            ctx.lineTo(center - direction * 4, p.y - 8);
+            ctx.fill();
+          }
+          return;
+        }
         const colors =
           p.kind === "spring"
             ? ["#fde047", "#f59e0b"]

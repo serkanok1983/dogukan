@@ -45,12 +45,16 @@ export function buildProceduralLevel(
   plats: Plat[];
   enemies: Enemy[];
   pickups: Pickup[];
+  springs: { x: number; y: number }[];
   goalX: number;
   levelW: number;
 } {
   const rng = mulberry32(level * 9773 + 42);
   const L = Math.min(level, MAX_LEVELS);
-  const e = Math.min(1, Math.max(0.6, Number.isFinite(ease) ? ease : DEFAULT_EASE));
+  const e = Math.min(
+    1,
+    Math.max(0.6, Number.isFinite(ease) ? ease : DEFAULT_EASE),
+  );
   const spdMul = (1 + (L - 1) * 0.022) * e;
   const gapTight = Math.min(18, 8 + Math.floor(L / 12));
   const levelW = 1200 + L * 28 + Math.floor(L / 10) * 40;
@@ -69,7 +73,8 @@ export function buildProceduralLevel(
     const yOff = rand(rng, 70, 110 + Math.min(50, Math.floor(L / 8)));
     const w = rand(rng, 72, 110 - Math.min(20, Math.floor(L / 15)));
     const roll = rng();
-    const kind: Plat["kind"] = roll > 0.78 ? "stone" : roll > 0.55 ? "log" : "grass";
+    const kind: Plat["kind"] =
+      roll > 0.78 ? "stone" : roll > 0.55 ? "log" : "grass";
     plats.push({
       x: cursorX,
       y: GROUND_Y - yOff + (rng() > 0.5 ? 0 : Math.min(24, gapTight)),
@@ -136,5 +141,22 @@ export function buildProceduralLevel(
     });
   }
 
-  return { plats, enemies, pickups, goalX, levelW };
+  const springs = [{ x: plats[0].w - 47, y: GROUND_Y }];
+  for (const platform of plats) {
+    if (
+      platform.x > goalX - 230 ||
+      platform.x - springs[springs.length - 1].x < 460 ||
+      platform.w < 75
+    )
+      continue;
+    springs.push({ x: platform.x + platform.w * 0.62, y: platform.y });
+  }
+  for (const pad of springs)
+    pickups.push({
+      x: pad.x + 36,
+      y: pad.y - 159,
+      kind: "honey",
+      taken: false,
+    });
+  return { plats, enemies, pickups, springs, goalX, levelW };
 }

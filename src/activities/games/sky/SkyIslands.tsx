@@ -15,7 +15,7 @@ import { sounds } from "@/lib/sounds";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
 import {
-  compareArrows, DELIVERY_VOYAGE_STAGE, FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage,
+  compareArrows, DELIVERY_ARRIVAL, WEATHER_VOYAGE_STAGE, DELIVERY_VOYAGE_STAGE, FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage,
   KITE_VOYAGE_STAGE, MOON_ARRIVAL, MOON_VOYAGE_STAGE, nearbySign, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE,
   POST_ARRIVAL, TIDE_ARRIVAL, TIDE_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME,
 } from "./dialogue";
@@ -141,6 +141,7 @@ function nextButton(index: number) {
   if (index === TIDE_VOYAGE_STAGE - 1) return "Kıskaç ile iskeleye git";
   if (index === KITE_VOYAGE_STAGE - 1) return "Püskül ile çayıra git";
   if (index === DELIVERY_VOYAGE_STAGE - 1) return "İpek ile koya git";
+  if (index === WEATHER_VOYAGE_STAGE - 1) return "Pupa ile istasyona git";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -326,6 +327,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
         [MOON_VOYAGE_STAGE - 1]: GARDEN_ARRIVAL, [TIDE_VOYAGE_STAGE - 1]: MOON_ARRIVAL,
         [KITE_VOYAGE_STAGE - 1]: TIDE_ARRIVAL,
         [DELIVERY_VOYAGE_STAGE - 1]: POST_ARRIVAL,
+        [WEATHER_VOYAGE_STAGE - 1]: DELIVERY_ARRIVAL,
       }[w.stageIndex];
       const line = last ? VOYAGE_ENDING : milestone ?? `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;

@@ -118,7 +118,7 @@ test("Müzik tercihi efektten bağımsız saklanır ve genel sessiz düğmesi he
   await expect(page.getByRole("dialog", { name: "Oyun durdu" })).toBeHidden();
   await expect.poll(level).toBeLessThan(0.0002);
   await page.evaluate(() => { window.arcadeAudioProbe.peak = 0; });
-  await page.getByRole("button", { name: /Kaz$/ }).tap();
+  await page.getByRole("button", { name: "Eylem", exact: true }).tap();
   await expect.poll(() => page.evaluate(() => window.arcadeAudioProbe.peak)).toBeGreaterThan(0.004);
   await page.getByRole("button", { name: "Durdur" }).tap();
   await page.getByRole("button", { name: /Evet/ }).tap();

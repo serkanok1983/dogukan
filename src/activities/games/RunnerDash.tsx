@@ -15,6 +15,7 @@ import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { FRAME_MS, useGameLoop } from "@/hooks/useGameLoop";
 import { sounds } from "@/lib/sounds";
 import { useGameScore } from "@/hooks/useGameScore";
+import { GameTouchBar } from "@/components/GameTouchBar";
 import { ScoreHud } from "@/components/ScoreHud";
 
 const GAME_SLUG = "kosu-macera";
@@ -23,7 +24,7 @@ type Obs = {
   x: number;
   w: number;
   h: number;
-  kind: "cactus" | "coin" | "bird";
+  kind: "cactus" | "coin" | "bird" | "tunnel";
   yOffset: number;
 };
 
@@ -33,6 +34,19 @@ const GROUND = H - 56;
 const DURATION = 60;
 /** Skor durumu (DOM) kaç karede bir güncellenir. */
 const SCORE_SYNC_FRAMES = 12;
+
+export function hitsObstacle(obstacle: Obs, feet: number, sliding: boolean) {
+  const ox = obstacle.x,
+    oy = GROUND - obstacle.h + obstacle.yOffset;
+  const px = 72,
+    height = sliding ? 20 : 40;
+  return (
+    ox < px + 26 &&
+    ox + obstacle.w > px + 8 &&
+    feet - height + 8 < oy + obstacle.h &&
+    feet - 4 > oy
+  );
+}
 
 function moveObstacles(list: Obs[], dx: number) {
   for (const o of list) o.x -= dx;
@@ -55,6 +69,8 @@ export function RunnerDash() {
   const particles = useRef<Particle[]>([]);
   const juiceRef = useRef(createGameJuice());
   const speed = useRef(5);
+  const duck = useRef(false);
+  const spawned = useRef(0);
   const frame = useRef(0);
   const spawnCd = useRef(0);
   const syncCd = useRef(0);
@@ -71,6 +87,8 @@ export function RunnerDash() {
     obs.current = [];
     particles.current = [];
     speed.current = 5;
+    spawned.current = 0;
+    duck.current = false;
     frame.current = 0;
     spawnCd.current = 0;
     syncCd.current = 0;
@@ -95,7 +113,14 @@ export function RunnerDash() {
   }, [done, score, scoreGame]);
 
   const jump = useCallback(() => {
-    if (!running || overRef.current || done || !grounded.current) return;
+    if (
+      !running ||
+      overRef.current ||
+      done ||
+      !grounded.current ||
+      duck.current
+    )
+      return;
     vy.current = -13;
     grounded.current = false;
     sounds.jump();
@@ -107,15 +132,31 @@ export function RunnerDash() {
     if (!running || !canvas || done) return;
 
     const onKey = (e: KeyboardEvent) => {
+      if (matchGameKey(e, "ArrowDown")) {
+        e.preventDefault();
+        duck.current = true;
+        return;
+      }
       if (matchGameKey(e, "Space") || matchGameKey(e, "ArrowUp")) {
         e.preventDefault();
         jump();
       }
     };
+    const onRelease = (e: KeyboardEvent) => {
+      if (matchGameKey(e, "ArrowDown")) duck.current = false;
+    };
+    const clear = () => {
+      duck.current = false;
+    };
+    window.addEventListener("keyup", onRelease);
+    window.addEventListener("blur", clear);
     const onTap = () => jump();
     window.addEventListener("keydown", onKey);
     canvas.addEventListener("pointerdown", onTap);
     return () => {
+      clear();
+      window.removeEventListener("keyup", onRelease);
+      window.removeEventListener("blur", clear);
       window.removeEventListener("keydown", onKey);
       canvas.removeEventListener("pointerdown", onTap);
     };
@@ -148,13 +189,24 @@ export function RunnerDash() {
     if (spawnCd.current <= 0) {
       spawnCd.current = Math.max(28, 50 - speed.current * 2);
       const roll = Math.random();
-      obs.current.push({
-        x: W + 20,
-        w: roll > 0.85 ? 28 : 22,
-        h: roll > 0.85 ? 36 : 28,
-        kind: roll > 0.75 ? "coin" : roll > 0.55 ? "bird" : "cactus",
-        yOffset: roll > 0.75 ? 0 : roll > 0.55 ? -36 : 0,
-      });
+      spawned.current++;
+      if (spawned.current % 5 === 3) {
+        obs.current.push({
+          x: W + 20,
+          w: 66,
+          h: 73,
+          yOffset: -27,
+          kind: "tunnel",
+        });
+        spawnCd.current += 22;
+      } else
+        obs.current.push({
+          x: W + 20,
+          w: roll > 0.85 ? 28 : 22,
+          h: roll > 0.85 ? 36 : 28,
+          kind: roll > 0.75 ? "coin" : roll > 0.55 ? "bird" : "cactus",
+          yOffset: roll > 0.75 ? 0 : roll > 0.55 ? -36 : 0,
+        });
     }
 
     vy.current += 0.55 * dt;
@@ -166,7 +218,8 @@ export function RunnerDash() {
     }
 
     const px = 72;
-    const ph = 40;
+    const sliding = duck.current && grounded.current;
+    const ph = sliding ? 20 : 40;
 
     moveObstacles(obs.current, speed.current * dt);
     obs.current = obs.current.filter((o) => {
@@ -190,12 +243,7 @@ export function RunnerDash() {
           fx.popScore(cx, cy - 14, "+25");
           return false;
         }
-      } else if (
-        o.x < px + 26 &&
-        o.x + o.w > px + 8 &&
-        py.current - ph + 8 < oy + o.h &&
-        py.current - 4 > oy
-      ) {
+      } else if (hitsObstacle(o, py.current, sliding)) {
         sounds.gameOver();
         fx.haptic("fail");
         fx.shakeScreen(10);
@@ -247,6 +295,19 @@ export function RunnerDash() {
         ctx.font = "24px serif";
         ctx.textAlign = "center";
         ctx.fillText("🪙", o.x + o.w / 2, oy + o.h / 2 + 8);
+      } else if (o.kind === "tunnel") {
+        ctx.fillStyle = "#4d6260";
+        ctx.fillRect(o.x, oy, o.w, o.h);
+        ctx.fillStyle = "#819086";
+        for (let row = 0; row < 4; row++)
+          for (let col = 0; col < 3; col++)
+            ctx.fillRect(o.x + col * 22 + 2, oy + row * 18 + 2, 19, 14);
+        ctx.fillStyle = "#efc96a";
+        ctx.fillRect(o.x, oy + o.h - 6, o.w, 6);
+        ctx.fillStyle = "#f4efd3";
+        ctx.font = "bold 27px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("↓", o.x + o.w / 2, oy + 46);
       } else if (o.kind === "bird") {
         ctx.font = "26px serif";
         ctx.fillText("🦅", o.x + o.w / 2, oy + o.h / 2 + 8);
@@ -262,7 +323,15 @@ export function RunnerDash() {
 
     ctx.font = "34px serif";
     ctx.textAlign = "center";
-    ctx.fillText(grounded.current ? "🏃" : "🏃‍♂️", px, py.current);
+    ctx.save();
+    ctx.translate(px, py.current);
+    if (sliding) {
+      ctx.fillStyle = "#d58351";
+      ctx.fillRect(-15, -3, 44, 4);
+      ctx.scale(1.12, 0.55);
+    }
+    ctx.fillText(grounded.current ? "🏃" : "🏃‍♂️", 0, 0);
+    ctx.restore();
 
     ctx.fillStyle = "#1e3a5f";
     ctx.font = "bold 16px sans-serif";
@@ -290,6 +359,7 @@ export function RunnerDash() {
         height={H}
         className="game-canvas touch-canvas"
       />
+      <GameTouchBar gameId="kosu-macera" />
       {done && (
         <div className="game-over">
           <p>

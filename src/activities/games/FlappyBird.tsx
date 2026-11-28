@@ -41,7 +41,37 @@ export function flappyTuning(ease: number) {
   return { pipeGap: 128 + 60 * (1 - e), pipeSpd: 2.4 - 1.2 * (1 - e) };
 }
 
-type Pipe = { x: number; gapY: number; gap: number; scored: boolean };
+type Pipe = {
+  x: number;
+  gapY: number;
+  gap: number;
+  scored: boolean;
+  ring: boolean;
+  harmless: boolean;
+};
+
+export function flappyGate(pipe: Pipe, x: number, y: number, shield: boolean) {
+  const middle = pipe.gapY + pipe.gap / 2;
+  if (
+    pipe.ring &&
+    Math.abs(x - pipe.x - PIPE_W / 2) < 21 &&
+    Math.abs(y - middle) < 24
+  ) {
+    pipe.ring = false;
+    return "ring";
+  }
+  const inside = x + BIRD_R > pipe.x && x - BIRD_R < pipe.x + PIPE_W;
+  if (
+    inside &&
+    !pipe.harmless &&
+    (y - BIRD_R < pipe.gapY || y + BIRD_R > pipe.gapY + pipe.gap)
+  ) {
+    if (!shield) return "crash";
+    pipe.harmless = true;
+    return "shield";
+  }
+  return null;
+}
 
 function movePipes(list: Pipe[], dx: number) {
   for (const pipe of list) pipe.x -= dx;
@@ -66,6 +96,7 @@ export function FlappyBird() {
   const vy = useRef(0);
   const pipes = useRef<Pipe[]>([]);
   const pipesSpawned = useRef(0);
+  const shield = useRef(false);
   const particles = useRef<Particle[]>([]);
   const juiceRef = useRef(createGameJuice());
   const scoreRef = useRef(0);
@@ -88,6 +119,8 @@ export function FlappyBird() {
         gapY: randInt(90, H - gap - 100),
         gap,
         scored: false,
+        ring: (pipesSpawned.current - 1) % 4 === 0,
+        harmless: false,
       });
     },
     [pipeGap],
@@ -98,6 +131,7 @@ export function FlappyBird() {
     vy.current = 0;
     pipes.current = [];
     pipesSpawned.current = 0;
+    shield.current = false;
     spawnPipe(W + 80);
     particles.current = [];
     scoreRef.current = 0;
@@ -199,11 +233,28 @@ export function FlappyBird() {
       for (const pipe of pipes.current) {
         if (overRef.current) break;
         const gapTop = pipe.gapY;
-        const gapBot = pipe.gapY + pipe.gap;
-        const hitX = bx + BIRD_R > pipe.x && bx - BIRD_R < pipe.x + PIPE_W;
-        if (hitX && (birdTop < gapTop || birdBot > gapBot)) {
+        const ringX = pipe.x + PIPE_W / 2,
+          ringY = gapTop + pipe.gap / 2;
+        const contact = flappyGate(pipe, bx, byPos, shield.current);
+        if (contact === "ring") {
+          shield.current = true;
+          sounds.star();
+          fx.haptic("tick");
+          spawnBurst(particles.current, ringX, ringY, 12, [
+            "#ffda73",
+            "#fff6c9",
+          ]);
+          fx.popScore(bx + 30, byPos - 22, "Kalkan");
+        }
+        if (contact === "crash") {
           die(bx, byPos);
           break;
+        }
+        if (contact === "shield") {
+          shield.current = false;
+          sounds.pop();
+          fx.shakeScreen(3);
+          spawnBurst(particles.current, bx, byPos, 14, ["#b1edf2", "#fff6d1"]);
         }
         if (!pipe.scored && pipe.x + PIPE_W < bx - BIRD_R) {
           markScored(pipe);
@@ -244,6 +295,22 @@ export function FlappyBird() {
     for (const pipe of pipes.current) {
       const topH = pipe.gapY;
       const botY = pipe.gapY + pipe.gap;
+      if (pipe.ring) {
+        ctx.save();
+        const x = pipe.x + PIPE_W / 2,
+          y = topH + pipe.gap / 2;
+        ctx.strokeStyle = "#ac7045";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(x, y, 13, 20, 0.14, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = "#ffe898";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        ctx.fillStyle = "#fff8d4";
+        ctx.fillRect(x + 8, y - 17, 5, 5);
+        ctx.restore();
+      }
       const grad = ctx.createLinearGradient(pipe.x, 0, pipe.x + PIPE_W, 0);
       grad.addColorStop(0, "#22c55e");
       grad.addColorStop(0.5, "#4ade80");
@@ -270,6 +337,15 @@ export function FlappyBird() {
     const tilt = Math.min(0.6, Math.max(-0.5, vy.current * 0.06));
     ctx.save();
     ctx.translate(BIRD_X, by.current);
+    if (shield.current) {
+      ctx.fillStyle = "rgba(180,235,232,.28)";
+      ctx.strokeStyle = "#fff4ab";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(0, 0, BIRD_R + 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
     ctx.rotate(tilt);
     const scale = 1 + (flapAnim.current > 0 ? 0.12 : 0);
     ctx.scale(scale, scale);

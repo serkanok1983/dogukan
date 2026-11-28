@@ -3,7 +3,7 @@ import { finds, huntStep, startHunt } from "./island";
 const rest = { x: 0, forward: 0, jump: false, dig: false };
 
 describe("Sedef Koyu", () => {
-  it("sekiz emanete gerçek yürüyüş ve kazıyla ulaşılır, eski kazı tekrar sayılmaz", () => {
+  it("on emanete gerçek yürüyüş ve kazıyla ulaşılır, eski kazı tekrar sayılmaz", () => {
     const s = startHunt();
     const paths: [number, number][][] = [
       [],
@@ -23,6 +23,16 @@ describe("Sedef Koyu", () => {
         [-10, -1],
         [-6, 6],
         [5, 10.8],
+      ],
+      [
+        [5, 10],
+        [9, 10],
+      ],
+      [
+        [8, 10],
+        [-5, 6],
+        [-5, -5],
+        [-10, -7],
       ],
     ];
     let finishes = 0;

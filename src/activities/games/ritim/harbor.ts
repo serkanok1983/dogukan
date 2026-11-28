@@ -6,6 +6,8 @@ const nights = [
   ["#171936", "#b75965", "#ffb873", "#603b51"],
   ["#112843", "#336c84", "#b8f0d2", "#254851"],
   ["#1f1a40", "#674e89", "#ffd09a", "#4c3a61"],
+  ["#132d47", "#287575", "#ffc985", "#24505d"],
+  ["#37214c", "#b26069", "#ffe598", "#594c66"],
 ];
 
 function polygon(c: Ink, points: Point[], fill: string) {
@@ -256,6 +258,30 @@ export function buildHarbor(w: number, h: number, stage: number) {
   }
 
   // Each berth has a different landmark to sail towards.
+  if (stage === 3) {
+    c.save();
+    c.scale(w, h);
+    c.lineCap = "round";
+    for (const x of [0.19, 0.75]) {
+      line(c, x, 0.23, x, 0.39, "#234f53", 0.012);
+      for (const offset of [-0.14, -0.07, 0.07, 0.14])
+        line(c, x, 0.24, x + offset, 0.34, "#ffd99d", 0.004);
+    }
+    line(c, 0.02, 0.342, 0.98, 0.342, "#365853", 0.015);
+    c.restore();
+  }
+  if (stage === 4) {
+    c.save();
+    c.scale(w, h);
+    for (const x of [0.17, 0.74]) {
+      line(c, x, 0.38, x + 0.024, 0.20, "#61434f", 0.017);
+      line(c, x + 0.024, 0.20, x + 0.18, 0.25, "#724b52", 0.018);
+      line(c, x + 0.15, 0.245, x + 0.15, 0.307, "#463642", 0.004);
+      c.fillStyle = "#db9678";
+      c.fillRect(x + 0.118, 0.304, 0.068, 0.031);
+    }
+    c.restore();
+  }
   if (stage === 1) {
     const x = w * 0.34,
       y = h * 0.339;

@@ -7,6 +7,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
+import { memoryDeck, partnerCards, partners } from "./classics/cardPairs";
 import { shuffle } from "@/lib/utils";
 
 const GAME_SLUG = "hafiza-kartlari";
@@ -30,14 +31,15 @@ const HARD = [
   "🎸",
 ];
 
-type Level = { name: string; emoji: string; pairs: string[]; cols: number };
+type Level = { name: string; emoji: string; pairs: string[]; cols: number; related?: boolean };
 const LEVELS: Level[] = [
   { name: "Kolay", emoji: "🐣", pairs: EASY, cols: 3 },
   { name: "Orta", emoji: "🐥", pairs: MEDIUM, cols: 4 },
   { name: "Zor", emoji: "🦅", pairs: HARD, cols: 4 },
+  { name: "Eşini bul", emoji: "🔑", pairs: partnerCards, cols: 3, related:true },
 ];
 
-type Card = { id: number; emoji: string; matched: boolean };
+type Card = { id: number; pair:number; emoji: string; matched: boolean };
 
 export function MemoryGame() {
   const running = useGameRunning();
@@ -48,14 +50,18 @@ export function MemoryGame() {
   const [moves, setMoves] = useState(0);
   const [locked, setLocked] = useState(false);
   const submitted = useRef(false);
+  const waiting=useRef<ReturnType<typeof setTimeout>|null>(null);
+  const cancelTurn=()=>{if(waiting.current!==null){clearTimeout(waiting.current);waiting.current=null;}};
+  useEffect(()=>()=>{if(waiting.current!==null)clearTimeout(waiting.current);},[]);
 
   const level = levelIdx !== null ? LEVELS[levelIdx] : null;
 
   const startLevel = (idx: number) => {
+    cancelTurn();
     const lv = LEVELS[idx];
-    const deck = shuffle([...lv.pairs, ...lv.pairs]).map((emoji, id) => ({
+    const deck = shuffle(memoryDeck(lv.pairs,lv.related)).map((card, id) => ({
       id,
-      emoji,
+      ...card,
       matched: false,
     }));
     setLevelIdx(idx);
@@ -85,6 +91,7 @@ export function MemoryGame() {
   }, [won, levelIdx, scoreGame]);
 
   const backToMenu = () => {
+    cancelTurn();
     setLevelIdx(null);
     setCards([]);
     setFlipped([]);
@@ -99,7 +106,7 @@ export function MemoryGame() {
       setMoves((m) => m + 1);
       setLocked(true);
       const [a, b] = next;
-      if (cards[a].emoji === cards[b].emoji) {
+      if (cards[a].pair === cards[b].pair) {
         const allDone = cards.every((c, i) => c.matched || i === a || i === b);
         if (allDone) {
           sounds.win();
@@ -115,7 +122,8 @@ export function MemoryGame() {
         setLocked(false);
       } else {
         sounds.softWrong();
-        setTimeout(() => {
+        waiting.current = setTimeout(() => {
+          waiting.current=null;
           setFlipped([]);
           setLocked(false);
         }, 700);
@@ -144,7 +152,7 @@ export function MemoryGame() {
               <span className="gf-memory-level-emoji" aria-hidden>
                 {lv.emoji}
               </span>
-              <span>{lv.pairs.length} 🃏</span>
+              <span>{lv.related ? lv.name : `${lv.pairs.length} 🃏`}</span>
             </button>
           ))}
         </div>
@@ -184,6 +192,7 @@ export function MemoryGame() {
       <p className="round-label">
         {level.emoji} · 👆 {moves}
       </p>
+      {level.related && <p className="round-label" aria-label="Birlikte kullanılan eşleri bul">{level.pairs.map(first=><span key={first} style={{display:"inline-block",margin:"0 5px"}}>{first}·{partners[first]}</span>)}</p>}
       <div
         className="memory-grid"
         style={{

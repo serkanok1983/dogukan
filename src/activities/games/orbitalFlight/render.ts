@@ -191,6 +191,20 @@ export function renderFlight(
       c.lineTo(ox + dx * (d + 0.014 * phase), oy + dy * (d + 0.014 * phase));
       c.stroke();
     }
+  if (f.gate) {
+    const sz = 2.5 / (2 + f.gate.z), x = ox + f.gate.x * sz * scale, y = oy + f.gate.y * sz * scale;
+    const r = .29 * sz * scale;
+    c.save(); c.translate(x,y);
+    c.lineWidth = Math.max(2,r*.16); c.strokeStyle="#195760";
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.stroke();
+    c.lineWidth=Math.max(1.7,r*.055); c.strokeStyle="#87ffdb";
+    c.beginPath(); c.arc(0,0,r,0,Math.PI*2); c.stroke();
+    for(let i=0;i<8;i++){
+      c.rotate(Math.PI/4); c.fillStyle=i%2?"#ffe6a0":"#69dfbe";
+      c.fillRect(-r*.11,-r*1.09,r*.22,r*.13);
+    }
+    c.fillStyle="#e9ffe9"; c.beginPath();c.arc(0,0,2,0,Math.PI*2);c.fill();c.restore();
+  }
   for (const rock of [...f.rocks].sort((a, b) => b.z - a.z)) {
     const p = position(rock);
     const x = ox + p.x * scale,

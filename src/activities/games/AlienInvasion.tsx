@@ -17,23 +17,8 @@ type Shield = { x: number; y: number; health: number };
 
 const W = 340;
 const H = 500;
-const COLS = 7;
+import { formation, FLEETS } from "./classics/flight";
 const ROWS = 3;
-
-function createAliens(): Alien[] {
-  const aliens: Alien[] = [];
-  for (let row = 0; row < ROWS; row++) {
-    for (let col = 0; col < COLS; col++) {
-      aliens.push({
-        x: col * 0.12 + 0.08,
-        y: row * 0.1 + 0.08,
-        alive: true,
-        type: row,
-      });
-    }
-  }
-  return aliens;
-}
 
 function createShields(): Shield[] {
   const shields: Shield[] = [];
@@ -48,7 +33,7 @@ export function AlienInvasion() {
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
-  const [lives, setLives] = useState(3);
+  const [, setLives] = useState(3);
   const [done, setDone] = useState(false);
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
@@ -66,10 +51,14 @@ export function AlienInvasion() {
   const alienDir = useRef(1);
   const alienSpeed = useRef(0.003);
   const shootCooldown = useRef(0);
+  const fleet = useRef(0);
+  const [cleared, setCleared] = useState(false);
 
   const reset = useCallback(() => {
     playerX.current = 0.5;
-    aliens.current = createAliens();
+    fleet.current = 0;
+    setCleared(false);
+    aliens.current = formation(0);
     bullets.current = [];
     shields.current = createShields();
     particles.current = [];
@@ -87,6 +76,13 @@ export function AlienInvasion() {
     scoreGame.resetMilestones();
   }, [scoreGame]);
 
+  function nextFleet() {
+    const next = (fleet.current + 1) % FLEETS.length;
+    reset();
+    fleet.current = next;
+    aliens.current = formation(next);
+    alienSpeed.current += next * 0.00018;
+  }
   useGameBoot(reset);
 
   useEffect(() => {
@@ -127,6 +123,7 @@ export function AlienInvasion() {
 
     const onClick = (e: MouseEvent | TouchEvent) => {
       e.preventDefault();
+      onMove(e);
       shoot();
     };
     canvas.addEventListener("mousedown", onClick);
@@ -151,7 +148,7 @@ export function AlienInvasion() {
         alienSpeed.current += 0.0005;
         aliens.current.forEach((a) => {
           if (a.alive) a.y += 0.03;
-          if (a.y >= 0.78) {
+          if (a.alive && a.y >= 0.78) {
             overRef.current = true;
             setDone(true);
             sounds.gameOver();
@@ -190,6 +187,8 @@ export function AlienInvasion() {
               // Check win
               if (aliens.current.every((aa) => !aa.alive)) {
                 sounds.win();
+                setCleared(true);
+                overRef.current = true;
                 setDone(true);
               }
               return false;
@@ -299,6 +298,8 @@ export function AlienInvasion() {
       ctx.font = "bold 15px sans-serif";
       ctx.textAlign = "left";
       ctx.fillText(`🛸 ${scoreRef.current}`, 12, 28);
+      ctx.font = "bold 18px sans-serif";
+      ctx.fillText(FLEETS[fleet.current], 12, H - 9);
       ctx.textAlign = "right";
       ctx.font = "bold 18px sans-serif";
       ctx.fillText("❤️".repeat(Math.max(0, livesRef.current)), W - 12, 28);
@@ -324,8 +325,17 @@ export function AlienInvasion() {
       <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
       {done && (
         <div className="game-over">
-          <p>{lives <= 0 ? "🛸 Oyun bitti! " : "🎉 Kazandın! "}Puan: {score}</p>
-          <button type="button" className="btn-primary" onClick={reset}>Tekrar oyna</button>
+          <p>
+            {cleared ? "🎉 Filo geçildi! " : "🛸 Oyun bitti! "}Puan: {score}
+          </p>
+          {cleared && (
+            <button type="button" className="btn-primary" onClick={nextFleet}>
+              Sonraki filo ▶
+            </button>
+          )}
+          <button type="button" className="btn-primary" onClick={reset}>
+            Tekrar oyna
+          </button>
         </div>
       )}
     </div>

@@ -2,7 +2,7 @@ import type { PlayerId } from "@/lib/auth";
 import { getHighScore } from "@/lib/leaderboard";
 import { readProgressSnapshot } from "@/lib/progress/store";
 import { readJSON, skyCheckpointKey, writeJSON } from "@/lib/storage";
-import { DELIVERY_VOYAGE_STAGE, FIRST_VOYAGE_STAGE, KITE_VOYAGE_STAGE, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, SEED_VOYAGE_STAGE, TIDE_VOYAGE_STAGE } from "./dialogue";
+import { WEATHER_VOYAGE_STAGE, DELIVERY_VOYAGE_STAGE, FIRST_VOYAGE_STAGE, KITE_VOYAGE_STAGE, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, SEED_VOYAGE_STAGE, TIDE_VOYAGE_STAGE } from "./dialogue";
 import { createWorld, MAX_HEALTH, STAGES, STARTING_LIVES, type SkyWorld } from "./world";
 
 type Checkpoint = {
@@ -15,6 +15,7 @@ type Checkpoint = {
 
 // Island counts and finishing scores from the published editions, newest first.
 const earlierFinales = [
+  { islands: WEATHER_VOYAGE_STAGE, score: 77 },
   { islands: DELIVERY_VOYAGE_STAGE, score: 67 },
   { islands: KITE_VOYAGE_STAGE, score: 57 },
   { islands: TIDE_VOYAGE_STAGE, score: 47 },

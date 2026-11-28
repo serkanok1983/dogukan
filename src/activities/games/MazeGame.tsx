@@ -10,6 +10,7 @@ import { sounds } from "@/lib/sounds";
 import { playActionCue } from "./actionAudio";
 import {
   FLOORS,
+  WHEELS,
   nearAction,
   startFloor,
   stepWalk,
@@ -258,9 +259,7 @@ export function MazeGame() {
   const objective =
     hud.open === hud.total
       ? "Çıkışa git"
-      : hud.open === 0
-        ? "Altın çarkı bul"
-        : "Mavi çarkı bul";
+      : `${WHEELS[hud.open].name} çarkı bul`;
   return (
     <section className="gf-cistern" aria-label="Labirent">
       <header>
@@ -318,7 +317,7 @@ export function MazeGame() {
             role="dialog"
             aria-label="Sarnıcın çıkışı"
           >
-            <strong>Üç katın kapısı açıldı!</strong>
+            <strong>Dört katın kapısı açıldı!</strong>
             <button type="button" onClick={reset}>
               Tekrar gez
             </button>

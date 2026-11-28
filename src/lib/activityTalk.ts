@@ -5,7 +5,7 @@
  * `ACTIVITY_KNOWLEDGE[slug].talkQuestion` ile birebir aynıdır; bir test eşliği denetler.
  */
 export const TALK_QUESTIONS: Record<string, string> = {
-  "kup-vadisi": "Bir blok eksiltsen köprünün hangi ucuna hâlâ çıkabilirsin?",
+  "kup-vadisi": "Bir odan daha olsun istersen hangi malzemeden biraz daha toplarsın?",
   "prizma-kalesi": "Aynı koridora geriye dönerek bakınca soldaki kapıyı nerede görürsün?",
   "ada-komutani": "Üç madenlik iki gemi için limana kaç maden getirmelisin?",
   "fosil-sokagi": "Uçan tekme için önce ne yapman gerekiyor?",

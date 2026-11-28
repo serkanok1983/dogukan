@@ -1,10 +1,6 @@
 import { trace, type Citadel, type Wisp } from "./citadel";
 
-export const VIEW_W = 480,
-  VIEW_H = 352;
-const HORIZON = 155,
-  FOCAL = 295,
-  STRIPE = 2;
+const STRIPE = 2;
 type Ctx = CanvasRenderingContext2D;
 function polygon(c: Ctx, points: number[], color: string) {
   c.fillStyle = color;
@@ -154,17 +150,20 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   const { player: p, realm: r } = world;
   const dx = Math.cos(p.angle),
     dy = Math.sin(p.angle);
-  const horizon = HORIZON + (reduced ? 0 : Math.sin(world.stride) * 1.7);
+  const width = c.canvas.width, height = c.canvas.height;
+  const center = width / 2;
+  const focal = Math.max(width * 0.61, height * 0.54);
+  const horizon = height * 0.47 + (reduced ? 0 : Math.sin(world.stride) * 1.7);
   const sky = c.createLinearGradient(0, 0, 0, horizon);
   sky.addColorStop(0, r.sky);
   sky.addColorStop(1, r.light);
   c.fillStyle = sky;
-  c.fillRect(0, 0, VIEW_W, horizon + 1);
-  const floor = c.createLinearGradient(0, horizon, 0, VIEW_H);
+  c.fillRect(0, 0, width, horizon + 1);
+  const floor = c.createLinearGradient(0, horizon, 0, height);
   floor.addColorStop(0, r.dark);
   floor.addColorStop(1, "#162834");
   c.fillStyle = floor;
-  c.fillRect(0, horizon, VIEW_W, VIEW_H - horizon);
+  c.fillRect(0, horizon, width, height - horizon);
   // Perspective floor seams stay pinned to the world while the camera turns.
   c.lineWidth = 1;
   c.strokeStyle = "#b3d5db30";
@@ -186,19 +185,19 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
         d2 = 0.35;
       }
       c.beginPath();
-      c.moveTo(240 + (FOCAL * s1) / d1, horizon + (FOCAL * 0.5) / d1);
-      c.lineTo(240 + (FOCAL * s2) / d2, horizon + (FOCAL * 0.5) / d2);
+      c.moveTo(center + (focal * s1) / d1, horizon + (focal * 0.5) / d1);
+      c.lineTo(center + (focal * s2) / d2, horizon + (focal * 0.5) / d2);
       c.stroke();
     }
   const wall = texture(world),
-    depths = new Float32Array(VIEW_W / STRIPE);
+    depths = new Float32Array(Math.ceil(width / STRIPE));
   c.imageSmoothingEnabled = false;
-  for (let x = 0; x < VIEW_W; x += STRIPE) {
-    const cam = (x + STRIPE / 2 - VIEW_W / 2) / FOCAL;
+  for (let x = 0; x < width; x += STRIPE) {
+    const cam = (x + STRIPE / 2 - width / 2) / focal;
     const hit = trace(world, p.x, p.y, dx - dy * cam, dy + dx * cam);
-    const height = FOCAL / hit.depth;
+    const wallHeight = focal / hit.depth;
     depths[x / STRIPE] = hit.depth;
-    const top = horizon - height * 0.5;
+    const top = horizon - wallHeight * 0.5;
     c.drawImage(
       wall,
       Math.min(63, Math.floor(hit.face * 64)),
@@ -208,14 +207,14 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
       x,
       top,
       STRIPE + 0.1,
-      height,
+      wallHeight,
     );
     c.globalAlpha = Math.min(
       0.76,
       0.06 + hit.depth * 0.066 + (hit.side ? 0.13 : 0),
     );
     c.fillStyle = r.sky;
-    c.fillRect(x, top, STRIPE, height);
+    c.fillRect(x, top, STRIPE, wallHeight);
     c.globalAlpha = 1;
   }
   const entities: { x: number; y: number; kind: string; wisp?: Wisp }[] = [
@@ -235,17 +234,17 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     .sort((a, b) => b.z - a.z);
   for (const e of visible) {
     const gate = e.kind === "locked" || e.kind === "gate";
-    const h = (FOCAL / e.z) * (gate ? 0.96 : 0.67),
+    const h = (focal / e.z) * (gate ? 0.96 : 0.67),
       w = h * 0.8;
-    const left = 240 + (e.side * FOCAL) / e.z - w / 2;
+    const left = center + (e.side * focal) / e.z - w / 2;
     const top =
       horizon +
-      (FOCAL * 0.5) / e.z -
+      (focal * 0.5) / e.z -
       h -
       (gate
         ? 0
         : ((reduced ? 0.08 : 0.11 + 0.035 * Math.sin(world.time * 3 + e.x)) *
-            FOCAL) /
+            focal) /
           e.z);
     const tile = sprite(world, e.kind);
     const start = Math.max(0, Math.floor(left / STRIPE)),
@@ -259,7 +258,7 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
       if (run < 0) continue;
       c.save();
       c.beginPath();
-      c.rect(run * STRIPE, 0, (col - run) * STRIPE, VIEW_H);
+      c.rect(run * STRIPE, 0, (col - run) * STRIPE, height);
       c.clip();
       c.drawImage(tile, left, top, w, h);
       c.restore();
@@ -269,8 +268,12 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   // The pulse gauntlet and prism are drawn in camera space.
   const recoil = world.pulse / 0.19,
     bob = reduced ? 0 : Math.sin(world.stride * 0.5) * 3;
+  const handScale = Math.min(width / 430, height / 310);
+  const handX = width * 0.69, handY = height;
   c.save();
-  c.translate(bob, recoil * 9);
+  c.translate(handX + bob, handY + recoil * 9);
+  c.scale(handScale, handScale);
+  c.translate(-342, -352);
   polygon(c, [288, 352, 310, 307, 337, 283, 362, 287, 422, 352], "#121d2a");
   polygon(c, [301, 352, 315, 311, 336, 299, 350, 307, 361, 352], r.stone);
   polygon(
@@ -285,7 +288,7 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   );
   polygon(c, [329, 285, 337, 263, 346, 281, 339, 294], r.bright);
   c.restore();
-  const cx = 240,
+  const cx = center,
     cy = horizon;
   c.strokeStyle = "#e1fff3b8";
   c.lineWidth = 2;
@@ -303,7 +306,7 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     if (!reduced)
       polygon(
         c,
-        [336, 275, 240 - 3 * recoil, cy, 240 + 3 * recoil, cy, 344, 275],
+        [handX - 6 * handScale, handY - 77 * handScale, cx - 3 * recoil, cy, cx + 3 * recoil, cy, handX + 2 * handScale, handY - 77 * handScale],
         r.bright,
       );
     c.strokeStyle = r.bright;
@@ -335,14 +338,14 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   if (world.flash) {
     c.fillStyle = "#ff7b56";
     c.globalAlpha = world.flash * 0.44;
-    c.fillRect(0, 0, VIEW_W, VIEW_H);
+    c.fillRect(0, 0, width, height);
     c.globalAlpha = 1;
   }
   const cell = 5.5,
-    mx = 12,
+    mx = width - (world.realm.rows[0].length + 1) * cell - 10,
     my = 12;
   c.fillStyle = "#0b141de6";
-  c.fillRect(mx - 4, my - 4, 69, 47);
+  c.fillRect(mx - 4, my - 4, world.realm.rows[0].length * cell + 8, world.realm.rows.length * cell + 8);
   world.realm.rows.forEach((row, y) =>
     Array.from(row).forEach((ch, x) => {
       if (ch === "#") {

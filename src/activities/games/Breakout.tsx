@@ -11,6 +11,8 @@ import { GameTouchBar } from "@/components/GameTouchBar";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { playActionCue } from "./actionAudio";
 
+import { brickRoom } from "./classics/brickRooms";
+
 const GAME_SLUG = "tugla-kir";
 const GAME_W = 900;
 const GAME_H = 560;
@@ -31,6 +33,7 @@ export function Breakout() {
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
   const [won, setWon] = useState(false);
+  const [room, setRoom] = useState(1);
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
 
@@ -42,27 +45,31 @@ export function Breakout() {
   const overRef = useRef(false);
   const lastTs = useRef(0);
 
-  const createBricks = () => {
+  const createBricks = (stage: number) => {
+    const layout = brickRoom(stage);
     const bricks: Brick[] = [];
     const totalGap = BRICK_GAP * (BRICK_COLS - 1);
     const brickW = Math.floor((GAME_W - 44 - totalGap) / BRICK_COLS);
     const brickH = 24;
     for (let r = 0; r < BRICK_ROWS; r++) {
       for (let c = 0; c < BRICK_COLS; c++) {
+        const strength=Number(layout.rows[r][c]);
+        if (!strength) continue;
         bricks.push({
           x: 22 + c * (brickW + BRICK_GAP),
           y: 44 + r * (brickH + BRICK_GAP),
           w: brickW,
           h: brickH,
           color: `hsl(${(r * 48 + c * 12) % 360} 90% 58%)`,
-          status: 1,
+          status: strength,
         });
       }
     }
     bricksRef.current = bricks;
   };
 
-  const reset = () => {
+  const reset = (stage: number) => {
+    setRoom(stage);
     paddleRef.current = { x: GAME_W / 2 - 64, y: GAME_H - 34, w: 128, h: 14, speed: 610 };
     ballRef.current = { x: GAME_W / 2, y: GAME_H - 58, dx: 320, dy: -320, r: 9 };
     scoreRef.current = 0;
@@ -70,14 +77,14 @@ export function Breakout() {
     overRef.current = false;
     submitted.current = false;
     lastTs.current = 0;
-    createBricks();
+    createBricks(stage);
     setScore(0);
     setOver(false);
     setWon(false);
     scoreGame.resetMilestones();
   };
 
-  useGameBoot(reset);
+  useGameBoot(() => reset(1));
 
   useEffect(() => {
     if (over && !submitted.current) {
@@ -186,15 +193,18 @@ export function Breakout() {
             const fromTop = Math.abs(ball.y + ball.r - b.y);
             const fromBottom = Math.abs(b.y + b.h - (ball.y - ball.r));
             const m = Math.min(fromLeft, fromRight, fromTop, fromBottom);
-            if (m === fromLeft || m === fromRight) ball.dx *= -1;
-            else ball.dy *= -1;
-            b.status = 0;
+            if (m === fromLeft || m === fromRight) {
+              ball.dx *= -1;ball.x=m===fromLeft?b.x-ball.r:b.x+b.w+ball.r;
+            } else {
+              ball.dy *= -1;ball.y=m===fromTop?b.y-ball.r:b.y+b.h+ball.r;
+            }
+            b.status--;
             chain.current += 1;
             const multiple = Math.min(chain.current, 5);
-            const points = 10 * multiple;
+            const points = b.status ? 3 : 10 * multiple;
             playActionCue("glassBrick", [1, 1.125, 1.25, 1.5, 1.875][multiple - 1]);
             fx.burst(b.x + b.w / 2, b.y + b.h / 2, b.color, 18);
-            fx.popScore(b.x + b.w / 2, b.y + b.h / 2, multiple > 1 ? `×${multiple}   +${points}` : "+10");
+            fx.popScore(b.x + b.w / 2, b.y + b.h / 2, multiple > 1 ? `×${multiple}   +${points}` : `+${points}`);
             const previous = scoreRef.current;
             scoreRef.current += points;
             setScore(scoreRef.current);
@@ -235,6 +245,10 @@ export function Breakout() {
           ctx.fillRect(b.x + 2, b.y + 5, b.w, b.h);
           ctx.fillStyle = b.color;
           ctx.fillRect(b.x, b.y, b.w, b.h);
+          if (b.status>1){
+            ctx.strokeStyle="#ffe3a1";ctx.lineWidth=3;ctx.strokeRect(b.x+3,b.y+3,b.w-6,b.h-6);
+            ctx.fillStyle="#fff3c8";ctx.fillRect(b.x+b.w/2-7,b.y+6,3,b.h-12);ctx.fillRect(b.x+b.w/2+4,b.y+6,3,b.h-12);
+          }
           ctx.fillStyle = "rgba(16,19,56,0.28)";
           ctx.fillRect(b.x, b.y + b.h - 5, b.w, 5);
           ctx.fillStyle = "rgba(255,255,255,0.28)";
@@ -262,7 +276,7 @@ export function Breakout() {
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName} />
-        <p className="round-label">Breakout · hassas raket · hızlı refleks</p>
+        <p className="round-label">{room}. salon · {brickRoom(room).name}</p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
       </div>
       <div className="acelya-game-stage">
@@ -272,8 +286,8 @@ export function Breakout() {
       {over && (
         <div className="game-over">
           <p>{won ? "🎉 Tüm tuğlaları kırdın!" : "💥 Top düştü!"} Skor: {score}</p>
-          <button type="button" className="btn-primary" onClick={reset}>
-            Tekrar oyna
+          <button type="button" className="btn-primary" onClick={() => reset(won ? room+1 : room)}>
+            {won ? "Sıradaki salon" : "Tekrar oyna"}
           </button>
         </div>
       )}

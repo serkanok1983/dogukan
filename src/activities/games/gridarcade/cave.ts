@@ -63,6 +63,42 @@ export const CAVES = [
       "#############",
     ],
   },
+  { name: "Pompa Galerisi", rows: [
+    "#############",
+    "#P....#....C#",
+    "#.##O.#.##..#",
+    "#...C.#..O..#",
+    "###...#..##.#",
+    "#..O..D.....#",
+    "#S.##.#...C.#",
+    "#....C#.#..E#",
+    "#.....#.....#",
+    "#############",
+  ] },
+  { name: "Çifte Makas", rows: [
+    "#############",
+    "#P..O.#.C...#",
+    "#..##.#...#.#",
+    "#S....#.O.#C#",
+    "#.#...D...#.#",
+    "#..O..#.....#",
+    "#.###.#.##..#",
+    "#..S..#..C.E#",
+    "#.....#.....#",
+    "#############",
+  ] },
+  { name: "Obsidyen İskelesi", rows: [
+    "#############",
+    "#P....O.#..S#",
+    "#.##..C.#...#",
+    "#..S.#..O...#",
+    "#C...#......#",
+    "####D########",
+    "#...C..#...E#",
+    "#.#..O...#..#",
+    "#.....#....C#",
+    "#############",
+  ] },
 ] as const;
 
 export type Cave = GridState & {
@@ -76,10 +112,14 @@ export type Cave = GridState & {
   facing: Direction;
   name: string;
   moves: number;
+  switches: number;
 };
 export function createCave(level: number): Cave {
-  const layout = CAVES[(level - 1) % CAVES.length];
-  const mirror = Math.floor((level - 1) / CAVES.length) % 2 === 1;
+  // The original eight shifts retain their maps and orientations.
+  const shift = (level - 1) % (CAVES.length * 2);
+  const additions = CAVES.length - 4;
+  const layout = CAVES[shift < 8 ? shift % 4 : 4 + (shift - 8) % additions];
+  const mirror = shift < 8 ? shift >= 4 : shift >= 8 + additions;
   const cells = layout.rows.flatMap((row) =>
     mirror ? [...row].reverse() : [...row],
   );
@@ -101,6 +141,7 @@ export function createCave(level: number): Cave {
     needed: cells.filter((c) => c === "C").length,
     cores: 0,
     moves: 0,
+    switches: cells.filter(tile => tile === "S").length,
   };
 }
 
@@ -110,6 +151,7 @@ export function moveCave(game: Cave, dir: Direction): Signal {
   const [dx, dy] = VECTORS[dir];
   const next = game.player + dx + dy * CAVE_COLS;
   const tile = game.cells[next];
+  if (tile === "D") return "locked";
   if (tile === "#" || !tile) return "quiet";
   let sound: Signal = "quiet";
   if (tile === "E") {
@@ -121,6 +163,11 @@ export function moveCave(game: Cave, dir: Direction): Signal {
       return "quiet";
     game.cells[next + dx] = "O";
     sound = "push";
+  } else if (tile === "S") {
+    game.switches--;
+    game.score += 60;
+    if(game.switches === 0) game.cells = game.cells.map(cell => cell === "D" ? " " : cell);
+    sound = "relay";
   } else if (tile === "C") {
     game.cores++;
     game.score += 100;

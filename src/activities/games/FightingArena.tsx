@@ -15,6 +15,8 @@ import {
   ATTACKS,
   CHARS,
   FLOOR_Y,
+  chooseOpponent,
+  fighterJump,
   FPS,
   GRAVITY,
   JUMP_V,
@@ -117,7 +119,7 @@ export function FightingArena() {
   };
 
   const setupFighters = useCallback((playerChar: CharacterId, r: number) => {
-    const cpuChar: CharacterId = playerChar === "dogukan" ? "serkan" : "dogukan";
+    const cpuChar: CharacterId = chooseOpponent(playerChar, r);
     const hp = 100 + (r - 1) * 8;
     p1.current = makeFighter("p1", playerChar, 90, 1, true);
     cpu.current = makeFighter("cpu", cpuChar, STAGE_W - 130, -1, false);
@@ -177,7 +179,7 @@ export function FightingArena() {
 
   useGameBoot(() => {
     const logged = getPlayerId();
-    if (logged) pickChar(logged);
+    if (logged && !charLockedRef.current) pickChar(logged);
   });
 
   useEffect(() => {
@@ -421,10 +423,11 @@ export function FightingArena() {
         fireballReady.current = false;
       }
 
-      if (k.up && f.onGround && f.state !== "crouch") {
-        f.vy = JUMP_V;
-        f.onGround = false;
-        f.state = "jump";
+      if (fighterJump(f, k.up)) {
+        if (f.airJumpUsed) {
+          playActionCue("servo", 1.25);
+          spawnFloat(f.x + f.w / 2, f.y - 8, "Rüzgâr!", "#abf4d3", 0.8);
+        }
         sounds.jump();
         juiceRef.current.burst(f.x + f.w / 2, f.y + f.h, "#fff", 5, 2);
       }
@@ -708,9 +711,15 @@ export function FightingArena() {
         ctx.translate(-zx, -zy);
       }
 
-      paintArena(ctx, roundRef.current, frame.current, slowMo);
-      for (const f of [p1.current,cpu.current]) {
-        const altitude = Math.max(0,FLOOR_Y-f.y-f.h);
+      paintArena(
+        ctx,
+        roundRef.current,
+        frame.current,
+        slowMo,
+        p1.current.charId === "lalin" || cpu.current.charId === "lalin",
+      );
+      for (const f of [p1.current, cpu.current]) {
+        const altitude = Math.max(0, FLOOR_Y - f.y - f.h);
         ctx.fillStyle = "rgba(13,25,39,0.45)";
         ctx.beginPath();
         ctx.ellipse(f.x+f.w/2, FLOOR_Y+2, Math.max(10,24-altitude*.09), 5, 0, 0, Math.PI*2);
@@ -847,11 +856,11 @@ export function FightingArena() {
         ctx.globalAlpha = 0.35;
         for (const tr of pr.trail) {
           ctx.font = "16px serif";
-          ctx.fillText(pr.charId === "dogukan" ? "🔥" : "⚡", tr.x, tr.y + pr.h);
+          ctx.fillText(CHARS[pr.charId].fireEmoji, tr.x, tr.y + pr.h);
         }
         ctx.globalAlpha = 1;
         ctx.font = "24px serif";
-        ctx.fillText(pr.charId === "dogukan" ? CHARS.dogukan.fireEmoji : CHARS.serkan.fireEmoji, pr.x, pr.y + pr.h);
+        ctx.fillText(CHARS[pr.charId].fireEmoji, pr.x, pr.y + pr.h);
       }
       for (const ring of impactRings.current) {
         const t = 1 - ring.life / ring.maxLife;
@@ -1027,10 +1036,9 @@ export function FightingArena() {
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName}
       />
-      {!charLocked && (
-        <p className="round-label">
-          Dövüş Arenası · Doğukan vs Serkan · 3 raunt arcade
-        </p>
+      {!charLocked && <p className="round-label">Dövüş Arenası · Üç raunt</p>}
+      {!active && (
+        <p className="game-waiting">ℹ️ Başla&apos;ya basınca dövüş başlar</p>
       )}
       {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca dövüş başlar</p>}
 
@@ -1044,11 +1052,29 @@ export function FightingArena() {
             <button type="button" className="btn-primary fight-char-btn fight-char-serkan" onClick={() => pickChar("serkan")}>
               🦸 Serkan
             </button>
+            <button
+              type="button"
+              className="btn-primary fight-char-btn fight-char-lalin"
+              onClick={() => pickChar("lalin")}
+            >
+              🪶 Lalin · Çift zıpla
+            </button>
           </div>
         </div>
       )}
 
-      {charLocked && <p className="round-label">Raunt {round} · {announce}</p>}
+      {charLocked && (
+        <div className="fight-roster-bar">
+          <p className="round-label">
+            {CHARS[p1Char].name} · Raunt {round} · {announce}
+          </p>
+          {!over && (
+            <button type="button" aria-label="Dövüşçü seç" onClick={reset}>
+              🥋 Seç
+            </button>
+          )}
+        </div>
+      )}
 
       <div className="fight-stage">
         <canvas

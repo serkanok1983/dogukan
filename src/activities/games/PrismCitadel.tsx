@@ -78,6 +78,23 @@ export default function PrismCitadel() {
   useGameBoot(reset);
   useRegisterRestart(reset);
   useEffect(() => {
+    const screen = canvas.current;
+    if (!screen) return;
+    const resize = () => {
+      const { width, height } = screen.getBoundingClientRect();
+      if (!width || !height) return;
+      const scale = Math.min(window.devicePixelRatio || 1, 820 / Math.max(width, height));
+      screen.width = Math.max(2, Math.round(width * scale));
+      screen.height = Math.max(2, Math.round(height * scale));
+      const ctx = screen.getContext("2d");
+      if (ctx && world.current) drawCitadel(ctx, world.current, reduced.current);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(screen);
+    resize();
+    return () => observer.disconnect();
+  }, [reduced]);
+  useEffect(() => {
     const held = input.current,
       queued = taps.current;
     const clear = () => {
@@ -173,7 +190,7 @@ export default function PrismCitadel() {
           taps.current.clear();
           swipe.current = null;
         } else {
-          const message = "Üç diyarın geçitleri açıldı!";
+          const message = "Kaledeki bütün geçitler açıldı!";
           setEnd(message);
           void submitFinal(s.score, { level: s.level + 1 });
         }

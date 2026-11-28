@@ -46,6 +46,7 @@ type Props = {
   onAction: (next: Valley, say: string, tool: Tool, id: number) => void;
   onPose: (next: Valley) => void;
   onVoyage: () => void;
+  onForest: () => void;
 };
 const labels = {
   grass: "Çimen",
@@ -93,6 +94,7 @@ export function ValleyTrail({
   onAction,
   onPose,
   onVoyage,
+  onForest,
 }: Props) {
   const { cells, bricks, level, won, crystals } = world;
   const terrain = useMemo(
@@ -609,6 +611,9 @@ export function ValleyTrail({
           aria-label="Üstten bak"
         >
           <i aria-hidden>▦</i>Harita
+        </button>
+        <button type="button" aria-label="Orman Vadisi’ne git" onClick={() => { save(); onForest(); }}>
+          <i aria-hidden>🌲</i>Orman
         </button>
         <button
           type="button"

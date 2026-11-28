@@ -126,6 +126,14 @@ export function drawSector(
   reduced = false,
 ) {
   c.drawImage(chart(g), 0, 0);
+  for(const i of g.relays) {
+    const x=X+(i%COLS+.5)*TILE, y=Y+(Math.floor(i/COLS)+.5)*TILE;
+    c.save(); c.translate(x,y);
+    c.fillStyle="#765329";c.strokeStyle="#ffe6a2";c.lineWidth=1.8;
+    c.beginPath();c.moveTo(0,-8);c.lineTo(7,-3);c.lineTo(7,4);c.lineTo(0,8);c.lineTo(-7,4);c.lineTo(-7,-3);c.closePath();c.fill();c.stroke();
+    polygon(c,"#fff4b8",[[1,-5],[-4,1],[0,1],[-1,5],[4,-1],[1,-1]]);
+    c.restore();
+  }
   if (g.frostCell !== null) {
     const x = X + ((g.frostCell % COLS) + 0.5) * TILE,
       y = Y + (Math.floor(g.frostCell / COLS) + 0.5) * TILE;

@@ -28,6 +28,16 @@ const songs = [
       "2.10..0.",
     ],
   },
+  {
+    name: "Mercan Köprüsü",
+    bpm: 116,
+    bars: ["0.1.2.1.", "2..10.2.", "1.2.0.1.", "0.12.01.", "2.1.2.0.", "1..2012.", "2.1.0.2."],
+  },
+  {
+    name: "Gündoğumu Tersanesi",
+    bpm: 120,
+    bars: ["0.2.1.2.", "1.02.10.", "2.1.0.1.", "0.21.02.", "1.0.2.1.", "2.01.20.", "0.1.2.1.", "2.10.2.0"],
+  },
 ];
 
 type Passage = {
@@ -76,21 +86,21 @@ export type Voyage = {
   end: "complete" | "retry" | null;
 };
 
-export function castOff(): Voyage {
+export function castOff(passage = 0): Voyage {
   return {
-    passage: 0,
-    elapsed: 0,
+    passage,
+    elapsed: PASSAGES[passage].start,
     score: 0,
     combo: 0,
     best: 0,
     hits: 0,
-    notes: PASSAGES[0].notes.map(() => null),
+    notes: PASSAGES[passage].notes.map(() => null),
     last: null,
     end: null,
   };
 }
 
-export const hitWindow = (stage: number) => [0.235, 0.205, 0.18][stage];
+export const hitWindow = (stage: number) => [0.235, 0.205, 0.18][stage] ?? 0.17;
 export const comboGain = (combo: number) =>
   Math.min(3, 1 + Math.floor(combo / 5));
 

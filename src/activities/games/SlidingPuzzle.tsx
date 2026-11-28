@@ -1,53 +1,34 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useGameActive } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { sounds } from "@/lib/sounds";
 
-const GOAL = [1, 2, 3, 4, 5, 6, 7, 8, 0];
-const EMOJI = ["🚀", "🌟", "🍎", "🐶", "🎈", "🌸", "⭐", "🦋"];
-
-function shuffleBoard(): number[] {
-  const b = [...GOAL];
-  for (let i = 0; i < 40; i++) {
-    const empty = b.indexOf(0);
-    const moves = [empty - 1, empty + 1, empty - 3, empty + 3].filter(
-      (m) => m >= 0 && m < 9 && Math.abs((m % 3) - (empty % 3)) <= 1,
-    );
-    const pick = moves[Math.floor(Math.random() * moves.length)];
-    [b[empty], b[pick]] = [b[pick], b[empty]];
-  }
-  return b;
-}
-
-function canMove(board: number[], index: number): boolean {
-  const empty = board.indexOf(0);
-  const er = Math.floor(empty / 3);
-  const ec = empty % 3;
-  const r = Math.floor(index / 3);
-  const c = index % 3;
-  return (
-    (Math.abs(er - r) === 1 && ec === c) || (Math.abs(ec - c) === 1 && er === r)
-  );
-}
+import { ROUTES, canSlide, scrambleRoute } from "./classics/puzzleRoutes";
+import { speak } from "@/lib/speech";
 
 export function SlidingPuzzle() {
   const active = useGameActive();
   const running = useGameRunning();
-  const [board, setBoard] = useState(shuffleBoard);
+  const [stage, setStage] = useState(1);
+  const route=ROUTES[(stage-1)%ROUTES.length];
+  const {goal:GOAL, marks:EMOJI} = route;
+  const [board, setBoard] = useState(() => scrambleRoute(1));
   const [moves, setMoves] = useState(0);
 
   const won = board.every((v, i) => v === GOAL[i]);
 
-  const reset = useCallback(() => {
-    setBoard(shuffleBoard());
+  const advance = () => {
+    setStage(stage+1);
+    setBoard(scrambleRoute(stage+1));
     setMoves(0);
-  }, []);
+    speak(ROUTES[stage%ROUTES.length].name);
+  };
 
   const tap = (i: number) => {
     if (!running || board[i] === 0) return;
-    if (!canMove(board, i)) {
+    if (!canSlide(board, i)) {
       sounds.wrong();
       return;
     }
@@ -63,7 +44,7 @@ export function SlidingPuzzle() {
   const movable = useMemo(() => {
     const set = new Set<number>();
     board.forEach((v, i) => {
-      if (v !== 0 && canMove(board, i)) set.add(i);
+      if (v !== 0 && canSlide(board, i)) set.add(i);
     });
     return set;
   }, [board]);
@@ -72,10 +53,10 @@ export function SlidingPuzzle() {
     return (
       <div className="game-panel result-panel">
         <div className="result-emoji">🧩</div>
-        <h2>Puzzle tamam!</h2>
+        <h2>{route.name} tamamlandı.</h2>
         <p className="result-score">{moves} hamlede bitirdin</p>
-        <button type="button" className="btn-primary" onClick={reset}>
-          Tekrar oyna
+        <button type="button" className="btn-primary" onClick={advance}>
+          Sonraki rota
         </button>
       </div>
     );
@@ -84,7 +65,7 @@ export function SlidingPuzzle() {
   return (
     <div className="game-panel">
       <p className="round-label puzzle-goal-text">
-        <strong>Amaç:</strong> Emojileri aşağıdaki sıraya getir · Boş kare sağ altta
+        <strong>{stage}. rota · {route.name}</strong> · Taşları haritadaki sıraya getir
       </p>
       {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca puzzle karışır</p>}
 

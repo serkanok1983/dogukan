@@ -21,19 +21,21 @@ import {
   timeStamp,
   type Prix,
 } from "./grandprix/race";
-import { circuitMap, roadAt, ROAD } from "./grandprix/circuit";
+import { CIRCUITS, CIRCUIT_NAMES, ROAD } from "./grandprix/circuit";
+import { prixGarageKey, readJSON, writeJSON } from "@/lib/storage";
+import { PrixGarage } from "./grandprix/PrixGarage";
+import { readPrixGarage, type PrixGarageState } from "./grandprix/garage";
 import { renderPrix } from "./grandprix/view";
 import "./grandprix/prix.css";
 
 type Pedal = "gas" | "brake";
 
-const layout = circuitMap
-  .map((p) => `${p.x.toFixed(1)},${(-p.z).toFixed(1)}`)
-  .join(" ");
 function dashboard(s: Prix) {
-  const here = roadAt(s.distance);
-  const corner = cornerAdvice(s.distance, s.speed);
+  const here = CIRCUITS[s.track].roadAt(s.distance);
+  const corner = cornerAdvice(s.distance, s.speed, s.track);
   return {
+    track: s.track,
+    car: s.car,
     speed: Math.round(s.speed * 3.6),
     place: s.place,
     lap: s.lap,
@@ -79,9 +81,19 @@ export default function GrandPrix() {
   const wheelGrip = useRef({ startX: 0, range: 1, initial: 0 });
   const running = useGameRunning(),
     soundOn = useSettings((s) => s.soundOn);
-  const { submitFinal, reportLevel, resetMilestones } =
+  const { player, submitFinal, reportLevel, resetMilestones } =
     useGameScore("viraj-gp");
   const [hud, setHud] = useState(() => dashboard(newPrix()));
+  const saved = useRef(readPrixGarage(null));
+  const [garage, setGarage] = useState<{
+    state: PrixGarageState;
+    coast: HTMLImageElement | null;
+  } | null>(null);
+  const driving = running && !garage && !hud.done;
+  function store(next: PrixGarageState) {
+    saved.current = next;
+    if (player) writeJSON(prixGarageKey(player), next);
+  }
   const nextHud = useRef(0),
     ready = useRef(false);
   function clearInput() {
@@ -96,13 +108,20 @@ export default function GrandPrix() {
   }
   function reset() {
     clearInput();
-    race.current = newPrix();
+    race.current = newPrix(saved.current.track, saved.current.car);
+    setGarage(null);
     ready.current = true;
     nextHud.current = 0;
     setHud(dashboard(race.current));
     resetMilestones();
   }
-  useGameBoot(reset);
+  useGameBoot(() => {
+    if (player)
+      saved.current = readPrixGarage(
+        readJSON<unknown>(prixGarageKey(player), null),
+      );
+    reset();
+  });
   useEffect(() => {
     const el = canvas.current;
     if (!el) return;
@@ -137,15 +156,15 @@ export default function GrandPrix() {
     };
   }, []);
   useEffect(() => {
-    if (!running || hud.done || !soundOn) return;
-    engine.current = startRallyEngine("mercan");
+    if (!driving || !soundOn) return;
+    engine.current = startRallyEngine(hud.car);
     return () => {
       engine.current?.stop();
       engine.current = undefined;
     };
-  }, [running, hud.done, soundOn]);
+  }, [driving, hud.car, soundOn]);
   useEffect(() => {
-    if (!running || hud.done) return;
+    if (!driving) return;
     function keyboard(e: KeyboardEvent) {
       if (
         !keys.has(e.code) ||
@@ -166,8 +185,8 @@ export default function GrandPrix() {
       window.removeEventListener("blur", clearInput);
       clearInput();
     };
-  }, [running, hud.done]);
-  useGameLoop(running && !hud.done, (frames, now) => {
+  }, [driving]);
+  useGameLoop(driving, (frames, now) => {
     if (!ready.current) return;
     const s = race.current,
       k = pressed.current;
@@ -222,6 +241,11 @@ export default function GrandPrix() {
         reportLevel(1);
       }
       if (signal === "finish") {
+        if (s.time < (saved.current.records[s.track] ?? Infinity))
+          store({
+            ...saved.current,
+            records: { ...saved.current.records, [s.track]: s.time },
+          });
         playActionCue("jackpot");
         haptic("win");
         reportLevel(2);
@@ -293,7 +317,7 @@ export default function GrandPrix() {
         aria-label={label}
         className={`gf-gp-pedal gf-gp-${which}`}
         onPointerDown={(e) => {
-          if (!running || hud.done) return;
+          if (!driving) return;
           e.currentTarget.setPointerCapture(e.pointerId);
           setPedal(e.pointerId, which);
         }}
@@ -310,7 +334,7 @@ export default function GrandPrix() {
   return (
     <section className="gf-gp" aria-label="Viraj GP">
       <header className="gf-gp-bar">
-        <strong>Fener Burnu</strong>
+        <strong>{CIRCUIT_NAMES[hud.track]}</strong>
         <span>
           Tur {hud.lap}/{LAPS}
         </span>
@@ -318,22 +342,35 @@ export default function GrandPrix() {
         <time>{hud.time}</time>
       </header>
       <div className="gf-gp-view">
-        <canvas ref={canvas} aria-label="Fener Burnu yarış pisti" />
+        <canvas
+          ref={canvas}
+          aria-label={CIRCUIT_NAMES[hud.track] + " yarış pisti"}
+        />
+        <button
+          className="gf-gp-garage"
+          type="button"
+          onClick={() => {
+            clearInput();
+            setGarage({ state: saved.current, coast: panorama.current });
+          }}
+        >
+          Garaj
+        </button>
         <svg
           aria-label="Pist haritası"
           role="img"
-          viewBox="-16 -214 240 315"
+          viewBox={CIRCUITS[hud.track].viewBox}
           className="gf-gp-map"
         >
           <polygon
-            points={layout}
+            points={CIRCUITS[hud.track].outline}
             stroke="#131f26"
             strokeWidth="14"
             fill="none"
             strokeLinejoin="round"
           />
           <polygon
-            points={layout}
+            points={CIRCUITS[hud.track].outline}
             stroke="#f8efd8"
             strokeWidth="7"
             fill="none"
@@ -417,6 +454,18 @@ export default function GrandPrix() {
         {pedal("brake", "Fren")}
         {pedal("gas", "Gaz")}
       </div>
+      {garage && (
+        <PrixGarage
+          saved={garage.state}
+          coast={garage.coast}
+          back={() => setGarage(null)}
+          drive={(car, track) => {
+            store({ ...saved.current, car, track });
+            sounds.tap();
+            reset();
+          }}
+        />
+      )}
     </section>
   );
 }

@@ -35,11 +35,11 @@ function knowledge(
 const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
   "kup-vadisi": knowledge(
     "sayilar-sifir-ve-sayi-dogrusu",
-    "Yükseklik",
-    "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
-    "Yükseklik, bir yüzeyin tabandan ne kadar yukarıda olduğunu söyler.",
-    "Kitapları üst üste koyunca kulen masadan daha yükseğe çıkar.",
-    "Bir blok eksiltsen köprünün hangi ucuna hâlâ çıkabilirsin?",
+    "Malzeme hesabı",
+    "Ağaçtan odun, kayadan taş topla. İkisini birleştirip kazma yapabilirsin.",
+    "Bir yapıya başlamadan önce hangi malzemeden kaç tane gerektiğini sayabilirsin.",
+    "Oyuncak bloklarla dört duvar örerken kapı için nerede boşluk bırakacağını seçersin.",
+    "Bir odan daha olsun istersen hangi malzemeden biraz daha toplarsın?",
   ),
   "prizma-kalesi": knowledge(
     "bes-duyum",

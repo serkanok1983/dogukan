@@ -14,6 +14,7 @@ import {
   LAND,
   WIRE,
   createSector,
+  seal,
   steerSector,
   tickSector,
 } from "../sector";
@@ -35,6 +36,12 @@ const routes = [
   "dldddrdduullllllulldlruuuullddrrdrruurrdlldlldlddl",
   "dduullllddlrddlllllluuuuddddrrrrrrddrrrrlllluullllllddr",
   "lllddddllrrdrrrddllllluuulldldlluuuuuudddddddr",
+  "ddrrdrdrddllluldrrrruuuulddrrrdrrruruuuudddddd",
+  "ddddddrrrruuurruuurrrrdddddldlrr",
+  "ddrrrurrddrrruuurrddllllullldddduulllrrrddrrdrdrrrruu",
+  "ddlldldlddrrrurdlllluuuurddllldllluluuuudddddd",
+  "ddddddlllluuulluuulllldddddrdrll",
+  "ddlllullddllluuullddrrrrurrrdddduurrrlllddlldldlllluu",
 ];
 
 describe("Çekirdek Kuryesi", () => {
@@ -161,4 +168,24 @@ it("hareketteki bir kayadan yana sıyrılmak aynı düşüşte bir kere puan kaz
   expect(g.score).toBe(45);
   gravityStep(g);
   expect(g.dodged.has(place)).toBe(true);
+});
+
+it("iskeleler özgün emniyet hatları kurar, nöbetçinin odasındaki röle korunurken faz tamamlanamaz", () => {
+  const layouts = [4,5,6].map(level=>createSector(level));
+  expect(new Set(layouts.map(g=>Array.from(g.cells).join(""))).size).toBe(3);
+  for(const g of layouts){
+    expect(g.area).toBeLessThan((COLS-2)*(ROWS-2));
+    expect(g.relays.length).toBeGreaterThan(1);
+    expect(g.relays.every(i=>g.cells[i]===0)).toBe(true);
+    const last=g.relays.at(-1)!;
+    g.enemies=[{x:last%COLS+.5,y:Math.floor(last/COLS)+.5,vx:0,vy:0}];
+    // Close a small bay around the remaining beacon. Everything outside it is claimed.
+    const wires=[last-1,last+1,last-COLS,last+COLS];
+    wires.forEach(i=>{g.cells[i]=WIRE;g.trail.push(i);});
+    seal(g);
+    expect(g.claimed).toBeGreaterThan(g.goal);
+    expect(g.relays).toEqual([last]);
+    expect(g.phase).toBe("playing");
+    g.enemies=[];seal(g);expect(g.phase).toBe("won");
+  }
 });

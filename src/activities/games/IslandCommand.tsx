@@ -10,6 +10,7 @@ import { sounds } from "@/lib/sounds";
 import { expeditionEffect } from "./frontiers/expeditionAudio";
 import {
   DOCK,
+  MISSIONS,
   issueOrder,
   makeCommand,
   stepCommand,
@@ -129,15 +130,21 @@ export default function IslandCommand() {
     if (events.includes("win")) {
       reportLevel(s.level + 1);
       sounds.levelUp();
-      if (s.level < 2) {
+      if (s.level + 1 < MISSIONS.length) {
         world.current = makeCommand(s.level + 1, s.score);
-        const line = "Yeni kıyıda madeni işlet ve kuleleri yak.";
+        const line = world.current.relays.some((r) => r.shipyard)
+          ? "Anahtar işaretli tersaneyi yak. Limanın ve gemilerin onarılır."
+          : "Yeni kıyıda madeni işlet ve kuleleri yak.";
         setHint(line);
       } else {
-        const line = "Üç kıyının deniz yolu açıldı!";
+        const line = "Bütün kıyıların deniz yolu açıldı!";
         setEnd(line);
-        void submitFinal(s.score, { level: 3 });
+        void submitFinal(s.score, { level: s.level + 1 });
       }
+    }
+    if (events.includes("repair") && !s.done) {
+      setHint("Tersane filonu ve limanını onardı.");
+      expeditionEffect("crane");
     }
     if (events.includes("loss")) {
       const line = "Limanın kalkanı tükendi.";

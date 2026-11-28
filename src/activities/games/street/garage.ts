@@ -45,9 +45,38 @@ export const CARS = {
     boostTime: 2.9,
     hull: 4,
   },
+  kartal: {
+    name: "Kartal Prototip",
+    feature: "Uzun düzlükte güçlü motor",
+    paint: "#26c4bc",
+    cruise: 50,
+    turbo: 79,
+    shift: 10,
+    accel: 3.9,
+    boostTime: 2.6,
+    hull: 3,
+  },
+  bora: {
+    name: "Bora Ralli",
+    feature: "Çevik dört çeker",
+    paint: "#e9a94f",
+    cruise: 45,
+    turbo: 70,
+    shift: 13.5,
+    accel: 4,
+    boostTime: 2.6,
+    hull: 3,
+  },
 } as const;
 export type CarId = keyof typeof CARS;
-export const CAR_IDS: readonly CarId[] = ["mercan", "simsek", "poyraz", "kaya"];
+export const CAR_IDS: readonly CarId[] = [
+  "mercan",
+  "simsek",
+  "poyraz",
+  "kaya",
+  "kartal",
+  "bora",
+];
 
 export const TRACKS = {
   kiyi: {
@@ -98,6 +127,22 @@ export const TRACKS = {
     surface: "sand",
     scenery: 5,
   },
+  ruzgar: {
+    name: "Rüzgâr Deltası",
+    label: "Türbinler arasında hız şeridini bul",
+    length: 1940,
+    seconds: 49,
+    surface: "asphalt",
+    scenery: 6,
+  },
+  kemer: {
+    name: "Taş Kemer Rallisi",
+    label: "Kemerlerde slalom yap",
+    length: 1650,
+    seconds: 46,
+    surface: "gravel",
+    scenery: 7,
+  },
 } as const satisfies Record<
   string,
   {
@@ -119,6 +164,8 @@ export const ROUTES: readonly RouteId[] = [
   "kiyi",
   "gecit",
   "liman",
+  "ruzgar",
+  "kemer",
 ];
 export const CLASSIC: readonly TrackId[] = ["kiyi", "gecit", "liman"];
 export const routeName = (id: RouteId) =>

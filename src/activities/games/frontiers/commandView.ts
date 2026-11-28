@@ -72,6 +72,15 @@ function tower(c: Ctx, x: number, y: number, s: CommandWorld, i: number) {
   c.fillRect(x - 2, y - 30, 4, 16);
   const light = on ? "#92ffee" : "#ffe898";
   poly(c, [x - 6, y - 29, x, y - 39, x + 7, y - 29, x, y - 21], light);
+  if (relay.shipyard) {
+    c.strokeStyle = "#ffce84";
+    c.lineWidth = 3;
+    c.beginPath();
+    c.moveTo(x - 6, y - 9);
+    c.lineTo(x + 4, y - 19);
+    c.arc(x + 5, y - 20, 3, 0.4, 4.5);
+    c.stroke();
+  }
   if (on) {
     ring(c, x, y - 30, 11, 3, "#72ffe7");
   }

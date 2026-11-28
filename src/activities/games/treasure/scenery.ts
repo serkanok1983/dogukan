@@ -130,6 +130,33 @@ function shell(mesh: Mesh, x: number, z: number, a: number) {
     );
 }
 function landmarks(mesh: Mesh) {
+  // A copper chime and a pair of survey sails mark the two bearings on the captain's compass.
+  const harpY = terrainHeight(10.4, 10.4);
+  for (const x of [9.4, 11.5])
+    box(mesh, x, harpY, 10.4, 0.16, 2.15, 0.16, "#73523c");
+  box(mesh, 10.45, harpY + 2.08, 10.4, 2.32, 0.15, 0.19, "#b38350");
+  for (let i = 0; i < 4; i++) {
+    const x = 9.73 + i * 0.46,
+      len = 1.28 - i * 0.23;
+    box(mesh, x, harpY + 1.72, 10.4, 0.035, 0.4, 0.035, "#554e3f");
+    prism(mesh, x, harpY + 1.78 - len, 10.4, 0.095, len, 0.105, "#c88b55", 7);
+  }
+  for (const [x, ink] of [
+    [-13.1, "#d8825c"],
+    [-10.9, "#e9ca7a"],
+  ] as const) {
+    const y = terrainHeight(x, -8.8);
+    box(mesh, x, y, -8.8, 0.1, 1.85, 0.1, "#6c5745");
+    polygon(
+      mesh,
+      [
+        [x, y + 1.8, -8.8],
+        [x + 0.58, y + 0.6, -8.63],
+        [x, y + 0.49, -8.8],
+      ],
+      ink,
+    );
+  }
   for (const [x, z, h] of palms) palm(mesh, x, z, h);
   const boatY = terrainHeight(10, -8.2);
   loft(

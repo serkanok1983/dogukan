@@ -90,3 +90,42 @@ test("iki parmakla gaz ve analog direksiyon, ardından fren ve yeniden gaz", asy
   await expect.poll(speed).toBeGreaterThan(14);
   await touch("touchEnd");
 });
+
+test("garaj seçimi çizilen otomobili, haritayı ve sonraki girişi değiştirir", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2026-11-02T10:00:00+03:00"));
+  await page.addInitScript((keys) => {
+    sessionStorage.setItem(keys.loggedIn, "true");
+    sessionStorage.setItem(keys.player, "serkan");
+  }, KEYS);
+  await page.goto("aktivite/viraj-gp/");
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  const original = await page
+    .locator(".gf-gp-map polygon")
+    .first()
+    .getAttribute("points");
+  await page.getByRole("button", { name: "Garaj", exact: true }).tap();
+  const garage = page.getByRole("dialog", { name: "Viraj GP garajı" });
+  const pixels = () =>
+    garage
+      .locator("canvas")
+      .evaluate((c) => (c as HTMLCanvasElement).toDataURL());
+  const old = await pixels();
+  await garage.getByRole("button", { name: "Sonraki araba" }).tap();
+  await expect(garage.getByText("Kartal Prototip")).toBeVisible();
+  await expect.poll(async () => (await pixels()) !== old).toBe(true);
+  await garage.getByRole("button", { name: "Sonraki pist" }).tap();
+  await expect(garage.getByText("Tuz Ovası")).toBeVisible();
+  await garage.getByRole("button", { name: /Yarışa çık/ }).tap();
+  await expect(page.getByLabel("Tuz Ovası yarış pisti")).toBeVisible();
+  await expect(page.locator(".gf-gp-map polygon").first()).not.toHaveAttribute(
+    "points",
+    original!,
+  );
+  await page.reload();
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  await expect(page.getByLabel("Tuz Ovası yarış pisti")).toBeVisible();
+  await page.getByRole("button", { name: "Garaj", exact: true }).tap();
+  await expect(garage.getByText("Kartal Prototip")).toBeVisible();
+});

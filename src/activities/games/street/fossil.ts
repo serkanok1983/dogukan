@@ -2,6 +2,7 @@ export const DISTRICTS = [
   "Fosil İskelesi",
   "Kehribar Hangarı",
   "Volkan Garajı",
+  "Kristal Serası",
 ] as const;
 export const ZONE_LENGTH = 740;
 export type Dino = {
@@ -26,6 +27,8 @@ export type Spark = {
   color: string;
 };
 export type StreetEvent =
+  | "rescue"
+  | "pulse"
   | "counter"
   | "jab"
   | "strike"
@@ -70,6 +73,9 @@ export function newStreet() {
     score: 0,
     zone: 0,
     defeated: 0,
+    companion: false,
+    pulseCooldown: 0,
+    pulseFlash: 0,
     camera: 0,
     zoom: 1,
     stride: 0,
@@ -114,6 +120,13 @@ function sparks(s: Street, x: number, y: number, color: string) {
   }
 }
 
+// The amber pod appears beside the entrance of each later yard until rescued.
+export function podAt(s: Street) {
+  return s.zone > 0 && !s.companion
+    ? { x: s.zone * ZONE_LENGTH + 122, y: 0.55 }
+    : null;
+}
+
 export function streetPunch(s: Street): StreetEvent[] {
   if (s.done || s.attack > 0) return [];
   s.combo = s.chain > 0 ? (s.combo % 3) + 1 : 1;
@@ -136,6 +149,19 @@ export function streetPunch(s: Street): StreetEvent[] {
         ).x - s.x,
       ) || s.face;
   const events: StreetEvent[] = [s.move];
+  const pod = podAt(s);
+  if (pod && Math.abs(pod.x - s.x) < reach && Math.abs(pod.y - s.y) < 0.29) {
+    s.companion = true;
+    s.score += 120;
+    s.health = Math.min(6, s.health + 1);
+    sparks(s, pod.x, 239 + pod.y * 127 - 32, "#9fffea");
+    events.push("rescue");
+  }
+  if (s.companion && s.move === "kick" && s.pulseCooldown <= 0 && near.length) {
+    s.pulseCooldown = 3.4;
+    s.pulseFlash = 0.42;
+    events.push("pulse");
+  }
   for (const e of near) {
     if ((e.x - s.x) * s.face < -16) continue;
     const counter = e.windup > 0 && e.windup <= 0.32;
@@ -145,7 +171,13 @@ export function streetPunch(s: Street): StreetEvent[] {
       if (!events.includes("counter")) events.push("counter");
     }
     e.health = Math.max(0, e.health - (heavy ? 2 : 1) - Number(counter));
-    e.stun = counter ? 0.8 : heavy ? 0.56 : 0.28;
+    e.stun = events.includes("pulse")
+      ? 1.65
+      : counter
+        ? 0.8
+        : heavy
+          ? 0.56
+          : 0.28;
     e.windup = 0;
     e.recovery = 0.46;
     e.x += s.face * (heavy ? 21 : 9);
@@ -202,6 +234,8 @@ export function stepStreet(
   const events: StreetEvent[] = [];
   if (s.done) return events;
   s.time += dt;
+  s.pulseCooldown = Math.max(0, s.pulseCooldown - dt);
+  s.pulseFlash = Math.max(0, s.pulseFlash - dt);
   s.attack = Math.max(0, s.attack - dt);
   s.chain = Math.max(0, s.chain - dt);
   s.jump = Math.max(0, s.jump - dt);

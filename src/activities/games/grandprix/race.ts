@@ -1,4 +1,4 @@
-import { LENGTH, ROAD, roadAt } from "./circuit";
+import { CIRCUITS, LENGTH, ROAD, type CircuitId } from "./circuit";
 
 export const LAPS = 2;
 export const FINISH = LENGTH * LAPS;
@@ -12,8 +12,40 @@ export type Controls = { steer: number; gas: boolean; brake: boolean };
 export const neutral = (): Controls => ({ steer: 0, gas: false, brake: false });
 export const clamp = (x: number, min: number, max: number) =>
   Math.max(min, Math.min(max, x));
-export function newPrix() {
+export const GP_CARS = {
+  mercan: {
+    name: "Mercan GT",
+    hint: "Dengeli sürüş",
+    color: "#e65b37",
+    pull: 9.6,
+    brake: 17.5,
+    grip: 1,
+    steer: 1,
+  },
+  kartal: {
+    name: "Kartal Prototip",
+    hint: "Alçak gövde, güçlü hızlanma",
+    color: "#20bec0",
+    pull: 11.3,
+    brake: 19,
+    grip: 0.98,
+    steer: 1.05,
+  },
+  bora: {
+    name: "Bora Ralli",
+    hint: "Geniş lastik, sıkı yol tutuşu",
+    color: "#f6bc49",
+    pull: 9.3,
+    brake: 20,
+    grip: 1.24,
+    steer: 1.12,
+  },
+} as const;
+export type PrixCar = keyof typeof GP_CARS;
+export function newPrix(track: CircuitId = "fener", car: PrixCar = "mercan") {
   return {
+    track,
+    car,
     distance: 0,
     offset: -2.35,
     angle: 0,
@@ -43,13 +75,17 @@ export type Prix = ReturnType<typeof newPrix>;
 export type RaceSignal = "go" | "contact" | "pass" | "lap" | "finish" | "kerb";
 
 /** Read the approaching bend early enough to lift or brake before turn-in. */
-export function cornerAdvice(distance: number, speed: number) {
+export function cornerAdvice(
+  distance: number,
+  speed: number,
+  track: CircuitId = "fener",
+) {
   if (speed < 8) return null;
   let bend = 0;
   let brake = false;
   const preview = clamp(speed * 1.25, 16, 48);
   for (let ahead = 3; ahead <= preview; ahead += 7) {
-    const curve = roadAt(distance + ahead).curve;
+    const curve = CIRCUITS[track].roadAt(distance + ahead).curve;
     if (Math.abs(curve) < 0.022) continue;
     if (!bend) bend = Math.sign(curve);
     if (bend !== Math.sign(curve)) break;
@@ -66,6 +102,9 @@ export function stepPrix(s: Prix, control: Controls, dt: number): RaceSignal[] {
     if (s.lights === 0) events.push("go");
     return events;
   }
+  const { length: LENGTH, roadAt } = CIRCUITS[s.track],
+    FINISH = LAPS * LENGTH;
+  const vehicle = GP_CARS[s.car];
   const oldPlace = s.place,
     oldOffset = s.offset,
     oldDistance = s.distance;
@@ -78,7 +117,7 @@ export function stepPrix(s: Prix, control: Controls, dt: number): RaceSignal[] {
   const curve = roadAt(s.distance).curve;
   const cornerLoad = Math.abs(curve) * s.speed ** 2;
   const turnIn = Math.max(0, s.steering * Math.sign(curve));
-  const excessLoad = Math.max(0, cornerLoad - (8 + 27 * turnIn));
+  const excessLoad = Math.max(0, cornerLoad - vehicle.grip * (8 + 27 * turnIn));
   const resistance =
     0.8 +
     0.0035 * s.speed * s.speed +
@@ -86,7 +125,10 @@ export function stepPrix(s: Prix, control: Controls, dt: number): RaceSignal[] {
     Math.min(18, excessLoad * 0.58);
   s.speed = clamp(
     s.speed +
-      ((throttle ? 9.6 : 0) - (control.brake ? 17.5 : 0) - resistance) * dt,
+      ((throttle ? vehicle.pull : 0) -
+        (control.brake ? vehicle.brake : 0) -
+        resistance) *
+        dt,
     0,
     54,
   );
@@ -98,7 +140,8 @@ export function stepPrix(s: Prix, control: Controls, dt: number): RaceSignal[] {
   const towardsEdge = Math.max(0, Math.sign(oldOffset) * s.steering);
   const recovery =
     Math.sign(oldOffset) * Math.min(8, pastEdge * 2.6) * (1 - towardsEdge);
-  const wantSideSpeed = s.steering * sideSpeed - pushWide - recovery;
+  const wantSideSpeed =
+    s.steering * sideSpeed * vehicle.steer - pushWide - recovery;
   const targetAngle = clamp(
     Math.atan2(wantSideSpeed, Math.max(5, s.speed)),
     -0.64,

@@ -15,7 +15,7 @@ const spec: Cabinet<Cave> = {
       ? `${g.cores} çekirdek · Asansör açık`
       : `${g.cores} / ${g.needed} çekirdek`,
   objective: (g) =>
-    g.cores === g.needed
+    g.switches ? `Altın kolları indir. Kalan ${g.switches}.` : g.cores === g.needed
       ? "Işıklı asansöre gir."
       : "Turkuaz çekirdekleri topla. Düşüş okuna dikkat.",
   make: createCave,

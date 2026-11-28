@@ -31,7 +31,7 @@ const activities = MENU.flatMap(category =>
       group,
       info,
       cabinet,
-      nameForSearch: searchName(item.label),
+      nameForSearch: searchName(item.label + " " + item.slug.replaceAll("-", " ")),
     }];
   }),
 ).sort((a, b) =>

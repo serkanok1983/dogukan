@@ -60,7 +60,7 @@ const TreasureMap = dynamic(() => import("./games/TreasureMap").then((m) => m.Tr
 const RainCatcher = dynamic(() => import("./games/RainCatcher").then((m) => m.RainCatcher), { ssr: false, loading: GameSkeleton });
 const AlienInvasion = dynamic(() => import("./games/AlienInvasion").then((m) => m.AlienInvasion), { ssr: false, loading: GameSkeleton });
 const DinoDig = dynamic(() => import("./games/DinoDig").then((m) => m.DinoDig), { ssr: false, loading: GameSkeleton });
-const RoyalMatch = dynamic(() => import("./games/RoyalMatch").then((m) => m.RoyalMatch), { ssr: false, loading: GameSkeleton });
+const GardenGame = dynamic(() => import("./games/matchGarden/GardenGame"), { ssr: false, loading: GameSkeleton });
 
 const GEZEGENLER: ExploreItem[] = [
   { id: "mercury", emoji: "🌑", title: "1 · Merkür", fact: "Güneş'e en yakın gezegen. Gündüzü çok sıcak, gecesi çok soğuk." },
@@ -160,7 +160,7 @@ export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
   "yagmur-damlasi": () => <RainCatcher />,
   "uzayli-istilasi": () => <AlienInvasion />,
   "dinozor-kazi": () => <DinoDig />,
-  "royal-match": () => <RoyalMatch />,
+  "royal-match": () => <GardenGame />,
   // Faz 1 yeni etkinlikler
   "ses-avi": () => <ExerciseSession slug="ses-avi" skill="tr.ses-ayirt" />,
   "guvenli-yol": () => <ExerciseSession slug="guvenli-yol" skill="hb.guvenli" />,

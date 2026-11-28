@@ -40,12 +40,28 @@ export function rallyGarageKey(player: PlayerId): string {
   return `dogukan-rally-garage-v1:${player}`;
 }
 
+export function prixGarageKey(player: PlayerId): string {
+  return `dogukan-prix-garage-v1:${player}`;
+}
+
+export function gardenKey(player: PlayerId): string {
+  return `dogukan-garden-v1:${player}`;
+}
+
 export function treasureKey(player: PlayerId): string {
   return `dogukan-hazine-v1:${player}`;
 }
 
 export function valleyKey(player: PlayerId): string {
   return `dogukan-valley-v1:${player}`;
+}
+
+export function frontierKey(player: PlayerId): string {
+  return `dogukan-valley-forest-v1:${player}`;
+}
+
+export function valleyRegionKey(player: PlayerId): string {
+  return `dogukan-valley-region-v1:${player}`;
 }
 
 export function skyCheckpointKey(player: PlayerId): string {

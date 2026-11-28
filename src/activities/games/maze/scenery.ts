@@ -7,7 +7,7 @@ import {
   type Point,
 } from "../sky/geometry";
 import { createSceneLayer } from "../sky/sceneLayer";
-import { type Cistern, type Floor } from "./cistern";
+import { WHEELS, type Cistern, type Floor } from "./cistern";
 
 const TILE = 3,
   HEIGHT = 3.65;
@@ -296,7 +296,7 @@ function architecture(f: Floor) {
   return tiles;
 }
 
-const wheelColors = ["#e7ae43", "#62c8cc"];
+
 function fixtures(w: Cistern, reduced: boolean) {
   const mesh: Mesh = [];
   w.floor.wheels.forEach((point, i) => {
@@ -311,7 +311,7 @@ function fixtures(w: Cistern, reduced: boolean) {
       1.1 + 0.36 * Math.cos(a) * 0.58,
       z + 0.36 * Math.cos(a) * 0.81,
     ];
-    const color = opened ? "#638e84" : wheelColors[i];
+    const color = opened ? "#638e84" : WHEELS[i].color;
     for (let j = 0; j < 10; j++) {
       const a = a0 + (2 * Math.PI * j) / 10;
       beam(mesh, pos(a), pos(a + Math.PI / 5), 0.082, color);
@@ -328,7 +328,7 @@ function fixtures(w: Cistern, reduced: boolean) {
     const x = p.x * TILE,
       z = p.z * TILE,
       lift = w.lift[i] * 2.8,
-      col = wheelColors[i];
+      col = WHEELS[i].color;
     for (let n = 0; n < 7; n++)
       box(mesh, x, lift, z - 1.32 + n * 0.44, 0.11, 2.75, 0.1, metal);
     for (const y of [0.23, 1.35, 2.55])

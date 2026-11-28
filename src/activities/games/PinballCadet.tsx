@@ -12,6 +12,7 @@ import { playActionCue } from "./actionAudio";
 import "./pinball/table.css";
 import { launchShot, rideShooter, type Shot, newConstellation, strikeSatellite, targetStar, GUIDES, reflectGuide, tableArt, launcher, bumper, paddle, chromeBall } from "./pinball/table";
 
+import { crossOrbit, newRescue, saveDrain, showOrbit } from "./pinball/rescue";
 
 const GAME_SLUG = "pinball-space-cadet";
 const W = 900;
@@ -42,6 +43,7 @@ export function PinballCadet() {
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [lit, setLit] = useState(0);
+  const [orbitHud, setOrbitHud] = useState(newRescue);
   const [over, setOver] = useState(false);
   const submitted = useRef(false);
   const scoreRef = useRef(0);
@@ -54,9 +56,17 @@ export function PinballCadet() {
   const launchPower = useRef(0);
   const shot = useRef<Shot | null>(null);
   const mission = useRef(newConstellation());
-  const lamps = useRef(new Map<Bumper,number>());
-  const trail = useRef<{x:number;y:number}[]>([]);
-  const ballRef = useRef<Ball>({ x: W - 42, y: H - 54, vx: 0, vy: 0, r: 9, active: false });
+  const rescue = useRef(newRescue());
+  const lamps = useRef(new Map<Bumper, number>());
+  const trail = useRef<{ x: number; y: number }[]>([]);
+  const ballRef = useRef<Ball>({
+    x: W - 42,
+    y: H - 54,
+    vx: 0,
+    vy: 0,
+    r: 9,
+    active: false,
+  });
 
   const resetBall = () => {
     ballRef.current = { x: W - 42, y: H - 54, vx: 0, vy: 0, r: 9, active: false };
@@ -75,6 +85,8 @@ export function PinballCadet() {
     submitted.current = false;
     mission.current = newConstellation();
     setLit(0);
+    rescue.current = newRescue();
+    setOrbitHud({ ...rescue.current });
     lamps.current.clear();
     resetBall();
     resetMilestones();
@@ -155,10 +167,19 @@ export function PinballCadet() {
             playActionCue("rail", 1.25);
           }
         } else {
+          const from = { x: b.x, y: b.y };
           b.vy += GRAVITY * dt;
           b.x += b.vx * dt;
           b.y += b.vy * dt;
           b.vx *= 0.999;
+
+          const bonus = crossOrbit(rescue.current, from, b, b.r);
+          if (bonus) {
+            setOrbitHud({ ...rescue.current });
+            addScore(bonus, b.x, b.y - 16);
+            playActionCue(bonus === 500 ? "jackpot" : "checkpoint");
+            fx.burst(b.x, b.y, "#a2fff0", 14);
+          }
 
           if (b.x < b.r) {
             b.x = b.r;
@@ -233,11 +254,17 @@ export function PinballCadet() {
           flipperHit(rightPivot, rightAngle);
 
           if (b.y > H + 32) {
-            livesRef.current -= 1;
+            if (saveDrain(rescue.current)) {
+              setOrbitHud({ ...rescue.current });
+              fx.popScore(W / 2, H * 0.62, "TOP KURTULDU");
+              playActionCue("checkpoint");
+            } else {
+              livesRef.current -= 1;
+              sounds.gameOver();
+            }
             setLives(livesRef.current);
             fx.shakeScreen(10);
             fx.flashScreen(0.25);
-            sounds.gameOver();
             if (livesRef.current <= 0) {
               overRef.current = true;
               setOver(true);
@@ -250,6 +277,7 @@ export function PinballCadet() {
 
       ctx.drawImage(plate,0,0);
       launcher(ctx, launchPower.current);
+      showOrbit(ctx, rescue.current);
       for (const [i, bp] of BUMPERS.entries()) {
         const heat = lamps.current.get(bp) ?? 0;
         bumper(ctx,bp,heat);
@@ -280,12 +308,28 @@ export function PinballCadet() {
   return (
     <div className="game-panel canvas-game acelya-game fullscreen-game gf-cadet">
       <div className="acelya-hud">
-        <ScoreHud score={score} selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName} />
-        <div className="gf-cadet-dash"><p className="round-label">♥ {lives} · ✦ {lit}/3</p><span>Yıldızlı hedefleri vur</span></div>
-        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca masa aktif olur</p>}
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <div className="gf-cadet-dash">
+          <p className="round-label">
+            ♥ {lives} · ✦ {lit}/3
+          </p>
+          <span>
+            {orbitHud.shield
+              ? "🛡 Top koruması"
+              : `Halkadan geç · ${orbitHud.index + 1}/3`}
+          </span>
+        </div>
+        {!active && (
+          <p className="game-waiting">
+            ℹ️ Başla&apos;ya basınca masa aktif olur
+          </p>
+        )}
       </div>
       <div className="acelya-game-stage">
         <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />

@@ -1,5 +1,11 @@
 import { gradient, polygon, ellipse, line, type Brush } from "./art";
-import { type Street, type Dino, jumpHeight, ZONE_LENGTH } from "./fossil";
+import {
+  type Street,
+  type Dino,
+  jumpHeight,
+  podAt,
+  ZONE_LENGTH,
+} from "./fossil";
 
 const YARD = [
   {
@@ -25,6 +31,14 @@ const YARD = [
     mid: "#59465c",
     trim: "#ff8271",
     deck: "#4b414f",
+  },
+  {
+    sky: ["#252f52", "#699197", "#f6c99a"],
+    haze: "#68827c",
+    dark: "#355a59",
+    mid: "#567a68",
+    trim: "#9df6c0",
+    deck: "#626863",
   },
 ];
 
@@ -101,6 +115,53 @@ function backdrop(c: Brush, s: Street) {
         line(c, "#806c68", 2, [x + 20, 143 + j * 11, x + 137, 143 + j * 11]);
       c.fillStyle = t.trim;
       c.fillRect(x + 28, 116, 58, 3);
+    } else if (s.zone === 3) {
+      polygon(c, "#8db8a480", [
+        x,
+        210,
+        x,
+        147,
+        x + 39,
+        92,
+        x + 110,
+        84,
+        x + 158,
+        133,
+        x + 158,
+        209,
+      ]);
+      line(c, "#9ec8b0", 5, [
+        x,
+        210,
+        x,
+        146,
+        x + 39,
+        92,
+        x + 110,
+        84,
+        x + 158,
+        133,
+        x + 158,
+        210,
+      ]);
+      line(c, "#667e71", 4, [x + 52, 207, x + 51, 138, x + 66, 90]);
+      for (let j = 0; j < 5; j++) {
+        const bx = x + j * 29 + 12,
+          top = 143 + Math.sin(i + j) * 18;
+        polygon(c, "#579b86", [
+          bx - 9,
+          204,
+          bx - 12,
+          top + 18,
+          bx,
+          top,
+          bx + 12,
+          top + 16,
+          bx + 7,
+          205,
+        ]);
+        polygon(c, "#add6ac", [bx - 12, top + 18, bx, top, bx - 1, top + 51]);
+      }
     } else {
       polygon(c, t.mid, [x - 10, 213, x + 4, 109, x + 24, 109, x + 41, 213]);
       polygon(c, t.dark, [x + 6, 114, x + 25, 114, x + 36, 211, x + 16, 211]);
@@ -382,6 +443,52 @@ function dinosaur(c: Brush, s: Street, e: Dino) {
   }
 }
 
+function amberPod(c: Brush, s: Street) {
+  const pod = podAt(s);
+  if (!pod) return;
+  c.save();
+  c.translate(pod.x - s.camera, 239 + pod.y * 127);
+  ellipse(c, 0, 1, 26, 6, "#142e386b");
+  polygon(
+    c,
+    "#8e5943",
+    [-23, -4, -29, -28, -12, -57, 8, -66, 26, -42, 23, -12, 13, -3],
+  );
+  polygon(c, "#f1b459", [-22, -7, -25, -27, -10, -53, 6, -60, 3, -26, -4, -8]);
+  polygon(c, "#ffdb85", [5, -56, 11, -46, 7, -31, 22, -41, 20, -23, 6, -10]);
+  ellipse(c, -2, -29, 12, 7, "#607d65");
+  ellipse(c, 8, -35, 8, 7, "#607d65");
+  ellipse(c, 11, -36, 2, 2, "#e8fbb6");
+  c.restore();
+}
+function companion(c: Brush, s: Street) {
+  if (!s.companion) return;
+  c.save();
+  c.translate(
+    s.x - s.camera - s.face * 37,
+    239 + s.y * 127 - 10 + Math.sin(s.time * 5) * 4,
+  );
+  c.scale(s.face, 1);
+  polygon(
+    c,
+    "#529b8e",
+    [-17, -4, -31, -15, -24, -14, -10, -10, 0, -15, 8, -9, 11, -4],
+  );
+  ellipse(c, -4, -10, 14, 9, "#7fceb9");
+  ellipse(c, 9, -18, 10, 8, "#a2e3c0");
+  polygon(c, "#dba368", [-6, -17, -4, -27, 2, -17, 4, -26, 8, -20]);
+  ellipse(c, 12, -20, 2, 2, "#26474c");
+  for (const x of [-10, 1]) line(c, "#90c8ae", 4, [x, -4, x - 1, 1, x + 3, 1]);
+  if (s.pulseFlash > 0) {
+    c.strokeStyle = "#adffe9";
+    c.lineWidth = 2.5;
+    c.beginPath();
+    c.ellipse(15, -16, (0.43 - s.pulseFlash) * 200 + 8, 14, 0, 0, Math.PI * 2);
+    c.stroke();
+  }
+  c.restore();
+}
+
 export function drawStreet(c: Brush, s: Street, motion = true) {
   c.save();
   if (motion && s.shake > 0)
@@ -390,6 +497,8 @@ export function drawStreet(c: Brush, s: Street, motion = true) {
   c.save();
   c.translate(0, 239 * (1 - s.zoom));
   c.scale(s.zoom, s.zoom);
+  amberPod(c, s);
+  companion(c, s);
   const actors = [...s.enemies].sort((a, b) => a.y - b.y);
   let drawn = false;
   for (const e of actors) {

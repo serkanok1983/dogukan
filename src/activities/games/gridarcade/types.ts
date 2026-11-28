@@ -14,6 +14,7 @@ export type Signal =
   | "trace"
   | "freeze"
   | "thaw"
+  | "relay"
   | "dodge"
   | "seal"
   | "core"

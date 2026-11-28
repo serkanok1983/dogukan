@@ -9,6 +9,7 @@ import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
 import { playActionCue } from "./actionAudio";
 import {
+  belt,
   clamp,
   launch,
   quota,
@@ -25,6 +26,7 @@ const status = (f: Flight) => ({
   score: f.score,
   hull: f.hull,
   cleared: f.cleared,
+  passed: f.passed,
   ready: f.recharge === 0,
   done: f.done,
 });
@@ -33,6 +35,7 @@ const initial = {
   score: 0,
   hull: 3,
   cleared: 0,
+  passed: 0,
   ready: true,
   done: false,
 };
@@ -145,6 +148,10 @@ export default function OrbitRun() {
         case "crystal":
           playActionCue("prism");
           break;
+        case "gate":
+          playActionCue("checkpoint");
+          haptic("tick");
+          break;
         case "echo":
           playActionCue("riposte");
           haptic("tick");
@@ -189,17 +196,19 @@ export default function OrbitRun() {
       y: clamp((e.clientY - b.y - b.height / 2) / s, 0.75),
     };
   };
-  const line = `${hud.wave}. kuşak. ${hud.hull} can. ${hud.cleared} kristal, hedef ${quota(hud.wave)}. ${hud.score} puan. ${hud.ready ? "Kalkan hazır." : "Kalkan doluyor."}`;
+  const lane = belt(hud.wave);
+  const line = `${hud.wave}. kuşak. ${lane.name}. ${lane.gates ? `Turkuaz geçitler: ${hud.passed}/${lane.gates}.` : ""} ${hud.hull} can. ${hud.cleared} kristal, hedef ${quota(hud.wave)}. ${hud.score} puan. ${hud.ready ? "Kalkan hazır." : "Kalkan doluyor."}`;
   return (
     <section className="gf-orbit" aria-label={line}>
       <header>
-        <span>Kuşak {hud.wave}</span>
+        <span title={lane.name}>Kuşak {hud.wave}</span>
         <span aria-label={`${hud.hull} can`}>♥ {hud.hull}</span>
         <span>
-          ◈ {hud.cleared}/{quota(hud.wave)}
+          ◈ {Math.min(hud.cleared,quota(hud.wave))}/{quota(hud.wave)} {lane.gates > 0 && <b aria-label="geçit">◎ {hud.passed}/{lane.gates}</b>}
         </span>
         <span>{hud.score} puan</span>
       </header>
+      <div className="gf-orbit-belt">{lane.name}{lane.gates > 0 && " · Turkuaz halkanın içinden geç"}</div>
       <canvas
         ref={canvas}
         aria-label={HELP}

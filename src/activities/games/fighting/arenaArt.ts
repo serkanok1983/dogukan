@@ -14,6 +14,7 @@ export function paintArena(
   round: number,
   frame: number,
   final: boolean,
+  windTemple = false,
 ) {
   const accent = ["#e89c76", "#95d3d8", "#d69aee"][(round - 1) % 3];
   const sky = c.createLinearGradient(0, 0, 0, FLOOR_Y);
@@ -54,6 +55,72 @@ export function paintArena(
         c.fillStyle = j % 3 === 1 ? "#ebe1b047" : "#a4e5dc44";
         c.fillRect(x + 3, base - h + 7 + j * 9, 6 + (j % 2) * 3, 1.5);
       }
+    }
+  }
+  if (windTemple) {
+    const breeze = Math.sin(frame * 0.027);
+    for (const x of [37, 146, 267]) {
+      const y = 259 + (x % 3) * 8;
+      shape(
+        c,
+        [x - 37, y, x + 39, y, x + 33, y + 8, x + 15, y + 32, x - 14, y + 26],
+        "#6e817d",
+      );
+      shape(
+        c,
+        [
+          x - 38,
+          y,
+          x - 15,
+          y - 5,
+          x + 29,
+          y - 5,
+          x + 41,
+          y,
+          x + 25,
+          y + 4,
+          x - 20,
+          y + 4,
+        ],
+        "#c1c6a4",
+      );
+      c.fillStyle = "#6a685e";
+      c.fillRect(x - 2, y - 62, 3, 62);
+      shape(
+        c,
+        [
+          x + 1,
+          y - 59,
+          x + 24 + breeze * 4,
+          y - 50,
+          x + 39,
+          y - 54 + breeze * 3,
+          x + 24,
+          y - 39,
+          x + 1,
+          y - 45,
+        ],
+        "#77bcaa",
+      );
+      shape(
+        c,
+        [
+          x - 5,
+          y - 21,
+          x - 22,
+          y - 21,
+          x - 7,
+          y - 38,
+          x + 6,
+          y - 38,
+          x + 23,
+          y - 21,
+        ],
+        "#4e7771",
+      );
+      c.fillStyle = "#a5ad8e";
+      c.fillRect(x - 12, y - 20, 4, 17);
+      c.fillRect(x + 10, y - 20, 4, 17);
     }
   }
   // The lit pylons and suspended stands sit on a separate plane behind the ring.
@@ -151,9 +218,9 @@ function limb(
 export function paintFighter(c: Ctx, f: Fighter, frame: number) {
   c.save();
   const cool = f.charId === "dogukan",
-    metal = cool ? "#518cac" : "#bc7250",
-    light = cool ? "#a9f4ea" : "#ffdd96";
-  const dark = cool ? "#304a68" : "#63424c",
+    metal = f.charId === "lalin" ? "#589e8e" : cool ? "#518cac" : "#bc7250",
+    light = f.charId === "lalin" ? "#d3ffe0" : cool ? "#a9f4ea" : "#ffdd96";
+  const dark = f.charId === "lalin" ? "#385a68" : cool ? "#304a68" : "#63424c",
     charge =
       f.attackPhase === "active"
         ? 1
@@ -265,7 +332,19 @@ export function paintFighter(c: Ctx, f: Fighter, frame: number) {
     metal,
   );
   shape(c, [-5, -64, 11, -68, 12, -64, 8, -60, 0, -60], light);
-  if (cool)
+  if (f.charId === "lalin") {
+    shape(
+      c,
+      [-9, -70, -24, -84, -13, -81, -17, -89, -2, -77, 7, -71],
+      "#a6e3ca",
+    );
+    shape(c, [-9, -52, -24, -50, -30, -37, -15, -42, -4, -48], "#6db9ad");
+    shape(
+      c,
+      [-14, -42, -22, -35, -35, -37, -29, -33, -18, -32, -6, -44],
+      "#ccebc4",
+    );
+  } else if (cool)
     shape(c, [-10, -66, -13, -75, -6, -73, 1, -77, 4, -73, -4, -68], light);
   else shape(c, [-9, -68, -15, -67, -13, -60, -10, -64, -5, -65], light);
   c.restore();

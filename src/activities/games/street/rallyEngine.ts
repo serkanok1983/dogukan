@@ -19,6 +19,14 @@ const engines = {
   },
   poyraz: { wave: "sine", idle: 142, revs: 5.4, harmonic: 1.505, cutoff: 2200 },
   kaya: { wave: "sawtooth", idle: 56, revs: 2.7, harmonic: 2.49, cutoff: 480 },
+  kartal: {
+    wave: "sawtooth",
+    idle: 86,
+    revs: 4.4,
+    harmonic: 2.51,
+    cutoff: 1100,
+  },
+  bora: { wave: "triangle", idle: 64, revs: 3.8, harmonic: 1.51, cutoff: 730 },
 } as const satisfies Record<
   CarId,
   {

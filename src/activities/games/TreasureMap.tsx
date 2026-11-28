@@ -60,7 +60,7 @@ function readHud(s: Hunt) {
       ? finds[s.lastFound].name
       : s.flash
         ? "Kumu yokladın. Pusulayı izle."
-        : (target?.hint ?? "Sekiz emaneti de buldun."),
+        : (target?.hint ?? "On emaneti de buldun."),
     found: discovery,
     water: s.water,
   };
@@ -310,8 +310,8 @@ export function TreasureMap() {
             role="dialog"
             aria-label="Koleksiyon tamam"
           >
-            <h2>Kaptanın pusulası</h2>
-            <p>Sekiz emanet de çantanda.</p>
+            <h2>Yıldız haritası</h2>
+            <p>On emanet de çantanda.</p>
             <button type="button" onClick={() => setComplete(false)}>
               Adada dolaş
             </button>

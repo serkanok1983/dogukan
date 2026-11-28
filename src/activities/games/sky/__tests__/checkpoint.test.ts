@@ -113,6 +113,8 @@ it.each([
   { level: 18, score: 57, next: "Uçurtma Çayırı", source: "puan" },
   { level: 21, score: 67, next: "Yosun Koyu", source: "seviye" },
   { level: 21, score: 67, next: "Yosun Koyu", source: "puan" },
+  { level: 24, score: 77, next: "İmbat İstasyonu", source: "seviye" },
+  { level: 24, score: 77, next: "İmbat İstasyonu", source: "puan" },
 ])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
   const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level >= 9 && { islandCount: level }) };

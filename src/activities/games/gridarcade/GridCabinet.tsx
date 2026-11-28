@@ -112,6 +112,11 @@ export function GridCabinet<G extends GridState>({
           haptic("win");
           burst(18, ["#b5eaff", "#e2ffff"]);
           break;
+        case "relay":
+          expeditionEffect("circuit", 1.32);
+          haptic("win");
+          burst(22, ["#fff1a8", "#80fbc5"]);
+          break;
         case "seal":
           expeditionEffect("circuit");
           haptic("win");
