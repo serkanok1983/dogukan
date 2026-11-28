@@ -1,0 +1,219 @@
+.gf-hunt {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  width: min(100%, 1200px);
+  height: calc(100dvh - 50px - var(--safe-top) - var(--safe-bottom));
+  min-height: 210px;
+  margin: auto;
+  background: #143b3e;
+  color: #fff3d8;
+  font:
+    800 18px/1.2 var(--font-nunito),
+    sans-serif;
+  user-select: none;
+}
+.gf-hunt-world {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: #74bac7;
+}
+.gf-hunt-world canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.gf-hunt-compass,
+.gf-hunt-mapbutton,
+.gf-hunt-clue {
+  position: absolute;
+  background: #183a37ed;
+  border: 1px solid #dfbc799c;
+  border-radius: 9px;
+  color: #fff1ce;
+}
+.gf-hunt-compass {
+  top: 8px;
+  left: 8px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+}
+.gf-hunt-compass i {
+  display: inline-block;
+  color: #ffcb73;
+  font: 900 21px/1 system-ui;
+}
+.gf-hunt button {
+  font: inherit;
+  cursor: pointer;
+}
+.gf-hunt-mapbutton {
+  top: 6px;
+  right: 7px;
+  min-width: 65px;
+  min-height: 56px;
+}
+.gf-hunt-clue {
+  bottom: 8px;
+  left: 8px;
+  right: auto;
+  max-width: calc(100% - 16px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+}
+.gf-hunt-clue strong {
+  color: #ffd37c;
+  white-space: nowrap;
+}
+.gf-hunt-clue[data-found="true"] {
+  background: #77501c;
+  color: #fff4b6;
+}
+.gf-hunt-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-evenly;
+  gap: 8px;
+  width: min(100%, 560px);
+  margin: auto;
+  padding: 3px 8px;
+  box-sizing: border-box;
+}
+.gf-hunt-controls .gf-street-stick {
+  width: clamp(74px, 16vmin, 106px);
+  height: clamp(74px, 16vmin, 106px);
+  min-width: 74px;
+  min-height: 74px;
+  flex-shrink: 0;
+  background: radial-gradient(circle, #63877f, #234f50 68%);
+  border-color: #93b6a6;
+  touch-action: none;
+}
+.gf-hunt-controls button {
+  display: grid;
+  place-content: center;
+  min-height: 72px;
+  width: clamp(76px, 22vw, 150px);
+  touch-action: manipulation;
+  border: 2px solid #8eb7a6;
+  border-radius: 14px;
+  background: #265956;
+  color: #f8eed4;
+}
+.gf-hunt-controls button:last-child {
+  background: #88573a;
+  border-color: #dab47a;
+}
+.gf-hunt-controls button[data-near="true"] {
+  background: #e4b858;
+  color: #342b1c;
+}
+.gf-hunt-controls i {
+  font: 900 25px/1 system-ui;
+}
+.gf-hunt-chart {
+  width: min(450px, 96vw);
+  max-height: 94dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  padding: 12px;
+  background: #eff0d5;
+  color: #203c3e;
+  border: 2px solid #527e71;
+  border-radius: 12px;
+  font:
+    800 18px/1.2 var(--font-nunito),
+    sans-serif;
+}
+.gf-hunt-chart::backdrop {
+  background: #0a252ac7;
+}
+.gf-hunt-chart header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.gf-hunt-chart h2,
+.gf-hunt-chart p,
+.gf-hunt-finish h2,
+.gf-hunt-finish p {
+  margin: 0;
+}
+.gf-hunt-chart svg {
+  display: block;
+  width: 100%;
+  height: min(51dvh, 340px);
+  background: #92c7c1;
+  border-radius: 8px;
+  margin: 6px auto;
+}
+.gf-hunt-chart button,
+.gf-hunt-finish button {
+  font: inherit;
+  min-height: 56px;
+  border-radius: 8px;
+  padding: 0 12px;
+  background: #275554;
+  color: #fff2d2;
+  border: 1px solid #98b19b;
+}
+.gf-hunt-finish {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-content: center;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: #163d3bec;
+}
+.gf-hunt-finish h2,
+.gf-hunt-finish p {
+  width: 100%;
+}
+@media (max-height: 390px) {
+  .gf-hunt-chart {
+    padding: 5px 10px;
+  }
+  .gf-hunt-chart svg {
+    height: 40dvh;
+  }
+  .gf-hunt-clue {
+    bottom: 4px;
+  }
+}
+
+.gf-hunt-chart p {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gf-hunt-chart summary {
+  display: list-item;
+  padding: 16px 4px;
+  min-height: 56px;
+  box-sizing: border-box;
+  cursor: pointer;
+}
+.gf-hunt-chart ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.gf-hunt-chart li {
+  padding: 4px 8px;
+  background: #d8e0c4;
+  border-radius: 5px;
+}

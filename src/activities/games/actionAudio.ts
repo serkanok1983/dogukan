@@ -32,6 +32,9 @@ const texture = (
 const patches = {
   checkpoint: [light(660, 660, .13, .12), light(990, 990, .19, .13, .08)],
   speedStrip: [texture(200, 810, .33, .17, .22, .5), light(510, 1450, .24, .08, .065)],
+  shovel: [texture(920, 240, .16, .18, .65, .52), light(390, 100, .08, .12, .12)],
+  sandStep: [texture(910, 590, .068, .06, .75, .83)],
+  shallows: [texture(920, 1850, .18, .12, .85, .49), light(480, 790, .13, .054, .03)],
   stoneBed: [texture(720, 135, .14, .24, .43, .53), light(250, 105, .11, .13)],
   deckBoards: [texture(590, 210, .125, .18, .18, .42), light(960, 310, .12, .16, .07)],
   stoneSteps: [texture(560, 210, .08, .19, .33, .45), light(680, 320, .11, .15, .08), light(850, 425, .13, .15, .16)],

@@ -60,8 +60,12 @@ export function GameFrame({
   const [showMoves, setShowMoves] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const heldByOverlay = useRef(false);
+  const pauseRequested = useRef(false);
   const running = started && active;
   const cabinet = CABINETS.find((item) => item.slug === slug);
+  useEffect(() => {
+    if (!paused) pauseRequested.current = false;
+  }, [paused]);
 
   useEffect(() => {
     setClockContext({ slug, kind, running });
@@ -93,7 +97,8 @@ export function GameFrame({
   };
 
   const onPause = () => {
-    if (!started || paused) return;
+    if (!started || paused || pauseRequested.current) return;
+    pauseRequested.current = true;
     clearTimers();
     setCount(null);
     setShowMoves(false);
@@ -166,6 +171,9 @@ export function GameFrame({
           type="button"
           className="gf-pause-btn"
           onClick={onPause}
+          onPointerUp={(e) => {
+            if (e.pointerType === "touch" && !e.isPrimary) onPause();
+          }}
           disabled={!started}
           aria-label="Durdur"
         >

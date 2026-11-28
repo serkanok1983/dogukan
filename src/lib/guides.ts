@@ -12,7 +12,7 @@ export const GUIDES: Record<string, Guide> = {
     type: "Atari oyunu",
     intro: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
     short: "Köprü kur, vinçle uzan ve feneri yak!",
-    controls: ["Yürü, Kaz veya Kur aracını seçip kareye dokun. Kur ile bir yapı seç, uygun karede basılı tutup önizle. Feneri yakınca serbest inşa açılır."],
+    controls: ["Sol çubukla dolaş, etrafına bakmak için manzarayı sürükle. Kaz ile malzeme topla, Kur ile yapı seç. İki kristalle feneri yak. İskeleden başka vadiye geçebilir ve yapılarına geri dönebilirsin."],
     learn: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
   },
   "prizma-kalesi": {
@@ -52,9 +52,9 @@ export const GUIDES: Record<string, Guide> = {
   },
   "viraj-gp": {
     type: "Pist yarışı",
-    intro: "Gazı basılı tut, direksiyonu kaydır ve dönüşten önce fren yap.",
+    intro: "Gazı tut. Ok yönüne dokun ya da direksiyonu kaydır. Turuncu işarette frenle.",
     short: "Direksiyonu çevir, iki turda damalı bayrağa ulaş!",
-    controls: ["Bir parmağınla gazı tutarken öbürüyle direksiyonu kaydır.", "Frenle viraja yavaş gir. Klavyede yön oklarıyla sür."],
+    controls: ["Bir parmağınla gazı tut. Öbürüyle sağa veya sola bas, ince dönüş için direksiyonu kaydır.", "Frenle viraja yavaş gir. Klavyede yön oklarıyla sür."],
     learn: "Hızın ve direksiyonu çevirme açın dönüş çizgisini değiştirir.",
   },
   "ritim-rihtimi": {
@@ -265,11 +265,11 @@ export const GUIDES: Record<string, Guide> = {
     short: "Sepeti kaydır, yıldızları yakala, bombadan kaç!",
   },
   labirent: {
-    type: "Labirent Oyunu",
-    intro: "Ok tuşları veya kaydırarak karakteri labirentten çıkar. Duvarlara çarpma!",
-    controls: ["← → ↑ ↓ veya kaydırma", " Hedefe ulaşınca yeni tur"],
-    learn: "Yön bulma ve uzamsal düşünme: bir yol planlar ve adım adım izlersin.",
-    short: "Yolu bul, labirentten çık!",
+    type: "Yeraltı keşfi",
+    intro: "Sarnıçta dolaş ve çarkı bul. Çarkı çevirince su kapısı açılır.",
+    controls: ["Sol çubukla yürü, sağa veya sola sürükleyerek bak. Çarkın yanında Kullan düğmesine dokun.","Yolunu görmek için Harita’yı aç. Klavyede W/A/S/D ile yürü, sağ ve sol okla bak, E ile kullan."],
+    learn: "Döndüğünde duvarlar ve işaretler başka bir açıdan görünür. Haritadaki konumları değişmez.",
+    short: "Çarkı çevir, su kapısından çık!",
   },
   "hizli-matematik": {
     type: "Matematik Oyunu",
@@ -605,10 +605,10 @@ export const GUIDES: Record<string, Guide> = {
   },
   "hazine-haritasi": {
     type: "Harita Oyunu",
-    intro: "İşaretleri ve yönleri okuyarak başlangıçtan hazineye giden yolu planla.",
-    controls: ["Haritadaki ipuçlarını incele", "Yönünü seç ve yolu adım adım izle"],
+    intro: "Sedef Koyu’nda pusulayı ve haritayı kullan. İşaretin yanındaki kumu kaz, kayıp sekiz emaneti bul.",
+    controls: ["Sol çubukla yürü. Etrafına bakmak için manzarayı kaydır.", "Haritadan kıyıyı incele. Çarpıyı bulunca Kaz düğmesine bas.", "Klavyede oklarla yürü, Q ve E ile bak, boşlukla zıpla, F ile kaz."],
     learn: "Haritalar gerçek alanları küçültülmüş simge, yön ve göreli konumlarla gösteren modellerdir.",
-    short: "Okları izle, hazineyi bul!",
+    short: "Adada dolaş, işareti bulunca kaz!",
   },
   // ==================== Faz 1 yeni etkinlikler ====================
   "ses-avi": {

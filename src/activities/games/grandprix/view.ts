@@ -1,5 +1,5 @@
-import { LENGTH, ROAD, roadAt } from "./circuit";
-import type { Prix } from "./race";
+import { angleDelta, LENGTH, ROAD, roadAt } from "./circuit";
+import { clamp, type Prix } from "./race";
 import { addTrackside } from "./trackside";
 
 type Point = { x: number; y: number; z: number };
@@ -236,8 +236,12 @@ export function renderPrix(
     follow = Math.max(8.4, (focal * 3.65) / (h * 0.37)),
     cameraHeight = (follow * h * 0.37) / focal;
   const r = roadAt(s.distance),
-    base = groundPoint(r, s.offset * 0.83);
-  const yaw = r.yaw + s.angle * 0.42,
+    base = groundPoint(r, s.offset * 0.72);
+  const ahead = roadAt(s.distance + Math.min(16, s.speed * 0.34));
+  const yaw =
+      r.yaw +
+      clamp(angleDelta(ahead.yaw, r.yaw) * 0.34, -0.16, 0.16) +
+      s.angle * 0.23,
     sin = Math.sin(yaw),
     cos = Math.cos(yaw);
   const camX = base.x - follow * Math.sin(r.yaw),

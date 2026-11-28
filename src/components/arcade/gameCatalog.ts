@@ -20,12 +20,12 @@ export function searchName(value: string) {
   return value.toLocaleLowerCase("tr").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replaceAll("ı", "i").trim();
 }
 
-export const games = MENU.flatMap(category =>
+const activities = MENU.flatMap(category =>
   category.items.flatMap(item => {
     const info = getActivityInfo(item.slug);
-    if (!info || explorePanels.has(item.slug)) return [];
+    if (!info) return [];
     const cabinet = cabinets.get(item.slug);
-    const group = cabinet ? "cabinet" : info.kind === "arcade" ? "classic" : "learn";
+    const group = cabinet ? "cabinet" : explorePanels.has(item.slug) ? "explore" : info.kind === "arcade" ? "classic" : "learn";
     return [{
       ...item,
       group,
@@ -38,13 +38,18 @@ export const games = MENU.flatMap(category =>
   (a.cabinet?.index ?? CABINETS.length) - (b.cabinet?.index ?? CABINETS.length) ||
   a.label.localeCompare(b.label, "tr"),
 );
-export type CatalogGame = (typeof games)[number];
+export type CatalogGame = (typeof activities)[number];
+export const games = activities.filter(game => game.group !== "explore");
 
-export function visibleGames(father: boolean, familyEnabled: boolean) {
-  return games.filter(game =>
+export function visibleActivities(father: boolean, familyEnabled: boolean) {
+  return activities.filter(game =>
     (father || !game.info.hidden) &&
     (game.info.world !== "baba" || father || familyEnabled),
   );
+}
+
+export function visibleGames(father: boolean, familyEnabled: boolean) {
+  return visibleActivities(father, familyEnabled).filter(game => game.group !== "explore");
 }
 
 export function gameMatches(game: CatalogGame, filter: GameFilter, normalizedSearch: string) {

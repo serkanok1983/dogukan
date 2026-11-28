@@ -20,6 +20,8 @@ import { expeditionEffect } from "./frontiers/expeditionAudio";
 import { readJSON, valleyKey, writeJSON } from "@/lib/storage";
 import {
   act,
+  sail,
+  shoreName,
   buildSites,
   plans,
   type Blueprint,
@@ -30,11 +32,12 @@ import {
   type Valley,
 } from "./voxel/valley";
 import { drawLens, paint, pickCell } from "./voxel/render";
+import { ValleyTrail } from "./voxel/ValleyTrail";
 import { BlueprintShelf } from "./voxel/BlueprintShelf";
 import { playBuildSound } from "./voxel/buildAudio";
 import "./voxel/valley.css";
 
-const HELP = "İki kristali kaz. Suya köprü kur ve fenere yürü.";
+const HELP = "Çubukla yürü. Etrafına bakmak için ekranı sürükle.";
 type Aim = {
   pointer: number;
   startX: number;
@@ -57,11 +60,14 @@ export default function CubeValley() {
   const running = useGameRunning(),
     { resetMilestones, submitFinal } = useGameScore("kup-vadisi");
   const [world, setWorld] = useState<Valley>(() => valley(1));
+  const [map, setMap] = useState(false),
+    [ready, setReady] = useState(false);
   const [tool, setTool] = useState<Tool>("walk"),
-    [plan, setPlan] = useState<Blueprint>("bridge"),
+    [plan, setPlan] = useState<Blueprint>("block"),
     [shelf, setShelf] = useState(false),
     [turn, setTurn] = useState(0),
     [selected, select] = useState(29);
+  const [voyage, setVoyage] = useState(false);
   const [hint, setHint] = useState(HELP),
     [reset, setReset] = useState(false);
   const canvas = useRef<HTMLCanvasElement>(null),
@@ -88,6 +94,7 @@ export default function CubeValley() {
       setWorld(saved);
       select(saved.pilot);
     }
+    setReady(true);
     resetMilestones();
   });
   function keep(next: Valley) {
@@ -225,7 +232,7 @@ export default function CubeValley() {
       observer.disconnect();
       pref.removeEventListener("change", update);
     };
-  }, []);
+  }, [map]);
   useEffect(() => {
     onPaint();
   }, [world, turn, selected, tool, plan]);
@@ -252,14 +259,24 @@ export default function CubeValley() {
       return;
     select(id);
     const result = act(previous, tool, id, plan);
+    if (result.world !== previous) delete result.world.explorer;
+    applyResult(result.world, result.say, tool, id);
+  }
+  function applyResult(next: Valley, say: string, tool: Tool, id: number) {
+    const previous = currentWorld.current;
+    const result = { world: next, say };
     if (result.say) {
-      setHint(result.say);
+      setHint(
+        !map && next.crystals === 2 && next.crystals > previous.crystals
+          ? "İki kristal hazır. Fenerin yanına yürü."
+          : result.say,
+      );
     } else setHint(hints[tool]);
     if (result.world === previous) {
-      sounds.softWrong();
+      if (tool !== "walk") sounds.softWrong();
       return;
     }
-    if (!reduced.current) {
+    if (map && !reduced.current) {
       queueMotion(motion.current, previous, result.world, tool, id);
       setAnimating(true);
     }
@@ -282,20 +299,27 @@ export default function CubeValley() {
   function newIsland(level: number) {
     motion.current = createMotion();
     setAnimating(false);
-    const fresh = valley(level);
+    const fresh =
+      level === world.level
+        ? { ...valley(level), islands: world.islands }
+        : sail(world, level);
+    if (fresh === world) return;
     keep(fresh);
     select(fresh.pilot);
     setHint(HELP);
     setReset(false);
+    setVoyage(false);
+    setShelf(false);
+    setMap(false);
     setTool("walk");
-    setPlan("bridge");
+    setPlan("block");
     resetMilestones();
   }
   const score = `Vadi ${world.level}. ${world.pack} blok. İki kristalden ${world.crystals} tanesini aldın.`;
   return (
-    <section className="gf-valley">
+    <section className={map ? "gf-valley" : "gf-valley gf-valley-trail-mode"}>
       <header aria-label={score}>
-        <strong>Vadi {world.level}</strong>
+        <strong>{map ? "Vadi " + world.level : shoreName(world.level)}</strong>
         <span
           aria-label={world.freeBuild ? "Sınırsız blok" : `${world.pack} blok`}
         >
@@ -304,59 +328,125 @@ export default function CubeValley() {
         <span>◈ {world.crystals}/2</span>
       </header>
       <div className="gf-valley-land">
-        <canvas
-          ref={canvas}
-          tabIndex={0}
-          aria-label="Küp Vadisi. Basılı tutup büyüteçle sürükle. Klavyede oklarla kare seç, Enter ile uygula."
-          onPointerDown={beginAim}
-          onPointerMove={moveAim}
-          onPointerUp={finishAim}
-          onPointerCancel={cancelAim}
-          onLostPointerCapture={cancelAim}
-          onContextMenu={(e) => e.preventDefault()}
-          onKeyDown={(e) => {
-            if (!running) return;
-            const d: Record<string, number> = {
-              ArrowUp: -SIZE,
-              ArrowDown: SIZE,
-              ArrowLeft: -1,
-              ArrowRight: 1,
-            };
-            if (e.key in d) {
-              e.preventDefault();
-              select(
-                Math.max(0, Math.min(SIZE * SIZE - 1, selected + d[e.key])),
-              );
+        {!map && ready && (
+          <ValleyTrail
+            key={world.level}
+            world={world}
+            plan={plan}
+            running={
+              running &&
+              !shelf &&
+              !reset &&
+              !voyage &&
+              (!world.won || !!world.freeBuild)
             }
-            if (e.key === "Enter" || e.key === " ") {
-              e.preventDefault();
-              perform(selected);
-            }
-          }}
-        />
-        {tool === "build" &&
-          !shelf &&
-          !reset &&
-          (!world.won || world.freeBuild) && (
-            <span
-              className="gf-valley-blueprint"
-              data-short={!world.freeBuild && world.pack < plans[plan].cost}
+            onVoyage={() => setVoyage(true)}
+            onPose={keep}
+            onAction={applyResult}
+            onMap={() => {
+              setMap(true);
+              setHint(hints[tool]);
+            }}
+            onPlans={() => setShelf(true)}
+          />
+        )}
+        {map && (
+          <>
+            <canvas
+              ref={canvas}
+              tabIndex={0}
+              aria-label="Küp Vadisi. Basılı tutup büyüteçle sürükle. Klavyede oklarla kare seç, Enter ile uygula."
+              onPointerDown={beginAim}
+              onPointerMove={moveAim}
+              onPointerUp={finishAim}
+              onPointerCancel={cancelAim}
+              onLostPointerCapture={cancelAim}
+              onContextMenu={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (!running) return;
+                const d: Record<string, number> = {
+                  ArrowUp: -SIZE,
+                  ArrowDown: SIZE,
+                  ArrowLeft: -1,
+                  ArrowRight: 1,
+                };
+                if (e.key in d) {
+                  e.preventDefault();
+                  select(
+                    Math.max(0, Math.min(SIZE * SIZE - 1, selected + d[e.key])),
+                  );
+                }
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  perform(selected);
+                }
+              }}
+            />
+            {tool === "build" &&
+              !shelf &&
+              !reset &&
+              (!world.won || world.freeBuild) && (
+                <span
+                  className="gf-valley-blueprint"
+                  data-short={!world.freeBuild && world.pack < plans[plan].cost}
+                >
+                  {plans[plan].name} · ▰{" "}
+                  {world.freeBuild ? "∞" : plans[plan].cost}
+                </span>
+              )}
+            <button
+              type="button"
+              className="gf-valley-turn"
+              aria-label="Adayı döndür"
+              onClick={() => {
+                setTurn((turn + 1) % 4);
+                sounds.tap();
+              }}
             >
-              {plans[plan].name} · ▰ {world.freeBuild ? "∞" : plans[plan].cost}
-            </span>
-          )}
-        <button
-          type="button"
-          className="gf-valley-turn"
-          aria-label="Adayı döndür"
-          onClick={() => {
-            setTurn((turn + 1) % 4);
-            sounds.tap();
-          }}
-        >
-          ⟳
-        </button>
-        {((world.won && !world.freeBuild) || reset) && (
+              ⟳
+            </button>
+            <button
+              type="button"
+              className="gf-valley-back-trail"
+              onClick={() => {
+                setMap(false);
+                setHint(HELP);
+              }}
+            >
+              3B keşif
+            </button>
+          </>
+        )}
+        {voyage && (
+          <div
+            className="gf-valley-dialog gf-valley-voyage"
+            role="dialog"
+            aria-label="Fener İskelesi"
+          >
+            <strong>Fener İskelesi</strong>
+            {Object.keys(world.islands ?? {})
+              .map(Number)
+              .sort((a, b) => a - b)
+              .map((level) => (
+                <button
+                  type="button"
+                  key={level}
+                  onClick={() => newIsland(level)}
+                >
+                  {level} · {shoreName(level)}
+                </button>
+              ))}
+            {world.won && !world.islands?.[world.level + 1] && (
+              <button type="button" onClick={() => newIsland(world.level + 1)}>
+                {world.level + 1} · {shoreName(world.level + 1)} ▶
+              </button>
+            )}
+            <button type="button" onClick={() => setVoyage(false)}>
+              Vadiye dön
+            </button>
+          </div>
+        )}
+        {!voyage && ((world.won && !world.freeBuild) || reset) && (
           <div
             className="gf-valley-dialog"
             role="dialog"
@@ -384,6 +474,17 @@ export default function CubeValley() {
                 <button onClick={() => newIsland(world.level)}>
                   Baştan kur
                 </button>
+                {(world.won || Object.keys(world.islands ?? {}).length > 0) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setReset(false);
+                      setVoyage(true);
+                    }}
+                  >
+                    Fener İskelesi
+                  </button>
+                )}
                 <button onClick={() => setReset(false)}>Vadiye dön</button>
               </>
             )}
@@ -407,35 +508,38 @@ export default function CubeValley() {
           }}
         />
       )}
-      <div className="gf-valley-tools">
-        {tools.map(([value, icon, label]) => (
+      {map && (
+        <div className="gf-valley-tools">
+          {tools.map(([value, icon, label]) => (
+            <button
+              type="button"
+              key={value}
+              aria-pressed={tool === value}
+              onClick={() => {
+                if (!running || reset || (world.won && !world.freeBuild))
+                  return;
+                if (value === "build") {
+                  setShelf(true);
+                  sounds.tap();
+                  return;
+                }
+                setTool(value);
+                setHint(hints[value]);
+                sounds.tap();
+              }}
+            >
+              <span aria-hidden>{icon}</span> {label}
+            </button>
+          ))}
           <button
             type="button"
-            key={value}
-            aria-pressed={tool === value}
-            onClick={() => {
-              if (!running || reset || (world.won && !world.freeBuild)) return;
-              if (value === "build") {
-                setShelf(true);
-                sounds.tap();
-                return;
-              }
-              setTool(value);
-              setHint(hints[value]);
-              sounds.tap();
-            }}
+            aria-label="Vadiyi baştan kur"
+            onClick={() => setReset(true)}
           >
-            <span aria-hidden>{icon}</span> {label}
+            ↺
           </button>
-        ))}
-        <button
-          type="button"
-          aria-label="Vadiyi baştan kur"
-          onClick={() => setReset(true)}
-        >
-          ↺
-        </button>
-      </div>
+        </div>
+      )}
       <p>{hint}</p>
     </section>
   );

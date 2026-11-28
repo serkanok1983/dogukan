@@ -40,6 +40,10 @@ export function rallyGarageKey(player: PlayerId): string {
   return `dogukan-rally-garage-v1:${player}`;
 }
 
+export function treasureKey(player: PlayerId): string {
+  return `dogukan-hazine-v1:${player}`;
+}
+
 export function valleyKey(player: PlayerId): string {
   return `dogukan-valley-v1:${player}`;
 }

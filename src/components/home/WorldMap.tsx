@@ -1,7 +1,7 @@
 "use client";
 
 import "./home.css";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ParentChoice } from "@/components/auth/ParentChoice";
 import { ArithmeticGate, ParentGate } from "@/components/auth/ParentGate";
@@ -17,7 +17,7 @@ import { trackEvent } from "@/lib/progress/events";
 import { ensureTodayQuests } from "@/lib/quests";
 import { setClockContext, startCoplay } from "@/lib/sessionClock";
 import { useSettings } from "@/lib/settings";
-import { getActivityInfo, WORLDS, type World } from "@/lib/worlds";
+import { WORLDS, type World } from "@/lib/worlds";
 import type { BearPose } from "./BearAvatar";
 import { CompanionBar } from "./CompanionBar";
 import { ContinueTile } from "./ContinueTile";
@@ -31,8 +31,6 @@ import {
   trackAppOpenOnce,
 } from "./mapData";
 import { QuestTile } from "./QuestTile";
-import { ArcadeLaunch } from "@/components/arcade/ArcadeLaunch";
-import { SkyLaunch } from "./SkyLaunch";
 import { sayOnly } from "./spokenNav";
 
 type Overlay = "none" | "parent" | "parentChoice" | "album" | "baba";
@@ -41,7 +39,7 @@ const PARENT_PLAYING_LINE = "Baba oynuyor.";
 const CHILD_PLAYS_LINE = "Doğukan oynasın";
 
 /** Ada haritası (MASTER_PLAN §2.4): CompanionBar, Devam + Görev, 6 ada (+ Baba ile). */
-export function WorldMap() {
+export function WorldMap({ children }: { children?: ReactNode }) {
   const router = useRouter();
   const activities = useProgress(selectActivities);
   const babaEnabled = useSettings(selectBabaEnabled);
@@ -109,11 +107,9 @@ export function WorldMap() {
           </section>
         )}
 
-        <ArcadeLaunch />
+        {children}
 
-        <SkyLaunch sleeping={evening && !coplay && getActivityInfo("gok-adalari")?.kind === "arcade"} />
-
-        <section className="home-hero" aria-label="Bugün">
+        <section id="ada-haritasi" className="home-hero" aria-label="Bugün">
           <ContinueTile />
           <QuestTile />
         </section>

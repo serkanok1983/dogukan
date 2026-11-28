@@ -1,6 +1,5 @@
-import { PALETTE } from "./mesh";
 import { rgb } from "./geometry";
-import type { Layer } from "./render";
+import type { Layer } from "./sceneLayer";
 
 type Vertex = [number, number, number];
 
@@ -68,7 +67,7 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
     pixels = new Uint32Array(0),
     depth = new Float32Array(0);
   return {
-    draw(c, stage, terrain, bridges, actors) {
+    draw(c, atmosphere, terrain, bridges, actors) {
       const ratio = Math.min(1, 560 / Math.max(c.w, c.h));
       const w = Math.max(1, Math.round(c.w * ratio)),
         h = Math.max(1, Math.round(c.h * ratio)),
@@ -80,9 +79,9 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
         pixels = new Uint32Array(frame.data.buffer as ArrayBuffer);
         depth = new Float32Array(w * h);
       }
-      const fog = rgb(PALETTE[stage.biome].horizon),
-        sky = rgb(PALETTE[stage.biome].sky),
-        sea = PALETTE[stage.biome].skyStyle ? sky : rgb("#a7cfd4");
+      const fog = rgb(atmosphere.horizon),
+        sky = rgb(atmosphere.sky),
+        sea = atmosphere.skyStyle ? sky : rgb("#a7cfd4");
       function packed(r: number, g: number, b: number) {
         return (
           (255 << 24) |
@@ -101,7 +100,7 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
         const color = fog.map((v, n) => v + (target[n] - v) * blend);
         pixels.fill(packed(color[0], color[1], color[2]), y * w, (y + 1) * w);
       }
-      if (stage.biome === "aurora") {
+      if (atmosphere.skyStyle === "aurora") {
         const bearing = Math.atan2(c.sine, c.cosine);
         const mixColor = (
           pixel: number,

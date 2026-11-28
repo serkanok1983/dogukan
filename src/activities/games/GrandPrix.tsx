@@ -14,6 +14,7 @@ import { playActionCue } from "./actionAudio";
 import {
   LAPS,
   clamp,
+  cornerAdvice,
   neutral,
   newPrix,
   stepPrix,
@@ -24,11 +25,14 @@ import { circuitMap, roadAt, ROAD } from "./grandprix/circuit";
 import { renderPrix } from "./grandprix/view";
 import "./grandprix/prix.css";
 
+type Pedal = "gas" | "brake";
+
 const layout = circuitMap
   .map((p) => `${p.x.toFixed(1)},${(-p.z).toFixed(1)}`)
   .join(" ");
 function dashboard(s: Prix) {
   const here = roadAt(s.distance);
+  const corner = cornerAdvice(s.distance, s.speed);
   return {
     speed: Math.round(s.speed * 3.6),
     place: s.place,
@@ -39,6 +43,8 @@ function dashboard(s: Prix) {
     mapX: here.x,
     mapY: -here.z,
     done: s.done,
+    corner,
+    returnRight: s.offset < -ROAD,
     cue:
       Math.abs(s.offset) > ROAD
         ? "Çakıl"
@@ -67,8 +73,10 @@ export default function GrandPrix() {
   const wheel = useRef<HTMLDivElement>(null),
     gas = useRef<HTMLButtonElement>(null),
     brake = useRef<HTMLButtonElement>(null);
-  const fingers = useRef({ steer: -1, gas: -1, brake: -1 }),
+  const steeringFinger = useRef(-1),
+    pedalFingers = useRef(new Map<number, Pedal>()),
     engine = useRef<ReturnType<typeof startRallyEngine>>(undefined);
+  const wheelGrip = useRef({ startX: 0, range: 1, initial: 0 });
   const running = useGameRunning(),
     soundOn = useSettings((s) => s.soundOn);
   const { submitFinal, reportLevel, resetMilestones } =
@@ -79,7 +87,8 @@ export default function GrandPrix() {
   function clearInput() {
     touch.current = neutral();
     pressed.current.clear();
-    fingers.current = { steer: -1, gas: -1, brake: -1 };
+    steeringFinger.current = -1;
+    pedalFingers.current.clear();
     wheel.current?.style.setProperty("--turn", "0deg");
     wheel.current?.setAttribute("aria-valuenow", "0");
     gas.current?.removeAttribute("data-held");
@@ -227,37 +236,56 @@ export default function GrandPrix() {
       setHud(dashboard(s));
     }
   });
-  function startControl(
-    el: HTMLElement,
-    id: number,
-    which: "steer" | "gas" | "brake",
-  ) {
-    if (!running || hud.done || fingers.current[which] !== -1) return false;
-    fingers.current[which] = id;
-    el.setPointerCapture(id);
-    return true;
+  function grabWheel(e: PointerEvent<HTMLDivElement>) {
+    if (!running || hud.done || steeringFinger.current !== -1) return;
+    steeringFinger.current = e.pointerId;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const across = (e.clientX - bounds.left) / bounds.width;
+    // Press an arrow to turn immediately, or drag from any point on the wheel.
+    const initial = across < 0.24 ? -0.85 : across > 0.76 ? 0.85 : 0;
+    wheelGrip.current = {
+      startX: e.clientX,
+      range: clamp(bounds.width * 0.34, 36, 54),
+      initial,
+    };
+    touch.current.steer = initial;
   }
   function steerAt(e: PointerEvent<HTMLDivElement>) {
-    if (fingers.current.steer !== e.pointerId) return;
-    const b = e.currentTarget.getBoundingClientRect();
-    touch.current.steer = clamp(
-      (e.clientX - b.left - b.width / 2) / (b.width * 0.4),
-      -1,
-      1,
-    );
+    if (steeringFinger.current !== e.pointerId) return;
+    const { startX, range, initial } = wheelGrip.current;
+    const delta = e.clientX - startX;
+    const turn = (Math.sign(delta) * Math.max(0, Math.abs(delta) - 3)) / range;
+    touch.current.steer = clamp(initial + turn, -1, 1);
   }
-  function release(
-    which: "steer" | "gas" | "brake",
-    id: number,
-    el: HTMLElement,
-  ) {
-    if (fingers.current[which] !== id) return;
-    fingers.current[which] = -1;
-    if (which === "steer") touch.current.steer = 0;
-    else touch.current[which] = false;
-    el.removeAttribute("data-held");
+  function releaseWheel(e: PointerEvent<HTMLDivElement>) {
+    if (steeringFinger.current !== e.pointerId) return;
+    steeringFinger.current = -1;
+    touch.current.steer = 0;
   }
-  function pedal(which: "gas" | "brake", label: string) {
+  function setPedal(id: number, next?: Pedal) {
+    const held = pedalFingers.current;
+    if (held.get(id) === next) return;
+    if (next) held.set(id, next);
+    else held.delete(id);
+    const feet = touch.current;
+    feet.gas = false;
+    feet.brake = false;
+    for (const pedal of held.values()) feet[pedal] = true;
+    gas.current?.toggleAttribute("data-held", feet.gas);
+    brake.current?.toggleAttribute("data-held", feet.brake);
+  }
+  function slidePedal(e: PointerEvent<HTMLButtonElement>) {
+    if (!pedalFingers.current.has(e.pointerId)) return;
+    // Safari and Chrome keep pointer capture on the first pedal during a slide.
+    const below = document.elementFromPoint(e.clientX, e.clientY);
+    if (gas.current?.contains(below)) setPedal(e.pointerId, "gas");
+    else if (brake.current?.contains(below)) setPedal(e.pointerId, "brake");
+  }
+  function liftPedal(e: PointerEvent<HTMLButtonElement>) {
+    setPedal(e.pointerId);
+  }
+  function pedal(which: Pedal, label: string) {
     return (
       <button
         type="button"
@@ -265,16 +293,14 @@ export default function GrandPrix() {
         aria-label={label}
         className={`gf-gp-pedal gf-gp-${which}`}
         onPointerDown={(e) => {
-          if (startControl(e.currentTarget, e.pointerId, which)) {
-            touch.current[which] = true;
-            e.currentTarget.setAttribute("data-held", "");
-          }
+          if (!running || hud.done) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          setPedal(e.pointerId, which);
         }}
-        onLostPointerCapture={(e) =>
-          release(which, e.pointerId, e.currentTarget)
-        }
-        onPointerUp={(e) => release(which, e.pointerId, e.currentTarget)}
-        onPointerCancel={(e) => release(which, e.pointerId, e.currentTarget)}
+        onPointerMove={slidePedal}
+        onLostPointerCapture={liftPedal}
+        onPointerUp={liftPedal}
+        onPointerCancel={liftPedal}
       >
         <i aria-hidden>{which === "gas" ? "▲" : "Ⅱ"}</i>
         {label}
@@ -331,9 +357,28 @@ export default function GrandPrix() {
               <i key={n} data-lit={hud.lights <= n} />
             ))}
           </div>
-        ) : (
-          hud.cue && <span className="gf-gp-cue">{hud.cue}</span>
-        )}
+        ) : hud.cue === "Çakıl" && !hud.done ? (
+          <span
+            className="gf-gp-cue gf-gp-bend"
+            data-brake="true"
+            aria-label={
+              hud.returnRight ? "Sağa dönüp yola çık" : "Sola dönüp yola çık"
+            }
+          >
+            <b aria-hidden>{hud.returnRight ? "↱" : "↰"}</b> Yola dön
+          </span>
+        ) : hud.cue ? (
+          <span className="gf-gp-cue">{hud.cue}</span>
+        ) : hud.corner && !hud.done ? (
+          <span
+            className="gf-gp-cue gf-gp-bend"
+            data-brake={hud.corner.brake}
+            aria-label={`${hud.corner.direction} viraj${hud.corner.brake ? ", fren" : ""}`}
+          >
+            <b aria-hidden>{hud.corner.direction === "Sağ" ? "↱" : "↰"}</b>
+            {hud.corner.brake ? "Fren" : `${hud.corner.direction} viraj`}
+          </span>
+        ) : null}
         {hud.done && (
           <div className="gf-gp-result" role="dialog" aria-label="Yarış sonucu">
             <strong>Damalı bayrak!</strong>
@@ -357,17 +402,11 @@ export default function GrandPrix() {
           aria-valuemax={100}
           aria-valuenow={0}
           className="gf-gp-wheel"
-          onPointerDown={(e) => {
-            if (startControl(e.currentTarget, e.pointerId, "steer")) steerAt(e);
-          }}
+          onPointerDown={grabWheel}
           onPointerMove={steerAt}
-          onPointerUp={(e) => release("steer", e.pointerId, e.currentTarget)}
-          onLostPointerCapture={(e) =>
-            release("steer", e.pointerId, e.currentTarget)
-          }
-          onPointerCancel={(e) =>
-            release("steer", e.pointerId, e.currentTarget)
-          }
+          onPointerUp={releaseWheel}
+          onLostPointerCapture={releaseWheel}
+          onPointerCancel={releaseWheel}
         >
           <span aria-hidden>◀</span>
           <i aria-hidden>

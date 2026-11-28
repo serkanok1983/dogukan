@@ -20,6 +20,8 @@ export type StarRule =
 export const DEFAULT_THRESHOLDS: Thresholds = [1, 50, 200];
 
 export const STAR_TABLE: Readonly<Record<string, StarRule>> = {
+  labirent: { measure: "level", t: [1, 2, 3], fallback: [100, 200, 300] },
+  "hazine-haritasi": { measure: "level", t: [1, 4, 8], fallback: [1, 4, 8] },
   "kup-vadisi": { measure: "level", t: [1, 2, 3], fallback: [150, 200, 250] },
   "prizma-kalesi": { measure: "score", t: [35, 205, 615] },
   "ada-komutani": { measure: "score", t: [40, 185, 450] },

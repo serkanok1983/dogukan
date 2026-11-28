@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { angleDelta, LENGTH, ROAD, roadAt } from "./circuit";
-import { clamp, FINISH, newPrix, stepPrix } from "./race";
+import { cornerAdvice, FINISH, newPrix, stepPrix } from "./race";
 describe("Viraj GP sürüşü", () => {
   it("finiş çizgisinin iki yanında konum ve teğet birleşir", () => {
     const start = roadAt(0.01),
@@ -40,41 +40,68 @@ describe("Viraj GP sürüşü", () => {
     const r = newPrix();
     let laps = 0,
       finishes = 0;
-    for (let i = 0; i < 120 * 150 && !r.done; i++) {
-      const curve = roadAt(r.distance + 4).curve;
-      const upcoming = Math.max(
-        ...[0, 8, 18, 28].map((d) => Math.abs(roadAt(r.distance + d).curve)),
-      );
-      const target = Math.min(43, Math.sqrt(15 / Math.max(upcoming, 0.001)));
-      const yaw = Math.min(1.45, r.speed * 0.114, 19 / Math.max(6, r.speed));
-      const leader = r.rivals.find(
-        (c) => c.distance > r.distance && c.distance < r.distance + 15,
-      );
-      const line = leader ? (leader.offset >= 0 ? -3.3 : 3.3) : 0;
-      const steer = clamp(
-        (curve * r.speed) / Math.max(0.1, yaw) -
-          2 * r.angle +
-          0.07 * (line - r.offset),
-        -1,
-        1,
-      );
-      const ev = stepPrix(
-        r,
-        { gas: r.speed < target, brake: r.speed > target + 1, steer },
-        1 / 120,
-      );
-      if (ev.includes("lap")) laps++;
-      if (ev.includes("finish")) finishes++;
+    let steer = 0,
+      brake = false,
+      gravelFrames = 0,
+      frames = 0;
+    // A new driver briefly presses the wheel at most twice a second and releases it.
+    for (; frames < 60 * 130 && !r.done; frames++) {
+      if (frames % 31 === 0) {
+        const turn = cornerAdvice(r.distance, r.speed);
+        steer =
+          Math.abs(r.offset) > 3
+            ? -Math.sign(r.offset) * 0.72
+            : turn
+              ? turn.direction === "Sağ"
+                ? 0.55
+                : -0.55
+              : 0;
+        brake = Boolean(turn?.brake && r.speed > 26);
+      }
+      if (frames % 31 === 12) {
+        steer = 0;
+        brake = false;
+      }
+      const events = stepPrix(r, { gas: !brake, brake, steer }, 1 / 60);
+      if (Math.abs(r.offset) > ROAD) gravelFrames++;
+      if (events.includes("lap")) laps++;
+      if (events.includes("finish")) finishes++;
     }
+    expect(gravelFrames / frames).toBeLessThan(0.12);
     expect(r.distance).toBe(FINISH);
     expect([laps, finishes]).toEqual([1, 1]);
     expect(r.lap).toBe(2);
     expect(r.bestLap).toBeGreaterThan(0);
     expect(r.bestLap).toBeLessThan(r.time);
     expect(r.place).toBeLessThanOrEqual(4);
+    const handsOff = newPrix();
+    for (let i = 0; i < 60 * 130 && !handsOff.done; i++)
+      stepPrix(handsOff, { gas: true, brake: false, steer: 0 }, 1 / 60);
+    expect(handsOff.done).toBe(true);
+    expect(handsOff.place).toBe(5);
+    expect(handsOff.time - r.time).toBeGreaterThan(3);
     const parked = structuredClone(r);
     stepPrix(r, { gas: true, brake: false, steer: 0 }, 1 / 60);
     expect(r).toEqual(parked);
+  });
+  it("kenara bilinçli sürülebilir, direksiyon bırakıldığında çakıldan yolun içine döner", () => {
+    const r = newPrix();
+    r.lights = 0;
+    r.rivals = [];
+    r.speed = 18;
+    for (let i = 0; i < 80; i++)
+      stepPrix(r, { steer: 1, gas: true, brake: false }, 1 / 60);
+    expect(r.offset).toBeGreaterThan(ROAD);
+    for (let i = 0; i < 150; i++)
+      stepPrix(r, { steer: 0, gas: true, brake: false }, 1 / 60);
+    expect(r.offset).toBeLessThan(ROAD - 0.4);
+    expect(r.speed).toBeGreaterThan(15);
+  });
+  it("dönüşten önce fren mesafesini ve yaklaşan yönü gösterir", () => {
+    expect(cornerAdvice(310, 37)).toEqual({ direction: "Sağ", brake: true });
+    expect(cornerAdvice(387, 32)?.direction).toBe("Sol");
+    expect(cornerAdvice(310, 5)).toBeNull();
+    expect(cornerAdvice(35, 38)).toBeNull();
   });
   it("finişi geçen rakip tur çizgisini boşaltır ve sırasını korur", () => {
     const r = newPrix();

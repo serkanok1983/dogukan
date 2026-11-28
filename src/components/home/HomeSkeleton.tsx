@@ -1,38 +1,25 @@
 import "./home.css";
-import type { CSSProperties } from "react";
-import { ArcadeLaunch } from "@/components/arcade/ArcadeLaunch";
-import { WORLDS } from "@/lib/worlds";
-import { HomeWordmark, SkyCover } from "./SkyCover";
+import Image from "next/image";
+import { assetPath } from "@/lib/asset";
+import { HomeWordmark } from "./SkyCover";
 
-/**
- * Sunucuda çizilen harita iskeleti (MASTER_PLAN §2.4): JS gelmeden önce ekran
- * boş kalmasın. Depolama okumaz. `HomeClient` hazır olunca kendi kökünü
- * (`.home-live`) bu öğeden önce çizer ve CSS kardeş seçicisi iskeleti gizler.
- */
 export function HomeSkeleton() {
-  const worlds = WORLDS.filter((w) => w.gated !== "coplay");
   return (
     <div className="home-skeleton" aria-busy="true">
       <div className="home-map home-expedition">
-        <div className="home-bar home-bar-skeleton" aria-hidden>
+        <div className="home-bar home-bar-skeleton">
           <HomeWordmark />
         </div>
-        <div inert aria-hidden><ArcadeLaunch /></div>
-        <SkyCover />
-        <ul className="home-islands">
-          {worlds.map((w) => (
-            <li key={w.id}>
-              <div className="home-tile-wrap" style={{ "--tile-accent": w.accent } as CSSProperties}>
-                <div className="home-tile home-island">
-                  <span className="home-island-ring" aria-hidden>
-                    <span className="home-island-emoji">{w.emoji}</span>
-                  </span>
-                  <span className="home-tile-label">{w.name}</span>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <h1>Oyunlar ve keşifler</h1>
+        <Image
+          className="home-loading-cover"
+          src={assetPath("/games/gok-adalari.webp")}
+          width={1200}
+          height={400}
+          alt="Gök Adaları"
+          unoptimized
+          loading="eager"
+        />
       </div>
     </div>
   );

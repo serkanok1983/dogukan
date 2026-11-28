@@ -109,7 +109,7 @@ export const ACTIVITY_INFO: Readonly<Record<string, ActivityInfo>> = {
   tangram: a("sekil", L, "mat.sekil", { hidden: true }),
   "renk-atolyesi": a("sekil", C, "fen.gozlem"),
   "renk-yaris": a("sekil", L, "tr.sozcuk"),
-  "hazine-haritasi": a("sekil", L, "mat.uzamsal"),
+  "hazine-haritasi": a("sekil", K, "mat.uzamsal"),
   "boyut-sirala": a("sekil", L, "mat.olcme"),
   "mantik-eslestir": a("sekil", L, "tr.sozcuk"),
   grupla: a("sekil", L, "fen.siniflama"),

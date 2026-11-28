@@ -3,7 +3,7 @@
 type Note = readonly [at: number, degree: number, length: number];
 type Bar = readonly [root: number, phrase: 0 | 1 | 2 | 3];
 export type Lead = "reed" | "bell" | "guitar" | "flute" | "synth" | "mallet";
-export type Groove = "drive" | "surf" | "sway" | "stealth" | "breaks" | "orbit" | "march" | "disco" | "pick" | "spar" | "bounce" | "waltz";
+export type Groove = "procession" | "jig" | "drive" | "surf" | "sway" | "stealth" | "breaks" | "orbit" | "march" | "disco" | "pick" | "spar" | "bounce" | "waltz";
 
 export type ArcadeScore = {
   bpm: number;
@@ -25,6 +25,26 @@ const mixolydian = [0, 2, 4, 5, 7, 9, 10];
 const lydian = [0, 2, 4, 6, 7, 9, 11];
 
 export const ARCADE_SCORES: Readonly<Record<string, ArcadeScore>> = {
+  labirent: {
+    bpm: 88, meter: 8, tonic: 62, scale: dorian, lead: "bell", groove: "procession", swing: .045,
+    phrases: [
+      [[0,0,2.6],[3,1,.8],[4,4,2.6]],
+      [[1,3,1.65],[3,2,.8],[5,0,2.5]],
+      [[0,4,1.65],[2,6,1.55],[5,5,2.1]],
+      [[0,3,1.6],[2,1,1.6],[4,0,3.6]],
+    ],
+    bars: [[0,0],[0,1],[-2,0],[3,2],[0,1],[3,0],[-2,2],[0,3]],
+  },
+  "hazine-haritasi": {
+    bpm: 102, meter: 6, tonic: 62, scale: mixolydian, lead: "flute", groove: "jig", swing: .07,
+    phrases: [
+      [[0,0,.8],[1,2,.7],[2,4,.7],[3,6,1.55],[5,4,.8]],
+      [[0,5,1.55],[2,4,.75],[3,2,.75],[4,1,1.65]],
+      [[0,2,1.7],[2,4,.8],[3,7,1.6],[5,6,.7]],
+      [[0,4,.82],[1,2,.8],[2,1,.7],[3,0,2.65]],
+    ],
+    bars: [[0,0],[0,1],[3,0],[4,2],[0,0],[-2,1],[4,2],[0,3]],
+  },
   "viraj-gp": {
     bpm: 124, meter: 8, tonic: 57, scale: minor, lead: "guitar", groove: "surf", swing: .035,
     phrases: [

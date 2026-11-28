@@ -219,3 +219,260 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
   }
 }
+
+.gf-valley .gf-valley-back-trail {
+  position: absolute;
+  left: 5px;
+  top: 5px;
+}
+.gf-valley.gf-valley-trail-mode {
+  max-width: 1100px;
+  width: 100%;
+  height: calc(100dvh - 52px - var(--safe-top) - var(--safe-bottom));
+  max-height: 850px;
+  min-height: 198px;
+  grid-template: auto minmax(135px, 1fr) auto / 1fr;
+  border: 0;
+  border-radius: 0;
+  background: #233d37;
+}
+.gf-valley-trail-mode > header {
+  grid-column: 1;
+  grid-row: 1;
+  position: static;
+  justify-content: flex-start;
+  gap: 14px;
+  min-height: 32px;
+  padding: 3px 12px;
+  background: #1c3733;
+  color: #f3e6bc;
+}
+.gf-valley-trail-mode > header strong {
+  margin-right: auto;
+}
+.gf-valley-trail-mode .gf-valley-land {
+  grid-column: 1;
+  grid-row: 2;
+  isolation: isolate;
+}
+.gf-valley-trail-mode > p {
+  min-height: 27px;
+  line-height: 1.13;
+  padding: 4px 8px;
+  grid-row: 3;
+  background: #203b37;
+  color: #f2e9c8;
+}
+.gf-valley-explore {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #9dc6c2;
+  touch-action: none;
+  user-select: none;
+}
+.gf-valley-explore > canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.gf-valley-explore button {
+  touch-action: none;
+  user-select: none;
+  line-height: 1;
+  border: 1px solid #d3d7a98f;
+  color: #fff5d8;
+  box-shadow:
+    inset 0 1px #fff3,
+    0 2px 5px #102a2d48;
+  background: #223d37dc;
+  font:
+    800 18px/1.08 var(--font-nunito),
+    sans-serif;
+}
+.gf-valley-explore button i {
+  font: normal 800 24px/1 system-ui;
+  display: block;
+  color: #eac88a;
+}
+.gf-valley-trail-nav {
+  position: absolute;
+  inset: 5px 6px auto;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.gf-valley-trail-nav button {
+  pointer-events: auto;
+  min-width: 72px;
+  width: 72px;
+  height: 72px;
+  border-radius: 12px;
+  display: grid;
+  align-content: center;
+  gap: 4px;
+}
+.gf-valley-explore .gf-valley-stick {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+  border-radius: 50%;
+  width: clamp(82px, 17vmin, 112px);
+  height: clamp(82px, 17vmin, 112px);
+  background: radial-gradient(
+    circle at 50% 48%,
+    #a8bf9e3f 41%,
+    #c4d4a857 42%,
+    #1d3539a8 44%,
+    #1d353997 66%,
+    #aac1ac96 69%,
+    #25453eab 73%
+  );
+  border: 2px solid #e6e2bc92;
+}
+.gf-valley-stick i {
+  width: 43%;
+  height: 43%;
+  position: absolute;
+  left: 28.5%;
+  top: 28.5%;
+  border-radius: 50%;
+  transform: translate(var(--pad-x, 0px), var(--pad-y, 0px));
+  background: #e1e4bfdd;
+  border: 2px solid #faf0c9;
+  box-shadow: 0 3px 8px #0d302d5c;
+}
+.gf-valley-explore .gf-valley-trail-tools {
+  position: absolute;
+  right: 7px;
+  bottom: 6px;
+  display: grid;
+  grid-template: 72px 72px / 72px 72px;
+  gap: 4px;
+  align-content: end;
+  padding: 0;
+}
+.gf-valley-trail-tools button {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  align-content: center;
+  gap: 3px;
+  border-radius: 13px;
+}
+.gf-valley-trail-tools .gf-valley-leap {
+  grid-area: 1/2;
+  background: #314f4cd6;
+}
+.gf-valley-trail-tools .gf-valley-action-dig {
+  grid-area: 2/1;
+  background: #694a32e8;
+  border-color: #e8bd8d;
+}
+.gf-valley-trail-tools .gf-valley-action-build {
+  grid-area: 2/2;
+  background: #315846ed;
+  border-color: #b0cc94;
+}
+.gf-valley-trail-tools button:active {
+  background: #e2bb78;
+  color: #233f39;
+}
+.gf-valley-sight,
+.gf-valley-target {
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  color: #fff8d7;
+  text-shadow:
+    0 1px 3px #172c20,
+    1px 0 2px #172c20;
+  font-weight: 900;
+}
+.gf-valley-sight {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font: 700 25px/0.8 system-ui;
+}
+.gf-valley-target {
+  top: calc(50% + 17px);
+  transform: translateX(-50%);
+  line-height: 1.1;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.gf-valley-hand {
+  pointer-events: none;
+  position: absolute;
+  right: 15%;
+  bottom: -7%;
+  width: clamp(85px, 33vmin, 223px);
+  height: auto;
+  transform-origin: 80% 98%;
+  opacity: 0.98;
+}
+.gf-valley-pick {
+  display: block;
+  width: 100%;
+}
+.gf-valley-trail-mode .gf-valley-dialog {
+  z-index: 3;
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .gf-valley-trail-mode > p {
+    min-height: 23px;
+    padding: 2px 6px;
+  }
+  .gf-valley-trail-nav {
+    inset: 3px auto auto 5px;
+    gap: 5px;
+  }
+  .gf-valley-explore .gf-valley-trail-tools {
+    grid-template: 72px 72px / 72px 72px;
+  }
+  .gf-valley-hand {
+    bottom: -15%;
+    right: 23%;
+  }
+  .gf-valley .gf-valley-back-trail {
+    top: auto;
+    bottom: 3px;
+  }
+}
+.gf-valley .gf-valley-board {
+  position: absolute;
+  left: 8px;
+  bottom: 112px;
+  padding: 4px 10px;
+}
+.gf-valley-voyage {
+  overflow: auto;
+  align-content: safe center;
+  padding: 5px;
+}
+@media (max-height: 420px) and (orientation: landscape) {
+  .gf-valley .gf-valley-board {
+    top: 4px;
+    left: 160px;
+    bottom: auto;
+  }
+}
+.gf-valley-hand .gf-valley-hand-block,
+.gf-valley-hand[data-tool="build"] .gf-valley-pick {
+  display: none;
+}
+.gf-valley-hand[data-tool="build"] .gf-valley-hand-block {
+  display: block;
+  width: 100%;
+}
+.gf-valley-explore .gf-valley-leap:disabled {
+  opacity: 0.68;
+}
+@media (orientation: portrait) {
+  .gf-valley-hand {
+    width: clamp(170px, 55vw, 300px);
+    right: 8%;
+    bottom: -1%;
+  }
+}

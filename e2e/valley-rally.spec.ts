@@ -50,6 +50,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }
 
     test("ağaçtan çıkan bloklarla kurulan atölye yeniden açılınca kullanılabilir", async ({ page }) => {
       await enter(page, "Küp Vadisi");
+      await page.getByRole("button", { name: "Üstten bak", exact: true }).tap();
       await page.getByRole("button", { name: "Kaz", exact: true }).tap();
       await tapTile(page, 28, 2);
       await expect.poll(async () => (await readValley(page))?.pack).toBe(2);
@@ -61,6 +62,7 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }
       expect((await readValley(page))?.pack).toBe(0);
 
       await enter(page, "Küp Vadisi");
+      await page.getByRole("button", { name: "Üstten bak", exact: true }).tap();
       await page.getByRole("button", { name: "Kaz", exact: true }).tap();
       await tapTile(page, 21, 2);
       await expect.poll(async () => (await readValley(page))?.pack).toBe(3);
@@ -89,3 +91,84 @@ for (const viewport of [{ width: 320, height: 568 }, { width: 568, height: 320 }
     });
   });
 }
+
+test("Küp Vadisi'nde dokunarak hedef kazılır, yanına blok konur ve 3B dünya geri açılır", async ({
+  page,
+  context,
+}) => {
+  await enter(page, "Küp Vadisi");
+  const dig = page.getByRole("button", { name: "Kaz", exact: true });
+  const target = page.locator(".gf-valley-target");
+  await expect(target).toHaveText("Mavi kristal");
+  await dig.tap();
+  await expect.poll(async () => (await readValley(page))?.crystals).toBe(1);
+  const session = await context.newCDPSession(page);
+  const terrain = await page
+    .locator(".gf-valley-explore canvas[aria-label]")
+    .boundingBox();
+  if (!terrain) throw Error("Vadi manzarası yüklenmedi");
+  const x = terrain.x + terrain.width * 0.48,
+    y = terrain.y + terrain.height * 0.43;
+  const move = (
+    type: "touchStart" | "touchMove" | "touchEnd",
+    points: { x: number; y: number; id: number }[] = [],
+  ) => session.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  await move("touchStart", [{ x, y, id: 1 }]);
+  await move("touchMove", [{ x, y: y + 91, id: 1 }]);
+  await move("touchEnd");
+  await expect(target).toHaveText("Çimen");
+  await page.getByRole("button", { name: "Kur", exact: true }).tap();
+  await expect
+    .poll(async () => (await readValley(page))?.bricks?.length)
+    .toBe(1);
+  await enter(page, "Küp Vadisi");
+  await expect(target).toHaveText("Yapı bloğu");
+  await dig.tap();
+  await expect
+    .poll(async () => (await readValley(page))?.bricks?.length)
+    .toBe(0);
+
+  const pad = await page
+    .getByRole("button", { name: "Hareket çubuğu" })
+    .boundingBox();
+  const jump = page.getByRole("button", { name: "Zıpla" }),
+    jumpBox = await jump.boundingBox();
+  if (!pad || !jumpBox) throw Error("Vadi kontrolleri görülmüyor");
+  const stick = {
+    id: 1,
+    x: pad.x + pad.width * 0.5,
+    y: pad.y + pad.height * 0.15,
+  };
+  await move("touchStart", [
+    stick,
+    {
+      id: 2,
+      x: jumpBox.x + jumpBox.width / 2,
+      y: jumpBox.y + jumpBox.height / 2,
+    },
+  ]);
+  await expect(jump).toBeDisabled();
+  await expect.poll(async () => (await readValley(page))?.pilot).not.toBe(29);
+  await move("touchEnd");
+  await expect(jump).toBeEnabled();
+
+  const pause = await page
+    .getByRole("button", { name: "Durdur", exact: true })
+    .boundingBox();
+  if (!pause) throw Error("Duraklatma düğmesi görünmüyor.");
+  await move("touchStart", [stick]);
+  await move("touchStart", [
+    stick,
+    { id: 2, x: pause.x + pause.width / 2, y: pause.y + pause.height / 2 },
+  ]);
+  await move("touchEnd");
+  const dialog = page.getByRole("dialog", { name: "Oyun durdu" });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: /Devam/ }).tap();
+  await expect(dialog).toBeHidden();
+  // Held controls are released when the pause screen steals the second finger.
+  await page.waitForTimeout(490);
+  const rest = (await readValley(page))?.explorer;
+  await page.waitForTimeout(520);
+  expect((await readValley(page))?.explorer).toEqual(rest);
+});

@@ -76,6 +76,21 @@
   gap: 8px;
   padding: 8px 12px;
 }
+.gf-gp-bend {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #d2f7dd;
+  border-bottom: 3px solid #74ccaa;
+  pointer-events: none;
+}
+.gf-gp-bend b {
+  font: 900 26px/0.9 system-ui;
+}
+.gf-gp-bend[data-brake="true"] {
+  border-color: #ffa957;
+  color: #ffe2b2;
+}
 .gf-gp-lights i {
   width: 18px;
   height: 18px;

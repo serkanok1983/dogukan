@@ -93,7 +93,7 @@ describe("starsForRun", () => {
   it("tabloda olmayan slug varsayılan eşiklerle ölçülür", () => {
     expect(DEFAULT_THRESHOLDS).toEqual([1, 50, 200]);
     expect(
-      [0, 1, 50, 200].map((score) => starsForRun("labirent", { score })),
+      [0, 1, 50, 200].map((score) => starsForRun("harf-tanima", { score })),
     ).toEqual([0, 1, 2, 3]);
   });
 

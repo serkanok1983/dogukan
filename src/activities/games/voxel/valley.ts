@@ -25,7 +25,19 @@ export type Cell = {
   cap: Ground | "ore" | "tree" | "quarry" | Exclude<Blueprint, "block">;
   under?: Ground;
 };
-export type Valley = {
+export type Brick = { x: number; y: number; z: number };
+export type TrailPose = {
+  y?: number;
+  x: number;
+  z: number;
+  yaw: number;
+  pitch: number;
+};
+export const SUBDIVISIONS = 4;
+export const BUILD_HEIGHT = 20;
+export type Island = {
+  bricks?: Brick[];
+  explorer?: TrailPose;
   level: number;
   cells: Cell[];
   pilot: number;
@@ -35,6 +47,28 @@ export type Valley = {
   won: boolean;
   freeBuild?: boolean;
 };
+export type Valley = Island & { islands?: Record<string, Island> };
+
+export function sail(world: Valley, level: number): Valley {
+  const known = world.islands?.[level];
+  if (
+    !Number.isSafeInteger(level) ||
+    level < 1 ||
+    level === world.level ||
+    (!known && (!world.won || level !== world.level + 1))
+  )
+    return world;
+  const { islands: archived, ...here } = world;
+  const islands: Record<string, Island> = {
+    ...archived,
+    [world.level]: here.won ? { ...here, freeBuild: true } : here,
+  };
+  delete islands[level];
+  return { ...(known ?? valley(level)), islands };
+}
+
+export const shoreName = (level: number) =>
+  ["Fener Koyu", "Bakır Kıyısı", "Sis Ormanı"][(level - 1) % 3];
 export type Tool = "walk" | "dig" | "build";
 export const portal = 12;
 const home = 29;
@@ -83,10 +117,32 @@ function installed(
 ): cap is Exclude<Blueprint, "block" | "bridge"> {
   return cap === "stairs" || cap === "workshop" || cap === "crane";
 }
-export function validSave(value: unknown): value is Valley {
+function validIsland(value: unknown): value is Island {
   if (!value || typeof value !== "object") return false;
   const s = value as Valley;
   return (
+    (s.bricks === undefined ||
+      (Array.isArray(s.bricks) &&
+        s.bricks.length <= SIZE * SIZE * SUBDIVISIONS ** 2 * BUILD_HEIGHT &&
+        s.bricks.every(
+          (b) =>
+            b &&
+            Number.isInteger(b.x) &&
+            b.x >= 0 &&
+            b.x < SIZE * SUBDIVISIONS &&
+            Number.isInteger(b.z) &&
+            b.z >= 0 &&
+            b.z < SIZE * SUBDIVISIONS &&
+            Number.isInteger(b.y) &&
+            b.y >= 0 &&
+            b.y < BUILD_HEIGHT,
+        ))) &&
+    (s.explorer === undefined ||
+      (s.explorer &&
+        (s.explorer.y === undefined || Number.isFinite(s.explorer.y)) &&
+        [s.explorer.x, s.explorer.z, s.explorer.yaw, s.explorer.pitch].every(
+          Number.isFinite,
+        ))) &&
     Number.isSafeInteger(s.level) &&
     s.level > 0 &&
     Array.isArray(s.cells) &&
@@ -116,6 +172,22 @@ export function validSave(value: unknown): value is Valley {
     (s.freeBuild === undefined ||
       s.freeBuild === false ||
       (s.freeBuild === true && s.won))
+  );
+}
+export function validSave(value: unknown): value is Valley {
+  if (!validIsland(value)) return false;
+  const islands = (value as Valley).islands;
+  return (
+    islands === undefined ||
+    (!!islands &&
+      typeof islands === "object" &&
+      !Array.isArray(islands) &&
+      Object.entries(islands).every(
+        ([key, site]) =>
+          validIsland(site) &&
+          String(site.level) === key &&
+          site.level !== value.level,
+      ))
   );
 }
 const distance = (a: number, b: number) =>
@@ -164,7 +236,18 @@ function workPosition(s: Valley, seen: Map<number, number>, id: number) {
   }
   return undefined;
 }
-function siteProblem(c: Cell, id: number, plan: Blueprint): string {
+function siteProblem(s: Valley, id: number, plan: Blueprint): string {
+  const c = s.cells[id];
+  if (
+    s.bricks?.some(
+      (b) =>
+        Math.floor(b.x / SUBDIVISIONS) +
+          SIZE * Math.floor(b.z / SUBDIVISIONS) ===
+          id &&
+        (plan !== "block" || b.y <= c.h),
+    )
+  )
+    return "Önce buradaki yapı bloklarını sök.";
   if (id === portal) return "Fener burada. Başka bir kare seç.";
   if (c.cap === "ore") return "Önce mavi kristali kaz.";
   if (installed(c.cap)) return "Burada bir yapı var. Kaz ile sökebilirsin.";
@@ -179,8 +262,8 @@ function siteProblem(c: Cell, id: number, plan: Blueprint): string {
 export function buildSites(s: Valley, plan: Blueprint): Set<number> {
   const seen = reachable(s);
   return new Set(
-    s.cells.flatMap((c, id) =>
-      !siteProblem(c, id, plan) && workPosition(s, seen, id) !== undefined
+    s.cells.flatMap((_, id) =>
+      !siteProblem(s, id, plan) && workPosition(s, seen, id) !== undefined
         ? [id]
         : [],
     ),
@@ -191,6 +274,7 @@ export function act(
   tool: Tool,
   id: number,
   chosen?: Blueprint,
+  onFoot = false,
 ): { world: Valley; say: string } {
   if (
     (s.won && !s.freeBuild) ||
@@ -218,14 +302,28 @@ export function act(
   if (id === portal) return same("Fener burada. Başka bir kare seç.");
   const plan = chosen ?? (c.h === 0 ? "bridge" : "block");
   if (tool === "build") {
-    const problem = siteProblem(c, id, plan);
+    const problem = siteProblem(s, id, plan);
     if (problem) return same(problem);
     if (!s.freeBuild && s.pack < plans[plan].cost)
       return same(
         `${plans[plan].name} için ${plans[plan].cost} blok gerek. Önce kaz.`,
       );
   } else if (c.h === 0) return same("Suya köprü kurabilirsin.");
-  const workFrom = workPosition(s, seen, id);
+  const here = s.cells[s.pilot];
+  const workFrom = onFoot
+    ? distance(id, s.pilot) <= (here.cap === "crane" ? 4 : 3) &&
+      c.h <= here.h + (here.cap === "stairs" || here.cap === "crane" ? 4 : 2)
+      ? s.pilot
+      : undefined
+    : workPosition(s, seen, id);
+  if (
+    onFoot &&
+    id === s.pilot &&
+    tool === "dig" &&
+    c.h === 1 &&
+    !installed(c.cap)
+  )
+    return same("Bir adım geri çekil, sonra kaz.");
   if (workFrom === undefined)
     return same("Oraya yol aç. Yükseğe merdivenle, uzağa vinçle ulaş.");
   const cells = s.cells.slice();

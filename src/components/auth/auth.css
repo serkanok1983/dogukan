@@ -286,3 +286,18 @@
   border: 0;
   cursor: pointer;
 }
+.auth-profile-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 5px 0 12px;
+  padding: 7px 12px;
+  background: #1c3333;
+  border-left: 4px solid #f3be59;
+}
+.auth-profile-line h2 { margin: 0 auto 0 0; color: #fff2d2; font-size: clamp(18px, 4vw, 22px); }
+.auth-profile-line .auth-who-child { min-height: 56px; gap: 6px; padding: 5px 9px 5px 5px; font-size: 19px; }
+.auth-profile-line .auth-who-photo { width: 34px; height: 34px; }
+.auth-profile-line .say-btn { background: #203b3a; border-color: #566d61; }
+.auth-profile-line > button:last-child:not(.say-btn):not(.auth-who-child) { min-height: 56px; font: inherit; color: white; background: transparent; border: 0; text-decoration: underline; }

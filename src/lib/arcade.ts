@@ -1,6 +1,8 @@
 export type Cabinet = { slug: string; genre: string; action: string; interactiveMusic?: boolean };
 export const CABINETS: readonly Cabinet[] = [
-  { slug: "viraj-gp", genre: "Pist yarışı", action: "Direksiyonu çevir, virajda frenle, düzlükte gaza bas." },
+  { slug: "labirent", genre: "Yeraltı keşfi", action: "Sarnıçta dolaş, çarkı çevir ve su kapısından çık." },
+  { slug: "hazine-haritasi", genre: "Ada keşfi", action: "Pusulayı izle, adada dolaş, işareti bulunca kaz." },
+  { slug: "viraj-gp", genre: "Pist yarışı", action: "Gazı tut, ok yönüne dokun, turuncu işarette frenle." },
   {
     slug: "ritim-rihtimi",
     genre: "Ritim",
@@ -15,7 +17,7 @@ export const CABINETS: readonly Cabinet[] = [
   {
     slug: "kup-vadisi",
     genre: "İnşa",
-    action: "Malzeme topla, köprü döşe, atölye ve vinç kur.",
+    action: "Vadide dolaş, kayayı kaz, köprü ve atölye inşa et.",
   },
   {
     slug: "prizma-kalesi",

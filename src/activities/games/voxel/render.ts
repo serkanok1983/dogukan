@@ -1,4 +1,10 @@
-import { SIZE, portal, type Blueprint, type Valley } from "./valley";
+import {
+  SIZE,
+  SUBDIVISIONS,
+  portal,
+  type Blueprint,
+  type Valley,
+} from "./valley";
 import { structure } from "./structures";
 import { movingPilot, type ValleyMotion } from "./motion";
 
@@ -129,6 +135,21 @@ export function paint(
       ...project(id % SIZE, Math.floor(id / SIZE)),
     }))
     .sort((a, b) => a.z - b.z);
+  const blocksByCell = new Map<
+    number,
+    { x: number; y: number; z: number; layer: number }[]
+  >();
+  for (const b of s.bricks ?? []) {
+    const id =
+      Math.floor(b.z / SUBDIVISIONS) * SIZE + Math.floor(b.x / SUBDIVISIONS);
+    const point = project(
+      (b.x + 0.5) / SUBDIVISIONS - 0.5,
+      (b.z + 0.5) / SUBDIVISIONS - 0.5,
+    );
+    const row = blocksByCell.get(id) ?? [];
+    row.push({ ...point, layer: b.y });
+    blocksByCell.set(id, row);
+  }
   const hits: Hit[] = [];
   for (const { cell, id, x, y } of sorted) {
     const surface = y - cell.h * block;
@@ -245,6 +266,19 @@ export function paint(
           half * 0.17,
           block * dh,
           ["#c9ffef", "#39e1d2", "#248baa"],
+        );
+    }
+    const bricks = blocksByCell.get(id);
+    if (bricks) {
+      bricks.sort((a, b) => a.layer - b.layer || a.z - b.z);
+      for (const b of bricks)
+        cubes(
+          b.x,
+          b.y - (b.layer + 1) * block,
+          t / SUBDIVISIONS,
+          half / SUBDIVISIONS,
+          block,
+          ["#d8ac71", "#aa8056", "#886341"],
         );
     }
     if (id === portal) {
