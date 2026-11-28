@@ -207,7 +207,7 @@ export const sounds = {
   sticker: () => chord([659, 784, 988, 1319], 70, 0.1),
   countdown: () => tone(660, 0.12, "triangle", 0.12),
   bell: (index: number) => {
-    const note = [392, 494, 587][index] ?? 494;
+    const note = [392, 494, 587, 784][index] ?? 494;
     tone(note, 0.65, "sine", 0.18);
     tone(note * 2.4, 0.24, "sine", 0.07);
   },

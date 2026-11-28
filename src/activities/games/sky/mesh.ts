@@ -1,3 +1,4 @@
+import { isTideVoyage } from "./tideMesh";
 import { fern } from "./nightMesh";
 import { reeds } from "./seedMesh";
 import { createTargets, GUARDIAN_RADIUS, type SkyTarget } from "./moves";
@@ -38,6 +39,50 @@ type Palette = {
   skyStyle?: "dusk" | "stars" | "aurora";
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  tide: {
+    turf: "#b5b38f",
+    grass: "#cac39a",
+    tuft: "#9fa78a",
+    lip: "#8b9988",
+    stone: "#89948c",
+    dark: "#58747a",
+    vein: "#bbab8d",
+    leaf: "#748b78",
+    tip: "#c4b78b",
+    flower: "#d8b288",
+    sky: "#536f85",
+    horizon: "#d1c4ac",
+    skyStyle: "stars",
+  },
+  nacre: {
+    turf: "#aba2b7",
+    grass: "#beb4c4",
+    tuft: "#9994ae",
+    lip: "#8c889f",
+    stone: "#8d889b",
+    dark: "#5d697e",
+    vein: "#d4b6bd",
+    leaf: "#8489a9",
+    tip: "#b7a4b8",
+    flower: "#e3c7c5",
+    sky: "#5e6b8c",
+    horizon: "#c9b9c9",
+    skyStyle: "dusk",
+  },
+  chime: {
+    turf: "#a1ab98",
+    grass: "#b8bba0",
+    tuft: "#89998e",
+    lip: "#8c938c",
+    stone: "#8d9096",
+    dark: "#636f81",
+    vein: "#bdab99",
+    leaf: "#849282",
+    tip: "#bfac90",
+    flower: "#dcba8b",
+    sky: "#8aa7b8",
+    horizon: "#ecd3b4",
+  },
   glade: {
     turf: "#74977e",
     grass: "#8fa98b",
@@ -430,7 +475,37 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "glade" || stage.biome === "dew") {
+    if (stage.biome === "tide") {
+      reeds(mesh, px, y, pz, height * 0.31);
+    } else if (stage.biome === "nacre") {
+      for (let j = 0; j < 3; j++) {
+        const h = height * (0.18 + j * 0.1);
+        prism(
+          mesh,
+          px + j * 0.19,
+          y,
+          pz + j * 0.1,
+          0.19,
+          h,
+          0.08,
+          j % 2 ? p.vein : p.stone,
+          6,
+        );
+      }
+    } else if (stage.biome === "chime") {
+      for (let j = 0; j < 2; j++)
+        prism(
+          mesh,
+          px + j * 0.28,
+          y,
+          pz + j * 0.15,
+          0.35 - j * 0.06,
+          height * (0.15 - j * 0.04),
+          0.3 - j * 0.05,
+          j ? p.dark : p.stone,
+          6,
+        );
+    } else if (stage.biome === "glade" || stage.biome === "dew") {
       fern(mesh, px, y, pz, height * 0.65);
     } else if (stage.biome === "orrery") {
       prism(mesh, px, y, pz, 0.24, 0.42, 0.24, p.stone, 6);
@@ -726,7 +801,9 @@ function distantWorld(mesh: Mesh, stage: Stage) {
       const px = x + (rand() - 0.5) * r,
         pz = z + (rand() - 0.5) * r * 0.6,
         height = 2 + rand() * 4;
-      if (stage.biome === "reef")
+      if (isTideVoyage(stage.biome)) {
+        prism(mesh, px, y, pz, height * 0.21, height * 0.75, 0.19, p.stone, 6);
+      } else if (stage.biome === "reef")
         coralFan(mesh, px, y, pz, height * 0.66, j % 2 ? "#c48b90" : "#dba28e");
       else if (stage.biome === "basalt")
         prism(
@@ -875,6 +952,7 @@ export function movingWorld(
   world: SkyWorld,
   time: number,
   cameraYaw: number,
+  rescueElapsed = 30,
 ): Mesh {
   const mesh: Mesh = [];
   const s = world.stage,
@@ -954,7 +1032,7 @@ export function movingWorld(
       world.won ? "#fff3a4" : world.beaconCollected ? "#e7b979" : "#6eaea2",
       8,
     );
-  storyCharactersAndMarks(mesh, world, time);
+  storyCharactersAndMarks(mesh, world, time, rescueElapsed);
   healingHeart(mesh, world, time, cameraYaw);
   expeditionTargets(mesh, world, time, cameraYaw);
   bear(mesh, world, time);

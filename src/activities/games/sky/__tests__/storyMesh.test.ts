@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { rgb, type Mesh } from "../geometry";
 import { storyCharactersAndMarks } from "../storyMesh";
+import { routeArrow, stationPlate } from "../routeFaces";
+import { shoreSignals } from "../tideMesh";
 import { nightSignals, nightStation } from "../nightMesh";
 import { seedSignals } from "../seedMesh";
 import { drum } from "../voyageMesh";
@@ -141,7 +143,7 @@ describe("öykü adalarının çizimi", () => {
     },
   );
 
-  it.each([12, 13, 14])(
+  it.each([12, 13, 14, 15, 16, 17])(
     "ada %i ilk seçimde bir hedefi parlatmaz ve doğru tekrarları kendi yerinde gösterir",
     (index) => {
       const world = createWorld(index);
@@ -198,6 +200,89 @@ describe("öykü adalarının çizimi", () => {
       expect(done.every(Number.isFinite)).toBe(true);
     },
   );
+
+  it.each([
+    ["forward", 0, 1],
+    ["back", 0, -1],
+    ["left", -1, 0],
+    ["right", 1, 0],
+  ] as const)("yön okunun üçgen ucu %s yönünü gösterir", (symbol, dx, dy) => {
+    const geometry: Mesh = [];
+    routeArrow(geometry, (u, v) => [u, v, 0], symbol, "#ffffff");
+    const head = geometry.slice(-18);
+    // Apex of the arrowhead is the farthest vertex on its shaft axis.
+    const [x, y] = head.slice(6, 8);
+    expect(x).toBeCloseTo(dx * 0.42);
+    expect(y).toBeCloseTo(dy * 0.42);
+  });
+
+  it("Çan Kayalığı'ndaki son işaret beş ayrı kabartmayı çerçeveye sığdırır", () => {
+    const world = createWorld(17),
+      mark = world.stage.story!.marks[3];
+    const mesh: Mesh = [];
+    stationPlate(mesh, (u, v) => [u, v, 0], mark, 4, false);
+    const mint = rgb("#89efd1"),
+      gold = rgb("#ffda85");
+    const lastX = 0.7;
+    const bounds: number[][] = Array.from({ length: 5 }, () => []);
+    for (let v = 0; v < mesh.length; v += 6) {
+      const match = (color: readonly number[]) =>
+        color.every((k, i) => mesh[v + 3 + i] === k);
+      if (!match(mint) && !match(gold)) continue;
+      const i = Math.round((mesh[v] + lastX) / 0.35);
+      bounds[i].push(mesh[v]);
+      expect(match(gold)).toBe(i === 4);
+    }
+    for (let i = 0; i < 5; i++) {
+      expect(bounds[i].length).toBeGreaterThan(0);
+      expect(Math.min(...bounds[i])).toBeGreaterThan(-0.91);
+      expect(Math.max(...bounds[i])).toBeLessThan(0.91);
+      if (i > 0)
+        expect(Math.min(...bounds[i])).toBeGreaterThan(
+          Math.max(...bounds[i - 1]),
+        );
+    }
+  });
+
+  it.each([15, 16, 17])(
+    "ada %i ilk hareketi şamandırada, aynada veya çanda gösterir",
+    (index) => {
+      const w = createWorld(index),
+        before: Mesh = [],
+        after: Mesh = [];
+      shoreSignals(before, w, 1);
+      w.routeCount = 1;
+      shoreSignals(after, w, 1);
+      expect(after).not.toEqual(before);
+      expect(after.every(Number.isFinite)).toBe(true);
+    },
+  );
+
+  it("yavrular dört çan çalınana kadar yuvada kalır, sonra kıyıdan yüzerek fenere ulaşır", () => {
+    const w = createWorld(17),
+      shell = rgb("#a8bd8a");
+    function school(elapsed: number) {
+      const mesh: Mesh = [];
+      shoreSignals(mesh, w, 0, elapsed);
+      const xs: number[] = [],
+        zs: number[] = [];
+      for (let v = 0; v < mesh.length; v += 6)
+        if (shell.every((c, i) => c === mesh[v + 3 + i])) {
+          xs.push(mesh[v]);
+          zs.push(mesh[v + 2]);
+        }
+      return { x: Math.max(...xs), z: Math.max(...zs) };
+    }
+    const nest = school(0);
+    w.storyDone.fill(true, 0, 3);
+    w.routeCount = 4;
+    expect(school(30)).toEqual(nest);
+    w.storyDone[3] = true;
+    w.routeCount = 0;
+    expect(school(0)).toEqual(nest);
+    expect(school(3).x).toBeGreaterThan(nest.x + 2);
+    expect(school(25).z).toBeGreaterThan(w.stage.beacon.z);
+  });
 
   it("eski adaların oyun alanına öykü nesnesi eklemez", () => {
     expect(frame(createWorld(0))).toEqual([]);

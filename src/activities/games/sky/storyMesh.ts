@@ -1,4 +1,13 @@
 import {
+  crab,
+  pearlDiverKit,
+  puffin,
+  tideStation,
+  isTideVoyage,
+  shoreSignals,
+  shoreLandmark,
+} from "./tideMesh";
+import {
   firefly,
   treeFrog,
   bat,
@@ -148,7 +157,7 @@ function mole(mesh: Mesh, t: number, waving: boolean) {
   box(mesh, 0, 1.4 + bob, 0.49, 0.2, 0.15, 0.05, "#fff1ab");
 }
 
-function otter(mesh: Mesh, t: number, waving: boolean) {
+function otter(mesh: Mesh, t: number, waving: boolean, diver = false) {
   const bob = 0.017 * Math.sin(t * 2.1);
   const tail: Point = [0.35 + 0.13 * Math.sin(t * 1.65), 0.26, -0.98];
   beam(mesh, [0, 0.35, -0.18], [0.08, 0.18, -0.58], 0.32, "#765045");
@@ -180,6 +189,10 @@ function otter(mesh: Mesh, t: number, waving: boolean) {
       );
   }
   oval(mesh, 0, 1.21 + bob, 0.388, 0.105, 0.065, 0.061, ink);
+  if (diver) {
+    pearlDiverKit(mesh, bob);
+    return;
+  }
   prism(mesh, 0, 0.94 + bob, 0, 0.36, 0.105, 0.33, "#4ababe", 8);
   polygon(
     mesh,
@@ -220,7 +233,10 @@ function friend(
   else if (name === "polen") bee(mesh, time);
   else if (name === "kivil") firefly(mesh, time);
   else if (name === "damla") treeFrog(mesh, time);
-  else bat(mesh, time);
+  else if (name === "hilal") bat(mesh, time);
+  else if (name === "kiskac") crab(mesh, time);
+  else if (name === "inci") otter(mesh, time, waving, true);
+  else puffin(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -368,10 +384,12 @@ function instrument(
   time: number,
 ) {
   const { x, y, z, symbol } = mark;
-  const night = isNightVoyage(biome);
-  markBase(mesh, mark, done, ready && (!night || routeCount > 0));
-  if (mark.route && night) {
-    nightStation(
+  const night = isNightVoyage(biome),
+    coast = isTideVoyage(biome);
+  markBase(mesh, mark, done, ready && ((!night && !coast) || routeCount > 0));
+  if (mark.route && (night || coast)) {
+    const drawStation = coast ? tideStation : nightStation;
+    drawStation(
       mesh,
       mark,
       biome,
@@ -472,7 +490,7 @@ function instrument(
       "#493e55",
     );
     oval(mesh, x + sway, top - 0.32 - h, z, 0.09, 0.09, 0.09, metal);
-  } else {
+  } else if (symbol === "moon" || symbol === "sun") {
     // A low, angled ship's dial can be walked onto and read from the approach.
     const plate: Face = (u, v) => [x + u, y + 0.39 + v * 0.53, z + v * 0.85];
     disk(mesh, plate, 0.78, done ? "#43877f" : ready ? "#c8a465" : "#7c8191");
@@ -512,6 +530,7 @@ export function storyCharactersAndMarks(
   mesh: Mesh,
   world: SkyWorld,
   time: number,
+  rescueElapsed = 30,
 ) {
   const story = world.stage.story;
   if (!story) return;
@@ -562,13 +581,13 @@ export function storyCharactersAndMarks(
     );
   } else if (
     active === story.marks.length &&
-    isNightVoyage(world.stage.biome)
+    (isNightVoyage(world.stage.biome) || isTideVoyage(world.stage.biome))
   ) {
     const { x, y, z } = world.stage.beacon;
     friend(
       mesh,
       story.friend,
-      { x: x - 2.5, y, z: z - 0.3 },
+      { x: x + (story.friend === "yel" ? 2.5 : -2.5), y, z: z - 0.3 },
       world.player,
       time,
     );
@@ -642,7 +661,9 @@ export function storyCharactersAndMarks(
         );
       }
     }
-  } else if (isNightVoyage(world.stage.biome)) nightSignals(mesh, world, time);
+  } else if (isTideVoyage(world.stage.biome))
+    shoreSignals(mesh, world, time, rescueElapsed);
+  else if (isNightVoyage(world.stage.biome)) nightSignals(mesh, world, time);
   else if (story.marks[0]?.route) seedSignals(mesh, world, time);
   else voyageSignals(mesh, world, active, time);
 }
@@ -763,7 +784,8 @@ export function storyLandmark(mesh: Mesh, stage: Stage) {
           "#aa916c",
         );
     }
-  } else if (isNightVoyage(stage.biome)) nightLandmark(mesh, stage);
+  } else if (isTideVoyage(stage.biome)) shoreLandmark(mesh, stage);
+  else if (isNightVoyage(stage.biome)) nightLandmark(mesh, stage);
   else if (stage.story.marks[0]?.route) seedLandmark(mesh, stage);
   else voyageLandmark(mesh, stage);
 }

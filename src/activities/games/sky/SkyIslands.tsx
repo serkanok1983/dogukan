@@ -15,7 +15,11 @@ import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
-import { FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
+import {
+  compareArrows, FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage,
+  MOON_ARRIVAL, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE,
+  TIDE_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME,
+} from "./dialogue";
 import { createSkyRenderer } from "./render";
 import { SkyStageSelection } from "./stageSelection";
 import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, STARTING_LIVES, STAGES, stepWorld, type SkyEvent, type SkyWorld } from "./world";
@@ -141,6 +145,7 @@ function nextButton(index: number) {
   if (index === NORTH_VOYAGE_STAGE - 1) return "Lila ile yola çık";
   if (index === SEED_VOYAGE_STAGE - 1) return "Mavi ile deltaya git";
   if (index === MOON_VOYAGE_STAGE - 1) return "Kıvıl ile koruya git";
+  if (index === TIDE_VOYAGE_STAGE - 1) return "Kıskaç ile iskeleye git";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -304,7 +309,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       const mark = story?.marks[w.storyContact];
       if (learned) {
         if (story?.friend === "gumbur") sounds.drum(w.storyDone.filter(Boolean).length);
-        else if (mark?.symbol === "bell" || mark?.symbol === "star" || (story?.friend === "polen" && mark?.route?.action === "punch")) sounds.bell(w.storyContact);
+        else if (story?.friend === "yel" || mark?.symbol === "bell" || mark?.symbol === "star" || (story?.friend === "polen" && mark?.route?.action === "punch")) sounds.bell(w.storyContact);
         else sounds.success();
         haptic("tick");
       }
@@ -315,7 +320,11 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       } else if (learned) {
         const lastBeat = mark?.route ? `${numberWord(mark.route.count)}! ` : "";
         speak(`${lastBeat}${storyLine} ${dialogue?.hint ?? ""}`);
-      } else speak(dialogue?.hint ?? storyLine);
+      } else {
+        const comparison = w.stageIndex >= TIDE_VOYAGE_STAGE && story
+          ? compareArrows(mark, story.marks[w.storyDone.filter(Boolean).length]) : undefined;
+        speak(comparison ?? dialogue?.hint ?? storyLine);
+      }
     }
     if (combat && !won) {
       combat.sound();
@@ -330,7 +339,10 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       sounds.levelUp();
       haptic("win");
       const last = w.stageIndex === STAGES.length - 1;
-      const milestone = { [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL, [MOON_VOYAGE_STAGE - 1]: GARDEN_ARRIVAL }[w.stageIndex];
+      const milestone = {
+        [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL,
+        [MOON_VOYAGE_STAGE - 1]: GARDEN_ARRIVAL, [TIDE_VOYAGE_STAGE - 1]: MOON_ARRIVAL,
+      }[w.stageIndex];
       const line = last ? VOYAGE_ENDING : milestone ?? `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;
       const detail = [gotGem ? "Fener elmasını aldın!" : "",
@@ -423,8 +435,9 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
             <span className="gf-sky-portrait" aria-hidden>{friend.portrait}</span>
             <span>{friend.name}<span className="gf-sky-ear" aria-hidden> 🔊</span></span>
             <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}${currentRoute ? `. Bu işarette ${hud.routeCount}/${currentRoute.count} hareket` : ""}`}>
-              {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined} data-lit={i < hud.storyCount}>
-                {{ left: "←", right: "→", bell: "♪", moon: "☾", sun: "☀", one: "⚀", two: "⚁", three: "⚂", star: "★" }[mark.symbol]}
+              {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined}
+                data-current={hud.index >= TIDE_VOYAGE_STAGE && i === hud.storyCount || undefined} data-lit={i < hud.storyCount}>
+                {{ left: "←", right: "→", forward: "↑", back: "↓", bell: "♪", moon: "☾", sun: "☀", one: "⚀", two: "⚁", three: "⚂", star: "★" }[mark.symbol]}
                 {mark.route && <span className="gf-sky-beats">
                   {Array.from({ length: mark.route.count }, (_, beat) => <i key={beat} data-lit={i < hud.storyCount || (i === hud.storyCount && beat < hud.routeCount)} />)}
                 </span>}

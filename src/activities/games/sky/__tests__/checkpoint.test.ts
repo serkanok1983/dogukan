@@ -107,6 +107,8 @@ it.each([
   { level: 9, score: 27, next: "Sazlık Deltası", source: "puan" },
   { level: 12, score: 37, next: "Ateş Böceği Korusu", source: "seviye" },
   { level: 12, score: 37, next: "Ateş Böceği Korusu", source: "puan" },
+  { level: 15, score: 47, next: "Gelgit İskelesi", source: "seviye" },
+  { level: 15, score: 47, next: "Gelgit İskelesi", source: "puan" },
 ])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
   const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level >= 9 && { islandCount: level }) };
@@ -148,6 +150,26 @@ it("dört hareketli son halkada iki basıştan sonra kaydı açınca Hilal vuru�
   const restored = loadCheckpoint("dogukan");
   expect(restored).toMatchObject({ storyDone: world.storyDone, stageIndex: 14, routeCount: 2, lives: 2 });
   expect(friendDialogue(restored.stage.story!, 3, restored.routeCount)).toMatchObject({ goal: "Şimdi vur" });
+});
+
+it("dört hareketli geri oku ve son çandaki beşinci hareketi kayıttan doğru tarif eder", () => {
+  const world = createWorld(17, 2);
+  world.storyDone = [true, true, false, false];
+  world.routeCount = 2;
+  saveCheckpoint("dogukan", world);
+  const cliff = loadCheckpoint("dogukan");
+  expect(friendDialogue(cliff.stage.story!, 2, cliff.routeCount)).toMatchObject({
+    goal: "Şimdi vur", hint: expect.stringContaining("geri okta kalan hareketleri yap. Vur, Bas."),
+  });
+  world.storyDone[2] = true;
+  world.routeCount = 4;
+  saveCheckpoint("dogukan", world);
+  const lastBell = loadCheckpoint("dogukan");
+  expect(lastBell).toMatchObject({ stageIndex: 17, storyDone: world.storyDone, routeCount: 4, lives: 2 });
+  expect(friendDialogue(lastBell.stage.story!, 3, lastBell.routeCount)).toMatchObject({
+    goal: "Şimdi bas", hint: expect.stringContaining("beş noktalı sol okta"),
+  });
+  expect(loadCheckpoint("serkan").stageIndex).toBe(0);
 });
 
 it.each([6, 7, 8])("yeni adada %i için görev sırası ve canlar kayıttan sürer", index => {

@@ -260,6 +260,7 @@ export function createSkyRenderer(
     return null;
   }
 
+  let rescueStartedAt: number | undefined;
   let currentStage: Stage | undefined,
     built = -1,
     lastTime = -1,
@@ -295,6 +296,10 @@ export function createSkyRenderer(
         spare.height = canvas.height;
       }
       const stageChanged = currentStage !== world.stage;
+      if (world.stage.biome === "chime" && world.storyDone.every(Boolean)) {
+        // A restored completed route already has its turtles at sea.
+        rescueStartedAt ??= stageChanged || time < lastTime ? time - 30 : time;
+      } else rescueStartedAt = undefined;
       if (stageChanged) {
         currentStage = world.stage;
         terrain = new Float32Array(scenery(world.stage));
@@ -370,7 +375,14 @@ export function createSkyRenderer(
         world.stage,
         terrain,
         bridges,
-        new Float32Array(movingWorld(world, time, yaw)),
+        new Float32Array(
+          movingWorld(
+            world,
+            time,
+            yaw,
+            rescueStartedAt === undefined ? 0 : time - rescueStartedAt,
+          ),
+        ),
       );
     },
     dispose() {

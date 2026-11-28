@@ -124,15 +124,24 @@ async function helpFriendOnBank(page: Page, touch: CDPSession, stage: Stage, ban
   if (!marks.length) return;
   const landing = stage.crystals[bank];
   let from: Position = landing;
+  if (story.friend === "inci") {
+    // Her third mirror is back on the first shore, after the first mirror on the middle island.
+    marks = bank === 0 ? [story.marks[0]] : story.marks.slice(1);
+  }
   let count = story.marks.indexOf(marks[0]);
   await expect(questProgress(page, count, story.marks.length)).toBeVisible();
-  if (bank === 0 && (story.friend === "pera" || story.friend === "lila" || story.friend === "gumbur" || story.friend === "kivil")) {
-    // At Kıvıl's first bank both arrows point left. The three-dot pad is still out of order.
+  if (bank === 0 && ["pera", "lila", "gumbur", "kivil", "kiskac"].includes(story.friend)) {
+    // Kıvıl's two left arrows and Kıskaç's two forward arrows have different dot counts.
     await walk(page, touch, from, story.marks[1]);
     if (story.friend === "gumbur") await punch(page);
     await expect(questProgress(page, 0, story.marks.length)).toBeVisible();
-    if (story.friend === "kivil") await expect(routeProgress(page, 0, 0, 2)).toBeVisible();
+    if (story.friend === "kivil" || story.friend === "kiskac") await expect(routeProgress(page, 0, 0, 2)).toBeVisible();
     from = story.marks[1];
+  }
+  if (bank === 0 && story.friend === "inci") {
+    await walk(page, touch, from, story.marks[2]);
+    await expect(routeProgress(page, 0, 0, 3, 4)).toBeVisible();
+    from = story.marks[2];
   }
   if (story.friend === "kopuk") {
     // Clear the spring beside the sun. Its immediate attack warning takes priority over the seal hint.
@@ -150,6 +159,16 @@ async function helpFriendOnBank(page: Page, touch: CDPSession, stage: Stage, ban
     marks = [story.marks[2], sun, story.marks[0]];
   }
   for (const mark of marks) {
+    if (story.friend === "inci" && count === 2) {
+      const shore = { x: 0, z: 6 };
+      await walk(page, touch, from, landing);
+      await walk(page, touch, landing, shore, false, 10);
+      from = shore;
+    } else if (story.friend === "inci" && count === 3) {
+      await walk(page, touch, from, stage.crystals[0]);
+      await walk(page, touch, stage.crystals[0], landing, false, 7.1);
+      from = landing;
+    }
     await walk(page, touch, from, mark);
     if (mark.route) {
       await playRouteMark(page, count, mark.route, story.marks.length);
@@ -178,10 +197,10 @@ async function helpFriendOnBank(page: Page, touch: CDPSession, stage: Stage, ban
   await walk(page, touch, from, landing);
 }
 
-async function buildBridgeAndLightBeacon(page: Page, touch: CDPSession, stage: Stage) {
-  let from: Position = stage.spawn;
+async function buildBridgeAndLightBeacon(page: Page, touch: CDPSession, stage: Stage, firstBank = 0) {
+  let from: Position = firstBank === 0 ? stage.spawn : stage.crystals[firstBank - 1];
   const icy = stage.biome === "frost";
-  for (let i = 0; i < stage.bridge.length; i++) {
+  for (let i = firstBank; i < stage.bridge.length; i++) {
     const landing = stage.crystals[i];
     const launch = stage.platforms[i - 1];
     await walk(page, touch, from, landing, icy, launch ? launch.z + launch.d / 2 - 0.85 : undefined);
@@ -198,14 +217,15 @@ async function buildBridgeAndLightBeacon(page: Page, touch: CDPSession, stage: S
   await walk(page, touch, stage.station, stage.beacon, icy);
 }
 
-test("on beş adalık seferde parkurlar, arkadaşların görevleri ve Ay Atlası dokunmatik kumandayla tamamlanır", async ({ page, context }) => {
-  test.setTimeout(180_000);
+test("on sekiz adalık seferde parkurlar ve arkadaşların görevleri dokunmatik kumandayla tamamlanıp yavrular denize ulaştırılır", async ({ page, context }) => {
+  test.setTimeout(210_000);
   await startAdventure(page);
   const touch = await context.newCDPSession(page);
   expect(STAGES.map(stage => stage.name)).toEqual([
     "Çam Koyu", "Bakır Kanyon", "Buz Sırtı", "Yel Değirmenleri", "Yankı Mağarası", "Yıldız Limanı",
     "Mercan Geçidi", "Davul Kayalıkları", "Kutup Feneri", "Sazlık Deltası", "Bulut Tersanesi", "Şafak Bahçesi",
     "Ateş Böceği Korusu", "Çiy Kemerleri", "Ay Gözlemevi",
+    "Gelgit İskelesi", "Sedef Mağarası", "Çan Kayalığı",
   ]);
   expect(STAGES.slice(9, 12).map(stage => stage.story!.marks.map(mark => [mark.symbol, mark.route?.count, mark.route?.action]))).toEqual([
     [["left", 1, "punch"], ["right", 2, "punch"], ["left", 3, "punch"]],
@@ -220,6 +240,9 @@ test("on beş adalık seferde parkurlar, arkadaşların görevleri ve Ay Atlası
     [["left", 2, "punch punch"], ["left", 3, "step step step"], ["right", 2, "punch punch"]],
     [["right", 3, "punch punch punch"], ["left", 2, "step punch"], ["right", 4, "step step step step"]],
     [["left", 2, "punch step"], ["right", 3, "step punch step"], ["right", 2, "punch punch"], ["left", 4, "step step punch punch"]],
+    [["forward", 2, "punch step"], ["forward", 3, "step punch step"], ["right", 3, "punch punch step"]],
+    [["back", 3, "step punch step"], ["left", 4, "punch step step punch"], ["back", 4, "step step punch punch"], ["forward", 3, "punch step punch"]],
+    [["right", 3, "step punch step"], ["forward", 4, "punch step punch step"], ["back", 4, "step punch punch step"], ["left", 5, "step punch step punch step"]],
   ]);
   for (const [index, stage] of STAGES.entries()) {
     await test.step(stage.name, async () => {
@@ -229,14 +252,16 @@ test("on beş adalık seferde parkurlar, arkadaşların görevleri ve Ay Atlası
       const last = index === STAGES.length - 1;
       if (last) {
         const finish = page.getByRole("dialog", { name: "Oyun bitti" });
-        await expect(finish.getByText("Ay Atlası ışıldadı!", { exact: true })).toBeVisible();
+        await expect(finish.getByText("Yavrular denize ulaştı!", { exact: true })).toBeVisible();
         await expect(finish.getByRole("img", { name: "3 yıldız" })).toBeVisible();
+        await expect(finish.locator(".pr-score")).toContainText("57");
       } else {
         const chapter = [
           { island: 2, next: "Pera ile uç", title: "Buz Sırtı feneri yanıyor!" },
           { island: 5, next: "Lila ile yola çık", title: "Yıldız vapuru eve döndü!" },
           { island: 8, next: "Mavi ile deltaya git", title: "Kutup Feneri yeniden yandı!" },
           { island: 11, next: "Kıvıl ile koruya git", title: "Şafak Bahçesi çiçek açtı!" },
+          { island: 14, next: "Kıskaç ile iskeleye git", title: "Ay Atlası ışıldadı!" },
         ].find(chapter => chapter.island === index);
         const nextLabel = chapter?.next ?? "Sıradaki adaya uç";
         const next = page.getByRole("button", { name: nextLabel, exact: true });
@@ -376,13 +401,14 @@ test("eski altı fenerin on yedi puanlık bitiş kaydı Lila ile devam eder", as
 for (const edition of [
   { islands: 9, score: 27, next: "Sazlık Deltası", count: 1 },
   { islands: 12, score: 37, next: "Ateş Böceği Korusu", count: 2 },
+  { islands: 15, score: 47, next: "Gelgit İskelesi", count: 2 },
 ]) {
   for (const result of [{ score: edition.score }, { level: edition.islands }]) {
     test(`eski ${edition.islands} adalık kayıtta ${result.score ? result.score + " puan" : result.level + ". bölüm"} ile ${edition.next} açılır`, async ({ page }) => {
       const oldFinish = {
         stage: 0, collected: [false, false, false], built: 0, beaconCollected: false, island: -1,
         cleared: [false, false, false], health: 3, lives: 3, heartTaken: false, storyDone: [], islandCount: edition.islands,
-        ...(edition.islands === 12 && { routeCount: 0 }),
+        ...(edition.islands >= 12 && { routeCount: 0 }),
       };
       await startAdventure(page, oldFinish, result);
       await expect(page.locator(".gf-sky-mission")).toContainText(edition.next);
@@ -391,13 +417,15 @@ for (const edition of [
   }
 }
 
-test("baba dar dikey ve yatay telefonda on beşinci adayı seçer, iki oyuncunun macerası korunur", async ({ page }) => {
+test("baba dar dikey ve yatay telefonda on sekizinci adayı seçip görevde ilerler, iki oyuncunun macerası korunur", async ({ page, context }) => {
   await page.setViewportSize({ width: 320, height: 568 });
   const saved = { stage: 4, island: 0, collected: [true, false, false, false], built: 0, health: 2, lives: 2, storyDone: [true, false, false] };
   await openAdventure(page, saved);
   const childSaved = { stage: 10, island: 0, collected: [true, false, false, false, false], built: 0, health: 3, lives: 3,
     storyDone: [false, false, false], routeCount: 1, islandCount: 12 };
   await page.evaluate(({ key, save }) => localStorage.setItem(key, JSON.stringify(save)), { key: childSlot, save: childSaved });
+  const touch = await context.newCDPSession(page);
+  const cliffs = STAGES[17];
   for (const orientation of ["dikey", "yatay"]) {
     if (orientation === "yatay") {
       await page.setViewportSize({ width: 568, height: 320 });
@@ -406,16 +434,21 @@ test("baba dar dikey ve yatay telefonda on beşinci adayı seçer, iki oyuncunun
     await page.getByRole("button", { name: "Bölüm seç", exact: true }).tap();
     const menu = page.getByRole("dialog", { name: "Bölüm seç", exact: true });
     for (const stage of STAGES) await expect(menu.getByRole("button", { name: stage.name, exact: true })).toHaveCount(1);
-    const last = menu.getByRole("button", { name: "Ay Gözlemevi", exact: true });
+    const last = menu.getByRole("button", { name: "Çan Kayalığı", exact: true });
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
     await last.tap();
     await expect(menu).toBeHidden();
-    await expect(page.locator(".gf-sky-mission")).toContainText("Ay Gözlemevi");
-    await expect(routeProgress(page, 0, 0, 2, 4)).toBeVisible();
+    await expect(page.locator(".gf-sky-mission")).toContainText("Çan Kayalığı");
+    await expect(routeProgress(page, 0, 0, 3, 4)).toBeVisible();
+    if (orientation === "dikey") await page.clock.pauseAt(new Date(morning.getTime() + 60_000));
+    await walk(page, touch, cliffs.spawn, cliffs.story!.marks[0]);
+    await expect(routeProgress(page, 0, 1, 3, 4)).toBeVisible();
     await expect.poll(() => checkpoint(page)).toEqual(saved);
     await expect.poll(() => checkpoint(page, childSlot)).toEqual(childSaved);
   }
+  await touch.detach();
+  await page.clock.resume();
   await page.reload();
   await page.getByRole("button", { name: "Başla", exact: true }).tap();
   await expect(page.locator(".gf-sky-mission")).toContainText("Yankı Mağarası");
@@ -474,19 +507,60 @@ test("Ay Gözlemevi'nde ikinci yumruk basış yerine geçmez, yarım ayar yenile
   await touch.detach();
 });
 
+test("Yel'in beşli son dizisi yanlış basışı saymaz, yenilemeden sonra kalan iki hareketle bitirilir", async ({ page, context }) => {
+  const cliffs = STAGES[17], bank = 2, mark = cliffs.story!.marks[3];
+  const done = [true, true, true, false];
+  await startAdventure(page, { stage: 17, island: bank, collected: cliffs.crystals.map((_, i) => i <= bank),
+    built: 0, health: 3, lives: 3, storyDone: done, islandCount: 18 });
+  const touch = await context.newCDPSession(page);
+  await walk(page, touch, cliffs.platforms[bank], mark);
+  await expect(routeProgress(page, 3, 1, 5, 4)).toBeVisible();
+  await jumpInPlace(page);
+  await expect(routeProgress(page, 3, 1, 5, 4)).toBeVisible();
+  await punch(page);
+  await expect(routeProgress(page, 3, 2, 5, 4)).toBeVisible();
+  await page.clock.runFor(400);
+  await jumpInPlace(page);
+  await expect(routeProgress(page, 3, 3, 5, 4)).toBeVisible();
+  await expect.poll(() => checkpoint(page)).toMatchObject({ stage: 17, island: bank, storyDone: done, routeCount: 3 });
+
+  await page.clock.resume();
+  await page.reload();
+  await page.getByRole("button", { name: "Başla", exact: true }).tap();
+  await page.clock.pauseAt(new Date(morning.getTime() + 180_000));
+  await expect(routeProgress(page, 3, 3, 5, 4)).toBeVisible();
+  const pattern = page.getByRole("button", { name: "Arkadaşını dinle" }).locator(".gf-sky-pattern");
+  await expect(pattern.locator("i")).toHaveText(["👣", "👊", "👣", "👊", "👣"]);
+  await expect(pattern.locator("[data-done=true]")).toHaveCount(3);
+  await expect(pattern.locator("[data-next=true]")).toHaveText("👊");
+  await walk(page, touch, cliffs.platforms[bank], mark);
+  await expect(routeProgress(page, 3, 3, 5, 4)).toBeVisible();
+  await punch(page);
+  await expect(routeProgress(page, 3, 4, 5, 4)).toBeVisible();
+  await page.clock.runFor(400);
+  await jumpInPlace(page);
+  await expect(questProgress(page, 4, 4)).toBeVisible();
+  await walk(page, touch, mark, cliffs.crystals[bank]);
+  await buildBridgeAndLightBeacon(page, touch, cliffs, bank + 1);
+  const finish = page.getByRole("dialog", { name: "Oyun bitti" });
+  await expect(finish.getByText("Yavrular denize ulaştı!", { exact: true })).toBeVisible();
+  await expect(finish.locator(".pr-score")).toContainText("57");
+  await touch.detach();
+});
+
 for (const [width, height] of [[320, 568], [568, 320]]) {
-  test(`son ödülün açılışında yıldız ve skor bildirimleri üç yıldızı ve Ay Atlası öyküsünü örtmez (${width}×${height})`, async ({ page }) => {
+  test(`son ödülün açılışında yıldız ve skor bildirimleri üç yıldızı ve yavruların öyküsünü örtmez (${width}×${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
-    const observatory = STAGES[14];
-    const farBank = observatory.platforms.findIndex(p => p.kind === "island" && p.z > observatory.station.z);
-    await startAdventure(page, { stage: 14, island: farBank, collected: observatory.crystals.map((_, i) => i < observatory.bridge.length),
-      built: observatory.bridge.length, health: 3, lives: 3, storyDone: [true, true, true, true], islandCount: 15 });
+    const cliffs = STAGES[17];
+    const farBank = cliffs.platforms.findIndex(p => p.kind === "island" && p.z > cliffs.station.z);
+    await startAdventure(page, { stage: 17, island: farBank, collected: cliffs.crystals.map((_, i) => i < cliffs.bridge.length),
+      built: cliffs.bridge.length, health: 3, lives: 3, storyDone: [true, true, true, true], islandCount: 18 });
     await page.clock.runFor(240);
     const end = page.getByRole("dialog", { name: "Oyun bitti" });
-    const title = end.getByText("Ay Atlası ışıldadı!", { exact: true });
+    const title = end.getByText("Yavrular denize ulaştı!", { exact: true });
     await expect(title).toBeInViewport({ ratio: 0.99 });
     await expect(end.getByRole("img", { name: "3 yıldız" })).toBeInViewport({ ratio: 0.99 });
-    await expect(end.locator(".pr-score")).toContainText("47");
+    await expect(end.locator(".pr-score")).toContainText("57");
     // Check the first instant of the card, before either temporary notice can expire.
     await expect(page.locator(".gf-toast")).toBeHidden();
     await expect(page.locator(".pr-toast")).toBeHidden();
@@ -536,6 +610,9 @@ const spokenMissions = [
   { index: 12, name: "Kıvıl", introduction: "Ben ateş böceği Kıvıl.", hint: "İki ok da sola bakıyor.", result: "iki! İlk fenerden bir ışık yükseldi!", next: "Şimdi üç noktalı sol basamağa git." },
   { index: 13, name: "Damla", introduction: "Ben ağaç kurbağası Damla.", hint: "Sağa bakan üç noktalı kapağa üç kez vur.", result: "üç! İlk oluk açıldı!", next: "Önce üstüne bas, sonra orada durup bir yumruk vur." },
   { index: 14, name: "Hilal", introduction: "Ben yarasa Hilal.", hint: "İki noktalı sol işarete vur.", result: "iki! İlk halka döndü!", next: "İki sağ ok var. Üç noktalı olanı seç." },
+  { index: 15, name: "Kıskaç", introduction: "Ben yengeç Kıskaç.", hint: "Ucu yukarı bakan, iki noktalı oku bul.", result: "iki! İlk şamandıra sudan çıktı!", next: "Öteki ileri oka git. Üç noktası var." },
+  { index: 16, name: "İnci", introduction: "Ben su samuru İnci.", hint: "Ucu aşağı bakan ok geriyi gösterir.", result: "üç! İlk aynada ayı görüyorum!", next: "Dört noktalı sol oku bul." },
+  { index: 17, name: "Yel", introduction: "Ben deniz papağanı Yel.", hint: "Üç noktalı sağ oka git. Bas, vur, bas.", result: "üç! İlk çanın sesi kumsala ulaştı!", next: "İki okta da dört nokta var." },
 ];
 
 for (const mission of spokenMissions) {
@@ -566,12 +643,24 @@ for (const mission of spokenMissions) {
     await output.evaluate(o => { o.lines.length = 0; });
 
     const touch = await context.newCDPSession(page);
-    await walk(page, touch, stage.spawn, story.marks[0]);
+    let from: Position = stage.spawn;
+    if (story.friend === "kiskac") {
+      const threeDots = story.marks[1];
+      await walk(page, touch, from, threeDots);
+      await expect(routeProgress(page, 0, 0, 2)).toBeVisible();
+      await expect.poll(heard).toContain("İkisi de ileri ok. Bu okta üç nokta var. Aradığın okta iki nokta var.");
+      from = threeDots;
+      await output.evaluate(o => { o.lines.length = 0; });
+    }
+    await walk(page, touch, from, story.marks[0]);
     const route = story.marks[0].route;
     if (route) {
       await playRouteMark(page, 0, route, story.marks.length);
-      if (route.count >= 2) await expect.poll(() => output.evaluate(o => o.lines)).toContain(story.friend === "hilal" ? "bir! Şimdi bas." : "bir!");
-      if (route.count === 3) await expect.poll(() => output.evaluate(o => o.lines)).toContain("iki!");
+      for (let beat = 1; beat < route.count; beat++) {
+        const number = ["bir", "iki", "üç", "dört"][beat - 1];
+        const cue = route.pattern ? ` Şimdi ${route.pattern[beat] === "step" ? "bas" : "vur"}.` : "";
+        await expect.poll(() => output.evaluate(o => o.lines)).toContain(`${number}!${cue}`);
+      }
     } else if (story.friend === "tikir" || story.friend === "gumbur") await punch(page);
     await expect.poll(heard).toContain(mission.result);
     await expect.poll(heard).toContain(mission.next);

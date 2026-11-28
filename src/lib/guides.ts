@@ -25,8 +25,9 @@ export const GUIDES: Record<string, Guide> = {
       "Yıldız Limanı'nda Lila'ya katıl. Kayığı sol, sağ, sol işaretleriyle yönlendir. Gümbür'ün davullarındaki noktaları sayıp birden üçe sırayla vur. Kutup Feneri'nde aya ve güneşe bas, sonra yıldızlı gonga vur.",
       "Kutup Feneri'nden sonra Mavi'nin tohum kayığına yol aç. Her durakta okun yönüne bak, noktaları say ve o kadar kez vur. Talaş'ın balon sepetini aynı yolla onar. Polen'in bahçesinde basamakların üstünde zıpla, yağmur çanına vur.",
       "Ay çiçeği için Kıvıl'la koruya gir. Pusula kıyıyı gösterir. Aynı yöne bakan işaretlerde noktaları sayarak sıradaki durağı bul. Ayak izinde bas, yumrukta vur. Damla ve Hilal'in karma işaretlerinde iki hareketi aynı durakta sırayla yap.",
+      "Ay Gözlemevi'nden Kıskaç'la kıyıya in. Ucu yukarı bakan ok ileriyi, aşağı bakan ok geriyi gösterir. İnci'nin aynalarını ve Yel'in çanlarını çalıştırmak için doğru oku bul, noktaları say. Her noktada sıradaki ayak izini ya da yumruğu izle.",
     ],
-    learn: "Okun yönü ve noktaların sayısı birlikte doğru durağı gösterir. Önce basıp sonra vurmak gibi dizileri izleyerek Ay Atlası'nın halkalarını sırayla döndürürsün.",
+    learn: "İki okta da dört nokta varsa uçlarına bak. Biri ileriyi, öteki geriyi gösterir. Doğru okta ayak izlerini ve yumrukları soldan sağa izleyerek çanı çalarsın.",
   },
   // ==================== 🎮 OYUNLAR ====================
   "hafiza-kartlari": {
