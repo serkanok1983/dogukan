@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useEffect, useRef, useState } from "react";
 import { acelyaSounds } from "@/lib/acelyaSounds";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -14,7 +17,6 @@ import { playActionCue } from "./actionAudio";
 import { brickRoom } from "./classics/brickRooms";
 
 const GAME_SLUG = "tugla-kir";
-const GAME_W = 900;
 const GAME_H = 560;
 const BRICK_COLS = 10;
 const BRICK_ROWS = 6;
@@ -26,6 +28,7 @@ export function Breakout() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const GAME_W = useClassicWidth(canvasRef, 900, GAME_H);
   const hudRef = useRef<HTMLDivElement>(null);
   useCanvasFit(canvasRef, GAME_W, GAME_H, { hudRef, minWidth: 300 });
   const juiceRef = useRef(createGameJuice());
@@ -37,7 +40,7 @@ export function Breakout() {
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
 
-  const paddleRef = useRef({ x: GAME_W / 2 - 64, y: GAME_H - 34, w: 128, h: 14, speed: 610 });
+  const paddleRef = useRef({ x: GAME_W * 0.4275, y: GAME_H - 34, w: GAME_W * 0.145, h: 14, speed: 610 });
   const ballRef = useRef({ x: GAME_W / 2, y: GAME_H - 58, dx: 320, dy: -320, r: 9 });
   const bricksRef = useRef<Brick[]>([]);
   const scoreRef = useRef(0);
@@ -45,10 +48,25 @@ export function Breakout() {
   const overRef = useRef(false);
   const lastTs = useRef(0);
 
+  const previousWidth = useRef(GAME_W);
+  useEffect(() => {
+    const ratio = GAME_W / previousWidth.current;
+    const paddle = paddleRef.current;
+    paddle.x *= ratio;
+    paddle.w = GAME_W * 0.145;
+    ballRef.current.x *= ratio;
+    for (const brick of bricksRef.current) {
+      brick.x *= ratio;
+      brick.w *= ratio;
+    }
+    previousWidth.current = GAME_W;
+  }, [GAME_W]);
+
   const createBricks = (stage: number) => {
     const layout = brickRoom(stage);
     const bricks: Brick[] = [];
-    const totalGap = BRICK_GAP * (BRICK_COLS - 1);
+    const gap = Math.min(BRICK_GAP, GAME_W * 0.012);
+    const totalGap = gap * (BRICK_COLS - 1);
     const brickW = Math.floor((GAME_W - 44 - totalGap) / BRICK_COLS);
     const brickH = 24;
     for (let r = 0; r < BRICK_ROWS; r++) {
@@ -56,7 +74,7 @@ export function Breakout() {
         const strength=Number(layout.rows[r][c]);
         if (!strength) continue;
         bricks.push({
-          x: 22 + c * (brickW + BRICK_GAP),
+          x: 22 + c * (brickW + gap),
           y: 44 + r * (brickH + BRICK_GAP),
           w: brickW,
           h: brickH,
@@ -70,7 +88,7 @@ export function Breakout() {
 
   const reset = (stage: number) => {
     setRoom(stage);
-    paddleRef.current = { x: GAME_W / 2 - 64, y: GAME_H - 34, w: 128, h: 14, speed: 610 };
+    paddleRef.current = { x: GAME_W * 0.4275, y: GAME_H - 34, w: GAME_W * 0.145, h: 14, speed: 610 };
     ballRef.current = { x: GAME_W / 2, y: GAME_H - 58, dx: 320, dy: -320, r: 9 };
     scoreRef.current = 0;
     chain.current = 0;
@@ -267,11 +285,11 @@ export function Breakout() {
       canvas.removeEventListener("pointerdown", onPointer);
       canvas.removeEventListener("pointermove", onPointer);
     };
-  }, [running, scoreGame]);
+  }, [GAME_W, running, scoreGame]);
 
   return (
     <div className="game-panel canvas-game acelya-game fullscreen-game">
-      <div ref={hudRef} className="acelya-hud">
+      <div ref={hudRef} className="gf-classic-hud acelya-hud">
         <ScoreHud score={score} selfHigh={scoreGame.selfHigh}
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
@@ -279,9 +297,9 @@ export function Breakout() {
         <p className="round-label">{room}. salon · {brickRoom(room).name}</p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
       </div>
-      <div className="acelya-game-stage">
-        <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas breakout-canvas" />
-      </div>
+      <ClassicField width={GAME_W} height={GAME_H}>
+          <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas breakout-canvas" />
+      </ClassicField>
       <GameTouchBar gameId="breakout" />
       {over && (
         <div className="game-over">

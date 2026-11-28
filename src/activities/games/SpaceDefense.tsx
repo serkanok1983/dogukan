@@ -1,7 +1,11 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { classicSteering } from "./classics/classicSteering";
+import { GameTouchBar } from "@/components/GameTouchBar";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
-import { matchGameKey } from "@/lib/gameKeys";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
 import { createGameJuice } from "@/lib/gameJuice";
 import { useGameActive, useGameBoot } from "@/lib/gameSession";
@@ -27,13 +31,13 @@ type Rock = {
 };
 type PowerUp = { x: number; y: number; kind: "life" | "rapid" };
 
-const W = 320;
 const H = 480;
 
 export function SpaceDefense() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const [score, setScore] = useState(0);
   const [, setLives] = useState(3);
   const [wave, setWave] = useState(1);
@@ -115,24 +119,17 @@ export function SpaceDefense() {
       onMove(e);
       shoot();
     };
-    const onKey = (e: KeyboardEvent) => {
-      if (matchGameKey(e, "Space") || matchGameKey(e, "ArrowUp")) {
-        e.preventDefault();
-        shoot();
-      }
-      if (matchGameKey(e, "ArrowLeft")) shipX.current = Math.max(0.1, shipX.current - 0.06);
-      if (matchGameKey(e, "ArrowRight")) shipX.current = Math.min(0.9, shipX.current + 0.06);
-    };
-
     canvas.addEventListener("mousemove", onMove);
     canvas.addEventListener("touchmove", onMove, { passive: true });
     canvas.addEventListener("click", shoot);
     canvas.addEventListener("touchstart", onTap, { passive: true });
-    window.addEventListener("keydown", onKey);
 
+
+    const controls = classicSteering(shoot);
     let raf = 0;
     const loop = () => {
       if (!running || overRef.current) return;
+      shipX.current = controls.move(shipX.current, 0.1);
       frame.current++;
       if (shootCd.current > 0) shootCd.current--;
 
@@ -335,27 +332,33 @@ export function SpaceDefense() {
     raf = requestAnimationFrame(loop);
 
     return () => {
+      controls.dispose();
       cancelAnimationFrame(raf);
       canvas.removeEventListener("mousemove", onMove);
       canvas.removeEventListener("touchmove", onMove);
       canvas.removeEventListener("click", shoot);
       canvas.removeEventListener("touchstart", onTap);
-      window.removeEventListener("keydown", onKey);
+
     };
-  }, [running, over, reset, scoreGame]);
+  }, [W, running, over, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game gf-toast-low">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">Kaydır + dokun · Dalga dalga meteor · ⚡💗 güç topla!</p>
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca savaş başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas space-canvas" />
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">Kaydır + dokun · Dalga dalga meteor · ⚡💗 güç topla!</p>
+        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca savaş başlar</p>}
+      </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas space-canvas" />
+      </ClassicField>
+      <GameTouchBar gameId="klasik-atis" />
       {over && (
         <div className="game-over">
           <p>🌟 Dalga {wave} · Puan: {score}</p>

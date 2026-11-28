@@ -193,7 +193,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
 
   return (<>
     <div
-      className={`activity-page gf-page${slug === "gok-adalari" ? " gf-expedition" : cover ? " gf-cabinet" : ""}${sheetOpen ? " gf-sheet-open" : ""}`}
+      className={`activity-page gf-page${slug === "gok-adalari" ? " gf-expedition" : cover ? " gf-cabinet" : isArcade && started ? " gf-classic-page" : ""}${sheetOpen ? " gf-sheet-open" : ""}`}
       inert={wellbeing.blocking || picking}
     >
       <div className="sky-gradient" aria-hidden />

@@ -1,5 +1,7 @@
 "use client";
 
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
@@ -235,7 +237,7 @@ export function SnakeGame() {
 
   return (
     <div className="game-panel canvas-game acelya-game fullscreen-game">
-      <div ref={hudRef} className="acelya-hud">
+      <div ref={hudRef} className="gf-classic-hud acelya-hud">
         <ScoreHud score={score} selfHigh={scoreGame.selfHigh}
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
@@ -243,9 +245,9 @@ export function SnakeGame() {
         <p className="round-label">{snakeGrove(apples).name} · İki turkuaz kapı bir tünel.</p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca yılan hareket eder</p>}
       </div>
-      <div className="acelya-game-stage">
-        <canvas ref={canvasRef} width={GAME_SIZE} height={GAME_SIZE} className="game-canvas touch-canvas" />
-      </div>
+      <ClassicField width={GAME_SIZE} height={GAME_SIZE}>
+          <canvas ref={canvasRef} width={GAME_SIZE} height={GAME_SIZE} className="game-canvas touch-canvas" />
+      </ClassicField>
       {over && (
         <div className="game-over">
           <p>💥 Oyun bitti! Skor: {score}</p>

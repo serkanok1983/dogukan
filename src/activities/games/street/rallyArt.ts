@@ -479,12 +479,14 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
   const scenery = TRACKS[track].scenery;
   const theme = COURSES[scenery];
   const section = sectionAt(track, s.distance);
+  const height = c.canvas.height;
+  const playerY = height - 25;
   const horizon =
-    147 +
+    height * (147 / VIEW_H) +
     Math.sin(s.distance / (track === "cam" ? 82 : 170)) *
       (track === "buz" ? 4 : 13);
   c.fillStyle = gradient(c, 0, horizon, ...theme.sky);
-  c.fillRect(0, 0, VIEW_W, VIEW_H);
+  c.fillRect(0, 0, VIEW_W, height);
   const sunX = 464 - bend(s.distance, track) * 28;
   c.save();
   c.beginPath();
@@ -572,14 +574,14 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
   }
   mountain(c, s, horizon, 0.7, theme.foothill);
   c.fillStyle = theme.ground;
-  c.fillRect(0, horizon, 640, 410 - horizon);
+  c.fillRect(0, horizon, 640, height - horizon);
   const curvature = bend(s.distance + 64, track);
   const view = (z: number) => {
     const p = 32 / (32 + z);
     return {
       p,
       x: 320 + curvature * 190 * (1 - p) ** 2 - s.lateral * 50 * p,
-      y: horizon + (385 - horizon) * p,
+      y: horizon + (playerY - horizon) * p,
       w: 326 * p,
     };
   };
@@ -893,7 +895,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
       const spread = 55 + (reduceMotion ? 18 : age * 75) + echo * 13;
       c.lineWidth = 3 - echo;
       c.beginPath();
-      c.ellipse(carX, 378, spread, spread * 0.18, 0, 0, Math.PI * 2);
+      c.ellipse(carX, playerY - 7, spread, spread * 0.18, 0, 0, Math.PI * 2);
       c.stroke();
     }
     c.restore();
@@ -902,7 +904,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
     c.strokeStyle = "#b7a7ff";
     c.lineWidth = 3;
     c.beginPath();
-    c.ellipse(carX, 361, 71, 35, 0, 0, Math.PI * 2);
+    c.ellipse(carX, playerY - 24, 71, 35, 0, 0, Math.PI * 2);
     c.stroke();
   }
   if (s.boost > 0 && !reduceMotion)
@@ -910,7 +912,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
       const phase = (s.elapsed * 2 + i * 0.081) % 1,
         side = i % 2 ? -1 : 1;
       const x = 320 + side * (135 + phase * 230),
-        y = 195 + phase * 180;
+        y = horizon + (0.2 + phase * 0.75) * (playerY - horizon);
       line(c, "#9eeaff69", 1 + phase * 2, [
         x,
         y,
@@ -921,7 +923,7 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
   coupe(
     c,
     carX,
-    385,
+    playerY,
     1.09,
     CARS[s.car].paint,
     reduceMotion ? 0 : s.tilt,
@@ -932,10 +934,10 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
   if (s.flash > 0) {
     c.strokeStyle = "#ff8a70";
     c.lineWidth = s.flash * 24;
-    c.strokeRect(3, 3, 634, 404);
+    c.strokeRect(3, 3, 634, height - 6);
   }
   c.fillStyle = "#121c32";
-  c.fillRect(0, 402, 640, 8);
+  c.fillRect(0, height - 8, 640, 8);
   c.fillStyle = theme.stripe;
-  c.fillRect(0, 402, (640 * s.distance) / s.finish, 8);
+  c.fillRect(0, height - 8, (640 * s.distance) / s.finish, 8);
 }

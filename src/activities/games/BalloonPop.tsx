@@ -1,5 +1,7 @@
 "use client";
 
+import "./classics/classic-stage.css";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";

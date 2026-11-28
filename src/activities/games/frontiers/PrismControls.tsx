@@ -49,6 +49,8 @@ export function PrismControls({ active, hold, tap, aim }: Props) {
   }
   function direction(e: PointerEvent<HTMLDivElement>): PrismAction[] {
     const r = e.currentTarget.getBoundingClientRect();
+    if (e.clientX < r.left - 10 || e.clientX > r.right + 10 ||
+        e.clientY < r.top - 10 || e.clientY > r.bottom + 10) return [];
     const x = (e.clientX - r.left) / r.width - 0.5;
     const y = (e.clientY - r.top) / r.height - 0.5;
     const keys: PrismAction[] = [];

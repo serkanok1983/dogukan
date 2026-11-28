@@ -31,7 +31,7 @@ let loading = false;
 const cache: Partial<Record<SoundName, HTMLAudioElement>> = {};
 const thrustLoop: {
   el: HTMLAudioElement | null;
-  src: AudioBufferSourceNode | null;
+  src: { source: AudioBufferSourceNode; gain: GainNode } | null;
 } = { el: null, src: null };
 
 function decode(ac: AudioContext, data: ArrayBuffer): Promise<AudioBuffer> {
@@ -70,7 +70,7 @@ if (typeof window !== "undefined") {
   onAudioUnlocked(load);
 }
 
-function playBuffer(name: SoundName, loop = false): AudioBufferSourceNode | null {
+function playBuffer(name: SoundName, loop = false) {
   const buf = buffers[name];
   if (!buf) return null;
   const mo = getMasterOutput();
@@ -80,11 +80,13 @@ function playBuffer(name: SoundName, loop = false): AudioBufferSourceNode | null
     const g = mo.ac.createGain();
     src.buffer = buf;
     src.loop = loop;
-    g.gain.value = VOLUME[name];
+    g.gain.setValueAtTime(0, mo.ac.currentTime);
+    g.gain.linearRampToValueAtTime(VOLUME[name], mo.ac.currentTime + .006);
     src.connect(g);
     g.connect(mo.out);
+    src.onended = () => { src.disconnect(); g.disconnect(); };
     src.start();
-    return src;
+    return { source: src, gain: g };
   } catch {
     return null;
   }
@@ -130,7 +132,11 @@ export const acelyaSounds = {
   thrustStop() {
     if (thrustLoop.src) {
       try {
-        thrustLoop.src.stop();
+        const { source, gain } = thrustLoop.src;
+        const now = source.context.currentTime;
+        gain.gain.cancelScheduledValues(now);
+        gain.gain.setTargetAtTime(0, now, .003);
+        source.stop(now + .032);
       } catch {
         /* zaten durmuş */
       }

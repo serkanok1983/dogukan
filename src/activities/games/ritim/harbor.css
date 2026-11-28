@@ -173,3 +173,17 @@
     gap: 10px;
   }
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-rhythm {
+    height: calc(100dvh - 48px - var(--safe-top)); max-width: none; width: 100%;
+    padding: 0; gap: 0; border-radius: 0; grid-template-rows: minmax(0,1fr) auto;
+  }
+  .gf-rhythm-hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 1; padding: 3px max(6px,var(--safe-x));
+    background: #112632db; pointer-events: none;
+  }
+  .gf-rhythm-view { grid-row: 1; border: 0; border-radius: 0; }
+  .gf-rhythm-readout { top: 48px; }
+  .gf-rhythm-pads { grid-row: 2; padding: 3px max(4px,var(--safe-x)) max(3px,var(--safe-bottom)); }
+}

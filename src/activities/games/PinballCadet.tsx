@@ -12,15 +12,10 @@ import { playActionCue } from "./actionAudio";
 import "./pinball/table.css";
 import { launchShot, rideShooter, type Shot, newConstellation, strikeSatellite, targetStar, GUIDES, reflectGuide, tableArt, launcher, bumper, paddle, chromeBall } from "./pinball/table";
 
-import { crossOrbit, newRescue, saveDrain, showOrbit } from "./pinball/rescue";
+import { ORBIT, crossOrbit, newRescue, saveDrain, showOrbit } from "./pinball/rescue";
 
 const GAME_SLUG = "pinball-space-cadet";
-const W = 900;
-const H = 560;
 const GRAVITY = 980;
-const LEFT_FLIPPER_X = 320;
-const RIGHT_FLIPPER_X = 580;
-const FLIPPER_Y = 500;
 
 type Ball = { x: number; y: number; vx: number; vy: number; r: number; active: boolean };
 type Bumper = { x: number; y: number; r: number; score: number; color: string };
@@ -33,10 +28,39 @@ const BUMPERS: Bumper[] = [
   { x: 555, y: 304, r: 28, score: 60, color: "#fb7185" },
 ];
 
+function tableLayout(width: number, height: number) {
+  const playWidth = width - 64;
+  const right = playWidth * .695, left = playWidth * .382;
+  const length = (right - left) * .4;
+  const flipperY = height - 60;
+  const bumpers = BUMPERS.map(b => ({
+    ...b, x: b.x / 836 * playWidth, y: b.y / 560 * height,
+    r: b.r * Math.min(1, Math.max(.68, playWidth / 665)),
+  }));
+  const guides = GUIDES.map((g, i) => ({
+    ax: i ? width - 69 : 7, ay: height * g.ay / 560,
+    bx: i ? right + 17 : left - 17, by: flipperY - 6,
+  }));
+  const gates = ORBIT.map(g => ({ ...g, x: g.x / 836 * playWidth, y: g.y / 560 * height, r: g.r * Math.min(1, playWidth / 680) }));
+  return { width, height, left, right, length, flipperY, bumpers, guides, gates };
+}
+
+const INITIAL_TABLE = tableLayout(900, 560);
+
+function restingBall({ width, height }: Pick<typeof INITIAL_TABLE, "width" | "height">): Ball {
+  return { x: width - 42, y: height - 54, vx: 0, vy: 0, r: 9, active: false };
+}
+
+// The solenoid pulls faster than the return spring.
+function flipperLift(position: number, pressed: boolean, dt: number) {
+  return pressed ? Math.min(1, position + dt * 23) : Math.max(0, position - dt * 12);
+}
+
 export function PinballCadet() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const layout = useRef(INITIAL_TABLE);
   const juiceRef = useRef(createGameJuice());
   const scoreGame = useGameScore(GAME_SLUG);
   const { checkMilestone, resetMilestones, submitFinal } = scoreGame;
@@ -57,19 +81,12 @@ export function PinballCadet() {
   const shot = useRef<Shot | null>(null);
   const mission = useRef(newConstellation());
   const rescue = useRef(newRescue());
-  const lamps = useRef(new Map<Bumper, number>());
+  const lamps = useRef(new Map<number, number>());
   const trail = useRef<{ x: number; y: number }[]>([]);
-  const ballRef = useRef<Ball>({
-    x: W - 42,
-    y: H - 54,
-    vx: 0,
-    vy: 0,
-    r: 9,
-    active: false,
-  });
+  const ballRef = useRef(restingBall(INITIAL_TABLE));
 
   const resetBall = () => {
-    ballRef.current = { x: W - 42, y: H - 54, vx: 0, vy: 0, r: 9, active: false };
+    ballRef.current = restingBall(layout.current);
     launchPower.current = 0;
     trail.current = [];
     shot.current = null;
@@ -140,7 +157,34 @@ export function PinballCadet() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const fx = juiceRef.current;
-    const plate = tableArt(BUMPERS);
+    let plate: HTMLCanvasElement;
+    const resize = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (width < 1 || height < 1) return;
+      // The playfield follows the glass. Hardware retains its shape in both orientations.
+      const units = Math.max(480 / width, 490 / height);
+      const W = Math.round(width * units), H = Math.round(height * units);
+      const previous = layout.current;
+      const next = tableLayout(W, H);
+      const ball = ballRef.current;
+      if (previous.width !== W || previous.height !== H) {
+        ball.x *= W / previous.width;
+        ball.y *= H / previous.height;
+        ball.vx *= W / previous.width;
+        ball.vy *= H / previous.height;
+        if (shot.current) shot.current.distance *= (H - 148) / (previous.height - 148);
+        trail.current = [];
+      }
+      layout.current = next;
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2, 1800 / Math.max(width, height));
+      canvas.width = Math.round(width * pixelRatio);
+      canvas.height = Math.round(height * pixelRatio);
+      ctx.setTransform(canvas.width / W, 0, 0, canvas.height / H, 0, 0);
+      plate = tableArt(next.bumpers, W, H, next.guides);
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    resize();
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     const addScore = (v: number, x: number, y: number) => {
@@ -150,10 +194,20 @@ export function PinballCadet() {
       void checkMilestone(scoreRef.current);
     };
 
+    let leftLift = 0;
+    let rightLift = 0;
     let raf = 0;
     const loop = (ts: number) => {
+      const { width: W, height: H, left, right, flipperY, length, bumpers, guides, gates } = layout.current;
       const dt = Math.min(0.024, lastTs.current ? (ts - lastTs.current) / 1000 : 1 / 60);
       lastTs.current = ts;
+      const previousLeft = leftLift, previousRight = rightLift;
+      if (running) {
+        leftLift = flipperLift(leftLift, leftHeld.current, dt);
+        rightLift = flipperLift(rightLift, rightHeld.current, dt);
+      }
+      const leftAngle = -.22 - .40 * leftLift;
+      const rightAngle = Math.PI + .22 + .40 * rightLift;
       if (running && !overRef.current) {
         const b = ballRef.current;
         if (!b.active) {
@@ -162,7 +216,7 @@ export function PinballCadet() {
           if (launchHeld.current) launchPower.current = Math.min(1, launchPower.current + dt * 1.6);
           else launchPower.current = Math.max(0, launchPower.current - dt * 2.4);
         } else if (shot.current) {
-          if (rideShooter(b, shot.current, dt)) {
+          if (rideShooter(b, shot.current, dt, W, H)) {
             shot.current = null;
             playActionCue("rail", 1.25);
           }
@@ -173,7 +227,7 @@ export function PinballCadet() {
           b.y += b.vy * dt;
           b.vx *= 0.999;
 
-          const bonus = crossOrbit(rescue.current, from, b, b.r);
+          const bonus = crossOrbit(rescue.current, from, b, b.r, gates);
           if (bonus) {
             setOrbitHud({ ...rescue.current });
             addScore(bonus, b.x, b.y - 16);
@@ -197,8 +251,8 @@ export function PinballCadet() {
             playActionCue("rail");
           }
 
-          for (const guide of GUIDES) { if (reflectGuide(b, guide)) playActionCue("rail"); }
-          for (const [i, bp] of BUMPERS.entries()) {
+          for (const guide of guides) { if (reflectGuide(b, guide)) playActionCue("rail"); }
+          for (const [i, bp] of bumpers.entries()) {
             const dx = b.x - bp.x;
             const dy = b.y - bp.y;
             const d = Math.hypot(dx, dy);
@@ -220,16 +274,14 @@ export function PinballCadet() {
               fx.burst(bp.x, bp.y, bp.color, 16);
               fx.flashScreen(0.08);
               playActionCue("bumper", [1,1.122,1.26,1.5,1.68][i]);
-              lamps.current.set(bp,1);
+              lamps.current.set(i,1);
             }
           }
 
-          const leftPivot = { x: LEFT_FLIPPER_X, y: FLIPPER_Y };
-          const rightPivot = { x: RIGHT_FLIPPER_X, y: FLIPPER_Y };
-          const leftAngle = leftHeld.current ? -0.62 : -0.22;
-          const rightAngle = rightHeld.current ? Math.PI + 0.62 : Math.PI + 0.22;
-          const flipperHit = (pivot: { x: number; y: number }, angle: number) => {
-            const tip = { x: pivot.x + Math.cos(angle) * 104, y: pivot.y + Math.sin(angle) * 104 };
+          const leftPivot = { x: left, y: flipperY };
+          const rightPivot = { x: right, y: flipperY };
+          const flipperHit = (pivot: { x: number; y: number }, angle: number, rising: boolean) => {
+            const tip = { x: pivot.x + Math.cos(angle) * length, y: pivot.y + Math.sin(angle) * length };
             const lx = tip.x - pivot.x;
             const ly = tip.y - pivot.y;
             const t = Math.max(0, Math.min(1, ((b.x - pivot.x) * lx + (b.y - pivot.y) * ly) / (lx * lx + ly * ly)));
@@ -239,7 +291,7 @@ export function PinballCadet() {
             if (d < b.r + 11) {
               const nx = (b.x - cx) / (d || 1);
               const ny = (b.y - cy) / (d || 1);
-              const boost = (pivot === leftPivot ? leftHeld.current : rightHeld.current) ? 1.25 : 1;
+              const boost = rising ? 1 + .38 * t : 1;
               const speed = Math.max(520, Math.hypot(b.vx, b.vy) * boost);
               b.vx = nx * speed + Math.cos(angle) * 170;
               b.vy = ny * speed + Math.sin(angle) * 170 - 120;
@@ -250,8 +302,8 @@ export function PinballCadet() {
               playActionCue("rail");
             }
           };
-          flipperHit(leftPivot, leftAngle);
-          flipperHit(rightPivot, rightAngle);
+          flipperHit(leftPivot, leftAngle, leftLift > previousLeft);
+          flipperHit(rightPivot, rightAngle, rightLift > previousRight);
 
           if (b.y > H + 32) {
             if (saveDrain(rescue.current)) {
@@ -275,17 +327,17 @@ export function PinballCadet() {
         }
       }
 
-      ctx.drawImage(plate,0,0);
-      launcher(ctx, launchPower.current);
-      showOrbit(ctx, rescue.current);
-      for (const [i, bp] of BUMPERS.entries()) {
-        const heat = lamps.current.get(bp) ?? 0;
+      if (plate) ctx.drawImage(plate,0,0);
+      launcher(ctx, launchPower.current, W, H);
+      showOrbit(ctx, rescue.current, gates);
+      for (const [i, bp] of bumpers.entries()) {
+        const heat = lamps.current.get(i) ?? 0;
         bumper(ctx,bp,heat);
         if (mission.current.lamps & (1 << i)) targetStar(ctx, bp);
-        if (heat && running) lamps.current.set(bp,Math.max(0,heat-dt*3));
+        if (heat && running) lamps.current.set(i,Math.max(0,heat-dt*3));
       }
-      paddle(ctx,LEFT_FLIPPER_X,FLIPPER_Y,leftHeld.current?-.62:-.22,"#e4a55b",leftHeld.current);
-      paddle(ctx,RIGHT_FLIPPER_X,FLIPPER_Y,Math.PI+(rightHeld.current?.62:.22),"#5dbdbd",rightHeld.current);
+      paddle(ctx,left,flipperY,leftAngle,"#e4a55b",leftHeld.current,length);
+      paddle(ctx,right,flipperY,rightAngle,"#5dbdbd",rightHeld.current,length);
       const ball=ballRef.current;
       if (ball.active && running && !reduced) {
         trail.current.push({x:ball.x,y:ball.y});
@@ -302,7 +354,7 @@ export function PinballCadet() {
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
+    return () => { observer.disconnect(); cancelAnimationFrame(raf); };
   }, [running, checkMilestone]);
 
   return (
@@ -332,7 +384,7 @@ export function PinballCadet() {
         )}
       </div>
       <div className="acelya-game-stage">
-        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+        <canvas ref={canvasRef} width={900} height={560} aria-label="Uzay pinbol masası" className="game-canvas touch-canvas" />
       </div>
       <GameTouchBar gameId="pinball" />
       {over && (

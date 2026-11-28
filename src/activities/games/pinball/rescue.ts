@@ -11,8 +11,9 @@ export function newRescue() {
 export type Rescue = ReturnType<typeof newRescue>;
 
 // Rollover gates read the swept ball path: fast flipper hits cannot skip a ring.
-export function crossOrbit(state: Rescue, from: Dot, to: Dot, radius: number) {
-  const gate = ORBIT[state.index],
+type Gate = Dot & { r: number; color: string };
+export function crossOrbit(state: Rescue, from: Dot, to: Dot, radius: number, gates: readonly Gate[] = ORBIT) {
+  const gate = gates[state.index],
     dx = to.x - from.x,
     dy = to.y - from.y;
   const t = Math.max(
@@ -41,9 +42,9 @@ export function saveDrain(state: Rescue) {
   return true;
 }
 
-export function showOrbit(c: CanvasRenderingContext2D, state: Rescue) {
-  const active = ORBIT[state.index];
-  for (const gate of ORBIT) {
+export function showOrbit(c: CanvasRenderingContext2D, state: Rescue, gates: readonly Gate[] = ORBIT) {
+  const active = gates[state.index];
+  for (const gate of gates) {
     const live = gate === active;
     c.strokeStyle = live ? gate.color : "#56707e";
     c.lineWidth = live ? 3.4 : 1.6;

@@ -202,7 +202,7 @@ function trackStreetCamera(s: Street, dt: number, width: number) {
     left = Math.min(left, enemy.x);
     right = Math.max(right, enemy.x);
   }
-  const margin = 64;
+  const margin = Math.min(64, width * 0.22);
   const damping = 1 - Math.exp(-8 * dt);
   // Zoom only as far as the current encounter needs. Both silhouettes and
   // their health bars keep a screen-space margin at either street boundary.
@@ -220,7 +220,7 @@ function trackStreetCamera(s: Street, dt: number, width: number) {
     Math.min(s.x - anchor, left - inset),
   );
   const followed = s.camera + (target - s.camera) * damping;
-  const lead = 56 / s.zoom;
+  const lead = Math.min(56, margin) / s.zoom;
   s.camera = Math.max(s.x - view + lead, Math.min(s.x - lead, followed));
 }
 

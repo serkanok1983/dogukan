@@ -1,5 +1,9 @@
 "use client";
 
+import { GameTouchBar } from "@/components/GameTouchBar";
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
@@ -15,7 +19,6 @@ import "./touch-targets.css";
 
 import { stepCrate, type Crate } from "./classics/supplies";
 
-const W = 360;
 const H = 520;
 const GAME_SLUG = "tank-savasi";
 
@@ -53,6 +56,7 @@ export function TankBattle() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 360, H);
   const [score, setScore] = useState(0);
   const [, setLives] = useState(3);
   const [over, setOver] = useState(false);
@@ -76,13 +80,24 @@ export function TankBattle() {
     spawnCount = useRef(0);
   const submitted = useRef(false);
 
+  const previousWidth = useRef(W);
+  useEffect(() => {
+    const ratio = W / previousWidth.current;
+    px.current = Math.max(0, Math.min(W - 32, px.current * ratio));
+    for (const item of [...enemies.current, ...bullets.current, ...crates.current, ...blocks.current]) {
+      item.x *= ratio;
+    }
+    for (const block of blocks.current) block.w *= ratio;
+    previousWidth.current = W;
+  }, [W]);
+
   const buildBlocks = useCallback(() => {
     const b: Block[] = [];
     const cols = 5;
     const rows = 3;
-    const bw = 44;
+    const bw = Math.min(44, W * 0.11);
     const bh = 22;
-    const gap = 8;
+    const gap = Math.max(6, Math.min(80, W * 0.08));
     const totalW = cols * bw + (cols - 1) * gap;
     const startX = (W - totalW) / 2;
     for (let r = 0; r < rows; r++) {
@@ -98,7 +113,7 @@ export function TankBattle() {
       }
     }
     return b;
-  }, []);
+  }, [W]);
 
   const reset = useCallback(() => {
     scoreRef.current = 0;
@@ -121,7 +136,7 @@ export function TankBattle() {
     setLives(3);
     setOver(false);
     scoreGame.resetMilestones();
-  }, [buildBlocks, scoreGame]);
+  }, [W, buildBlocks, scoreGame]);
 
   useGameBoot(reset);
 
@@ -196,20 +211,26 @@ export function TankBattle() {
       });
     };
 
+    const held = new Set<string>();
+    const fire = () => {
+      if (shootCd.current > 0 || overRef.current || !running) return;
+      shoot(true, px.current + tankW / 2 - 2, py.current);
+      shootCd.current = 14;
+    };
     const onKey = (e: KeyboardEvent) => {
-      if (matchGameKey(e, "ArrowLeft") || e.key === "a") moveDir.current = -1;
-      if (matchGameKey(e, "ArrowRight") || e.key === "d") moveDir.current = 1;
-      if (matchGameKey(e, "Space") || matchGameKey(e, "ArrowUp")) {
-        e.preventDefault();
-        if (shootCd.current <= 0 && !overRef.current && running) {
-          shoot(true, px.current + tankW / 2 - 2, py.current);
-          shootCd.current = 14;
-        }
+      const key = e.key === "a" ? "ArrowLeft" : e.key === "d" ? "ArrowRight"
+        : ["ArrowLeft", "ArrowRight", "Space", "ArrowUp"].find(k => matchGameKey(e, k));
+      if (!key) return;
+      e.preventDefault();
+      if (e.type === "keyup") held.delete(key);
+      else {
+        held.add(key);
+        if (key === "Space" || key === "ArrowUp") fire();
       }
     };
-    const onKeyUp = (e: KeyboardEvent) => {
-      if (matchGameKey(e, "ArrowLeft") || e.key === "a" || matchGameKey(e, "ArrowRight") || e.key === "d")
-        moveDir.current = 0;
+    const release = () => {
+      held.clear();
+      moveDir.current = 0;
     };
 
     const setMoveFromX = (clientX: number) => {
@@ -228,10 +249,7 @@ export function TankBattle() {
 
     const fireBtn = (e: Event) => {
       e.preventDefault();
-      if (shootCd.current <= 0 && !overRef.current && running) {
-        shoot(true, px.current + tankW / 2 - 2, py.current);
-        shootCd.current = 14;
-      }
+      fire();
     };
 
     canvas.addEventListener("mousemove", onMove);
@@ -240,7 +258,9 @@ export function TankBattle() {
     canvas.addEventListener("touchend", onEnd);
     canvas.addEventListener("touchstart", fireBtn);
     window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("keyup", onKey);
+    window.addEventListener("blur", release);
+    canvas.addEventListener("touchcancel", onEnd);
 
     let raf = 0;
     const loop = () => {
@@ -248,7 +268,11 @@ export function TankBattle() {
       if (shootCd.current > 0) shootCd.current--;
 
       if (running && !overRef.current) {
-        px.current += moveDir.current * 4.2;
+        if (held.has("Space") || held.has("ArrowUp")) fire();
+        const direction = held.has("ArrowLeft") || held.has("ArrowRight")
+          ? Number(held.has("ArrowRight")) - Number(held.has("ArrowLeft"))
+          : moveDir.current;
+        px.current += direction * 4.2;
         px.current = Math.max(8, Math.min(W - tankW - 8, px.current));
 
         if (frame.current % Math.max(55, 90 - Math.floor(scoreRef.current / 80)) === 0) {
@@ -436,77 +460,30 @@ export function TankBattle() {
       canvas.removeEventListener("touchend", onEnd);
       canvas.removeEventListener("touchstart", fireBtn);
       window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("blur", release);
+      canvas.removeEventListener("touchcancel", onEnd);
+      release();
     };
-  }, [running, scoreGame]);
+  }, [W, running, scoreGame]);
 
   return (
     <div className="game-panel canvas-game tank-game">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">Sol/sağ kaydır · Dokun = ateş · Tuğlaları kır, düşmanları vur!</p>
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca savaş başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas tank-canvas" />
-      <div className="tank-mobile-pad">
-        <button
-          type="button"
-          className="tank-btn"
-          aria-label="Sol"
-          onPointerDown={() => {
-            moveDir.current = -1;
-          }}
-          onPointerUp={() => {
-            moveDir.current = 0;
-          }}
-          onPointerLeave={() => {
-            moveDir.current = 0;
-          }}
-        >
-          ◀
-        </button>
-        <button
-          type="button"
-          className="tank-btn tank-fire"
-          aria-label="Ateş"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            if (shootCd.current <= 0 && !overRef.current && running) {
-              bullets.current.push({
-                x: px.current + 16,
-                y: py.current,
-                vx: 0,
-                vy: -7,
-                friendly: true,
-              });
-              shootCd.current = 14;
-              sounds.shoot();
-            }
-          }}
-        >
-          🔥
-        </button>
-        <button
-          type="button"
-          className="tank-btn"
-          aria-label="Sağ"
-          onPointerDown={() => {
-            moveDir.current = 1;
-          }}
-          onPointerUp={() => {
-            moveDir.current = 0;
-          }}
-          onPointerLeave={() => {
-            moveDir.current = 0;
-          }}
-        >
-          ▶
-        </button>
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">Sol/sağ kaydır · Dokun = ateş · Tuğlaları kır, düşmanları vur!</p>
+        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca savaş başlar</p>}
       </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas tank-canvas" />
+      </ClassicField>
+      <GameTouchBar gameId="klasik-atis" />
       {over && (
         <div className="game-over">
           <p>💥 Tank savaşı bitti! Puan: {score}</p>

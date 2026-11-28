@@ -1,5 +1,9 @@
 "use client";
 
+import { GameTouchBar } from "@/components/GameTouchBar";
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
@@ -19,10 +23,10 @@ type Plat = {
   w: number;
   kind: "normal" | "spring" | "moving" | "portal";
   movePhase?: number;
+  anchorX?: number;
   exitX?: number;
 };
 
-const W = 320;
 const H = 480;
 const PW = 72;
 const START_W = 100;
@@ -32,17 +36,19 @@ const SPRING_JUMP = -17;
 const PLAYER_R = 16;
 
 /** The two ends share a height, and always leave the child a normal bounce to steer. */
-export function makeSkyPlatform(index: number, y: number): Plat {
+export function makeSkyPlatform(index: number, y: number, width = 320, previousX = width / 2 - PW / 2): Plat {
+  const withinField = (x: number) => Math.max(16, Math.min(width - PW - 16, x));
   if (index % 8 === 3) {
-    const x = index % 16 === 3 ? 24 : W - PW - 24;
-    return { x, y, w: PW, kind: "portal", exitX: W - PW - x };
+    const direction = index % 16 === 3 ? -1 : 1;
+    const x = withinField(previousX + 70 * direction);
+    return { x, y, w: PW, kind: "portal", exitX: withinField(previousX - 70 * direction) };
   }
+  const x = randInt(withinField(previousX - 95), withinField(previousX + 95));
   const roll = Math.random();
   return {
-    x: randInt(16, W - PW - 16),
-    y,
-    w: PW,
+    x, y, w: PW,
     kind: roll > 0.9 ? "spring" : roll > 0.82 ? "moving" : "normal",
+    anchorX: x,
     movePhase: Math.random() * Math.PI * 2,
   };
 }
@@ -63,6 +69,7 @@ export function PlatformJump() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
   const [, setCombo] = useState(0);
@@ -84,13 +91,30 @@ export function PlatformJump() {
   const frame = useRef(0);
   const stageStep = useRef(0);
 
+  const previousWidth = useRef(W);
+  useEffect(() => {
+    const ratio = W / previousWidth.current;
+    const shift = px.current * (ratio - 1);
+    px.current += shift;
+    for (const plat of plats.current) {
+      const withinField = (x: number) => Math.max(0, Math.min(W - plat.w, x + shift));
+      plat.x = withinField(plat.x);
+      if (plat.exitX !== undefined) plat.exitX = withinField(plat.exitX);
+      if (plat.anchorX !== undefined) plat.anchorX = withinField(plat.anchorX);
+    }
+    for (const cloud of clouds.current) cloud.x *= ratio;
+    previousWidth.current = W;
+  }, [W]);
+
   const addPlatformsAbove = useCallback((fromY: number, count: number) => {
     let y = fromY;
     for (let i = 0; i < count; i++) {
       y -= randInt(58, 76);
-      plats.current.push(makeSkyPlatform(++stageStep.current, y));
+      const last = plats.current.at(-1);
+      const origin = last?.exitX === undefined ? last?.anchorX ?? last?.x : (last.x + last.exitX) / 2;
+      plats.current.push(makeSkyPlatform(++stageStep.current, y, W, origin));
     }
-  }, []);
+  }, [W]);
 
   const reset = useCallback(() => {
     const groundY = H - 72;
@@ -127,7 +151,7 @@ export function PlatformJump() {
     setOver(false);
     submitted.current = false;
     scoreGame.resetMilestones();
-  }, [addPlatformsAbove, scoreGame]);
+  }, [W, addPlatformsAbove, scoreGame]);
 
   useGameBoot(reset);
 
@@ -192,7 +216,7 @@ export function PlatformJump() {
       plats.current.forEach((p) => {
         if (p.kind === "moving") {
           p.movePhase = (p.movePhase ?? 0) + 0.035;
-          p.x = (W - p.w) / 2 + Math.sin(p.movePhase) * (W / 2 - p.w - 20);
+          p.x = Math.max(0, Math.min(W - p.w, (p.anchorX ?? p.x) + Math.sin(p.movePhase) * 32));
         }
       });
 
@@ -374,7 +398,7 @@ export function PlatformJump() {
       canvas.removeEventListener("touchend", clearTouch);
       canvas.removeEventListener("touchcancel", clearTouch);
     };
-  }, [running, over, reset, scoreGame]);
+  }, [W, running, over, reset, scoreGame]);
 
   const restart = () => {
     clearInput(leftHeld, rightHeld);
@@ -383,40 +407,23 @@ export function PlatformJump() {
 
   return (
     <div className="game-panel canvas-game jump-game">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">
-        Adalara zıpla · 🚀 yaylı ada süper zıplar · Düşme!
-      </p>
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
-      <div className="dpad">
-        <div className="dpad-mid">
-          <button
-            type="button"
-            aria-label="Sol"
-            onPointerDown={() => (leftHeld.current = true)}
-            onPointerUp={() => (leftHeld.current = false)}
-            onPointerLeave={() => (leftHeld.current = false)}
-          >
-            ◀
-          </button>
-          <button
-            type="button"
-            aria-label="Sağ"
-            onPointerDown={() => (rightHeld.current = true)}
-            onPointerUp={() => (rightHeld.current = false)}
-            onPointerLeave={() => (rightHeld.current = false)}
-          >
-            ▶
-          </button>
-        </div>
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">
+          Adalara zıpla · 🚀 yaylı ada süper zıplar · Düşme!
+        </p>
+        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
       </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      </ClassicField>
+      <GameTouchBar gameId="klasik-yon" />
       {over && (
         <div className="game-over">
           <p>🏝️ Skor: {score}</p>

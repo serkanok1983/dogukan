@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import {
@@ -25,7 +28,7 @@ import { GROUND_Y, VIEW_H } from "./superBearConstants";
 import {
   DEFAULT_EASE,
   MAX_LEVELS,
-  VIEW_W,
+  VIEW_W as BASE_VIEW_W,
   buildProceduralLevel,
   type Enemy,
   type Pickup,
@@ -74,6 +77,7 @@ const GAME_SLUG = "super-ayi";
 export function SuperBear() {
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const VIEW_W = useClassicWidth(canvasRef, BASE_VIEW_W, VIEW_H);
   const hudRef = useRef<HTMLDivElement>(null);
   const [score, setScore] = useState(0);
   const [level, setLevel] = useState(1);
@@ -696,7 +700,7 @@ export function SuperBear() {
 
   return (
     <div className="game-panel canvas-game acelya-game super-bear-game fullscreen-game">
-      <div ref={hudRef} className="super-bear-hud">
+      <div ref={hudRef} className="gf-classic-hud super-bear-hud">
         <ScoreHud
           score={score}
           selfHigh={scoreGame.selfHigh}
@@ -705,15 +709,14 @@ export function SuperBear() {
           playerName={scoreGame.playerName}
         />
       </div>
-
-      <div className="acelya-game-stage">
-        <canvas
-          ref={canvasRef}
-          width={VIEW_W}
-          height={VIEW_H}
-          className="game-canvas touch-canvas super-bear-canvas"
-        />
-      </div>
+      <ClassicField width={VIEW_W} height={VIEW_H}>
+          <canvas
+            ref={canvasRef}
+            width={VIEW_W}
+            height={VIEW_H}
+            className="game-canvas touch-canvas super-bear-canvas"
+          />
+      </ClassicField>
 
       <GameTouchBar gameId="super-ayi" />
 

@@ -31,6 +31,7 @@ export function useCanvasFit(
     const canvas = canvasRef.current;
     if (!canvas) return;
 
+    const field = canvas.parentElement?.classList.contains("gf-classic-field") ? canvas.parentElement : null;
     const fit = () => {
       const panel = canvas.closest<HTMLElement>(".game-panel, .acelya-game");
       const hudBottom = hudRef?.current?.getBoundingClientRect().bottom ?? 0;
@@ -55,7 +56,10 @@ export function useCanvasFit(
       const availW = Math.min(viewW - padX * 2, panelW > 0 ? panelW : Infinity);
       const availH = viewH - top - touchH - padY * 2;
       const scale = Math.min(availW / gameW, availH / gameH) * 0.98;
-      const w = Math.max(minWidth, gameW * scale);
+      const w = field
+        ? Math.min(field.clientWidth, field.clientHeight * gameW / gameH)
+        : Math.max(minWidth, gameW * scale);
+      if (w <= 0) return;
       const h = w * (gameH / gameW);
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
@@ -70,6 +74,8 @@ export function useCanvasFit(
       }
     };
 
+    const observer = field && typeof ResizeObserver !== "undefined" ? new ResizeObserver(fit) : null;
+    if (field) observer?.observe(field);
     fit();
     // Yazı tipleri / HUD yerleştikten sonra bir kez daha ölç.
     const raf = requestAnimationFrame(fit);
@@ -78,6 +84,7 @@ export function useCanvasFit(
     const vv = window.visualViewport;
     vv?.addEventListener("resize", fit);
     return () => {
+      observer?.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", fit);
       window.removeEventListener("orientationchange", fit);

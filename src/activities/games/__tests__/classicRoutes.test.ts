@@ -43,6 +43,15 @@ describe("Atari parkurlarındaki yeni geçitler", () => {
       expect(skyLanding(pad, 159)).toBeNull();
     }
   });
+  it("yatay ekranda bir bulut kapısının iki çıkışı da sonraki sıçrayışın menzilinde kalır", () => {
+    for (const width of [250, 1100, 1700]) {
+      const origin = width / 2 - 36;
+      const gate = makeSkyPlatform(3, 80, width, origin);
+      expect(Math.abs(gate.exitX! - gate.x)).toBeLessThanOrEqual(140);
+      const next = makeSkyPlatform(4, 10, width, (gate.x + gate.exitX!) / 2);
+      expect(Math.max(Math.abs(next.x - gate.x), Math.abs(next.x - gate.exitX!))).toBeLessThanOrEqual(166);
+    }
+  });
   it("her ayı parkurunda ilk mantar sağlam zemine ve sıçrayış yolu bala denk gelir", () => {
     for (const level of [1, 14, 80, 100]) {
       const world = buildProceduralLevel(level);

@@ -1,5 +1,7 @@
 "use client";
 
+import "./classics/classic-stage.css";
+
 import { useMemo, useState } from "react";
 import { useGameActive } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
@@ -63,7 +65,7 @@ export function SlidingPuzzle() {
   }
 
   return (
-    <div className="game-panel">
+    <div className="game-panel gf-classic-puzzle">
       <p className="round-label puzzle-goal-text">
         <strong>{stage}. rota · {route.name}</strong> · Taşları haritadaki sıraya getir
       </p>

@@ -1,5 +1,10 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { classicSteering } from "./classics/classicSteering";
+import { GameTouchBar } from "@/components/GameTouchBar";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -15,7 +20,6 @@ type Alien = { x: number; y: number; alive: boolean; type: number };
 type Bullet = { x: number; y: number; vy: number; fromPlayer?: boolean };
 type Shield = { x: number; y: number; health: number };
 
-const W = 340;
 const H = 500;
 import { formation, FLEETS } from "./classics/flight";
 const ROWS = 3;
@@ -32,6 +36,7 @@ export function AlienInvasion() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 340, H);
   const [score, setScore] = useState(0);
   const [, setLives] = useState(3);
   const [done, setDone] = useState(false);
@@ -129,9 +134,11 @@ export function AlienInvasion() {
     canvas.addEventListener("mousedown", onClick);
     canvas.addEventListener("touchstart", onClick, { passive: false });
 
+    const controls = classicSteering(shoot);
     let raf = 0;
     const loop = () => {
       if (!running || overRef.current || done) return;
+      playerX.current = controls.move(playerX.current, 0.04);
       frame.current++;
       if (shootCooldown.current > 0) shootCooldown.current--;
 
@@ -309,20 +316,26 @@ export function AlienInvasion() {
     raf = requestAnimationFrame(loop);
 
     return () => {
+      controls.dispose();
       cancelAnimationFrame(raf);
       canvas.removeEventListener("mousemove", onMove);
       canvas.removeEventListener("touchmove", onMove);
       canvas.removeEventListener("mousedown", onClick);
       canvas.removeEventListener("touchstart", onClick);
     };
-  }, [running, done, reset, scoreGame]);
+  }, [W, running, done, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game">
-      <ScoreHud score={score} selfHigh={scoreGame.selfHigh} rivalHigh={scoreGame.rivalHigh} rivalName={scoreGame.rivalName} playerName={scoreGame.playerName} />
-      <p className="round-label">Uzaylıları vur! Roketini kaydır, ekrana dokun ateş et.</p>
-      {!active && <p className="game-waiting">ℹ️ Başla{"'"}ya basınca oyun başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      <div className="gf-classic-hud">
+        <ScoreHud score={score} selfHigh={scoreGame.selfHigh} rivalHigh={scoreGame.rivalHigh} rivalName={scoreGame.rivalName} playerName={scoreGame.playerName} />
+        <p className="round-label">Uzaylıları vur! Roketini kaydır, ekrana dokun ateş et.</p>
+        {!active && <p className="game-waiting">ℹ️ Başla{"'"}ya basınca oyun başlar</p>}
+      </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      </ClassicField>
+      <GameTouchBar gameId="klasik-atis" />
       {done && (
         <div className="game-over">
           <p>

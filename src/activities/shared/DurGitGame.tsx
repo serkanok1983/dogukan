@@ -141,31 +141,33 @@ export function DurGitGame() {
         role="group"
         aria-label="Göl"
       >
-        {state.creatures.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className={`dg-creature dg-${c.dir} dg-${c.kind === "shark" ? "shark" : c.color}`}
-            style={{
-              top: `${4 + (c.lane * 92) / LANES}%`,
-              animationDuration: `${c.durationMs}ms`,
-            }}
-            aria-label={creatureLabel(c)}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              tap(c);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
+        <div className="dg-lanes">
+          {state.creatures.map((c) => (
+            <button
+              key={c.id}
+              type="button"
+              className={`dg-creature dg-${c.dir} dg-${c.kind === "shark" ? "shark" : c.color}`}
+              style={{
+                top: `calc(${c.lane / (LANES - 1)} * (100% - 96px))`,
+                animationDuration: `${c.durationMs}ms`,
+              }}
+              aria-label={creatureLabel(c)}
+              onPointerDown={(e) => {
                 e.preventDefault();
                 tap(c);
-              }
-            }}
-            onAnimationEnd={() => dispatch({ type: "escape", id: c.id })}
-          >
-            <span aria-hidden="true">{c.kind === "shark" ? "🦈" : "🐟"}</span>
-          </button>
-        ))}
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  tap(c);
+                }
+              }}
+              onAnimationEnd={() => dispatch({ type: "escape", id: c.id })}
+            >
+              <span aria-hidden="true">{c.kind === "shark" ? "🦈" : "🐟"}</span>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );

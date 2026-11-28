@@ -69,7 +69,7 @@ export function mountClassicAsteroids(
   isActive: () => boolean,
 ): () => void {
   const ctx = canvas.getContext("2d")!;
-  const W = canvas.width;
+  let W = canvas.width;
   const H = canvas.height;
 
   let level = 0;
@@ -273,6 +273,13 @@ export function mountClassicAsteroids(
   };
 
   const update = () => {
+    if (canvas.width !== W) {
+      const ratio = canvas.width / W;
+      ship.x *= ratio;
+      for (const laser of ship.lasers) laser.x *= ratio;
+      for (const rock of roids) rock.x *= ratio;
+      W = canvas.width;
+    }
     const active = isActive();
     music.tick();
 

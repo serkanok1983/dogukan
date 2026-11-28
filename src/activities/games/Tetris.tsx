@@ -1,5 +1,7 @@
 "use client";
 
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import { acelyaSounds } from "@/lib/acelyaSounds";
@@ -336,7 +338,7 @@ export function Tetris() {
 
   return (
     <div className="game-panel canvas-game acelya-game fullscreen-game">
-      <div ref={hudRef} className="acelya-hud">
+      <div ref={hudRef} className="gf-classic-hud acelya-hud">
         <ScoreHud score={score} selfHigh={scoreGame.selfHigh}
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
@@ -346,9 +348,9 @@ export function Tetris() {
         </p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca Tetris başlar</p>}
       </div>
-      <div className="acelya-game-stage">
-        <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas tetris-canvas" />
-      </div>
+      <ClassicField width={GAME_W} height={GAME_H}>
+          <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas tetris-canvas" />
+      </ClassicField>
       <GameTouchBar gameId="tetris" />
       {over && (
         <div className="game-over">

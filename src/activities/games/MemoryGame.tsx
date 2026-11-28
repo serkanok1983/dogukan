@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import "./classics/classic-stage.css";
+
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useRegisterRestart } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
@@ -188,7 +190,7 @@ export function MemoryGame() {
   }
 
   return (
-    <div className="game-panel">
+    <div className="game-panel gf-classic-memory">
       <p className="round-label">
         {level.emoji} · 👆 {moves}
       </p>
@@ -196,9 +198,9 @@ export function MemoryGame() {
       <div
         className="memory-grid"
         style={{
-          gridTemplateColumns: `repeat(${level.cols}, 1fr)`,
-          maxWidth: level.cols === 3 ? 300 : 380,
-        }}
+          "--classic-cols": level.cols,
+          "--classic-wide-cols": Math.ceil(cards.length / (level.cols === 3 ? 2 : 3)),
+        } as CSSProperties}
       >
         {cards.map((c, i) => {
           const show = c.matched || flipped.includes(i);

@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
+import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import { acelyaSounds } from "@/lib/acelyaSounds";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -15,7 +18,6 @@ import { speak } from "@/lib/speech";
 import { racketReturn } from "./classics/racket";
 
 const GAME_SLUG = "pong";
-const GAME_W = 800;
 const GAME_H = 400;
 const MAX_SCORE = 20;
 
@@ -28,6 +30,7 @@ export function Pong() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const GAME_W = useClassicWidth(canvasRef, 800, GAME_H);
   const starsRef = useRef<HTMLCanvasElement>(null);
   const hudRef = useRef<HTMLDivElement>(null);
   const juiceRef = useRef(createGameJuice());
@@ -58,6 +61,12 @@ export function Pong() {
     ended: false,
   });
 
+  const previousWidth = useRef(GAME_W);
+  useEffect(() => {
+    state.current.ballX *= GAME_W / previousWidth.current;
+    previousWidth.current = GAME_W;
+  }, [GAME_W]);
+
   const reset = () => {
     const s = state.current;
     s.playerY = GAME_H / 2 - 40;
@@ -76,7 +85,7 @@ export function Pong() {
     scoreGame.resetMilestones();
   };
 
-  const resetBall = () => {
+  const resetBall = useCallback(() => {
     const s = state.current;
     s.prevPaddle = s.playerY;
     s.spin = 0;
@@ -85,7 +94,7 @@ export function Pong() {
     s.ballY = GAME_H / 2;
     s.ballDX = s.ballSpeed * (Math.random() > 0.5 ? 1 : -1);
     s.ballDY = s.ballSpeed * (Math.random() > 0.5 ? 1 : -1);
-  };
+  }, [GAME_W]);
 
   useGameBoot(reset);
 
@@ -200,7 +209,7 @@ export function Pong() {
         s.spin = s.spin * 0.72 + (s.playerY - s.prevPaddle) * 0.28;
         s.prevPaddle = s.playerY;
         s.spinGlow = Math.max(0, s.spinGlow - 1);
-        s.ballX += s.ballDX;
+        s.ballX += s.ballDX * Math.min(1.5, GAME_W / 800);
         s.ballY += s.ballDY;
         if (s.ballY < 0 || s.ballY > GAME_H) s.ballDY *= -1;
 
@@ -295,12 +304,12 @@ export function Pong() {
       canvas.removeEventListener("touchstart", onTouch);
       canvas.removeEventListener("touchmove", onTouch);
     };
-  }, [running, scoreGame]);
+  }, [GAME_W, resetBall, running, scoreGame]);
 
   return (
     <div className="game-panel canvas-game acelya-game pong-game fullscreen-game">
       <canvas ref={starsRef} className="pong-stars" aria-hidden />
-      <div ref={hudRef} className="acelya-hud">
+      <div ref={hudRef} className="gf-classic-hud acelya-hud">
         <ScoreHud
           score={playerScore}
           selfHigh={scoreGame.selfHigh}
@@ -313,9 +322,9 @@ export function Pong() {
         </p>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca maç başlar</p>}
       </div>
-      <div className="acelya-game-stage pong-stage">
-        <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas pong-canvas" />
-      </div>
+      <ClassicField width={GAME_W} height={GAME_H}>
+          <canvas ref={canvasRef} width={GAME_W} height={GAME_H} className="game-canvas touch-canvas pong-canvas" />
+      </ClassicField>
       <GameTouchBar gameId="pong" />
       {ended && (
         <div className="game-over">

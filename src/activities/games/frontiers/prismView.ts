@@ -1,5 +1,7 @@
 import { trace, type Citadel, type Wisp } from "./citadel";
 
+import { drawGauntlet, drawPulseEffects, drawWallScars } from "./prismEffects";
+
 const STRIPE = 2;
 type Ctx = CanvasRenderingContext2D;
 function polygon(c: Ctx, points: number[], color: string) {
@@ -30,7 +32,12 @@ function texture(world: Citadel) {
       for (let x = -1; x < 3; x++) {
         const px = x * 32 + (y % 2) * 16,
           py = y * 16;
-        c.fillStyle = r.stone;
+        const finish = c.createLinearGradient(px, py, px + 2, py + 15);
+        finish.addColorStop(0, r.light);
+        finish.addColorStop(.15, r.stone);
+        finish.addColorStop(.78, r.stone);
+        finish.addColorStop(1, r.dark);
+        c.fillStyle = finish;
         c.fillRect(px + 1, py + 1, 30, 14);
         c.fillStyle = "#ffffff28";
         c.fillRect(px + 2, py + 2, 28, 1);
@@ -55,6 +62,15 @@ function texture(world: Citadel) {
     if (world.level === 0) {
       c.fillStyle = r.light;
       c.fillRect(28, 3, 5, 53);
+      c.fillStyle = "#1f2b34";
+      c.fillRect(28, 3, 1, 53);
+      for (const py of [9, 20, 38, 53]) {
+        c.fillRect(25, py, 11, 2);
+        c.fillStyle = "#b5b3a0";
+        c.fillRect(26, py, 2, 1);
+        c.fillRect(33, py, 2, 1);
+        c.fillStyle = "#1f2b34";
+      }
       c.fillRect(27, 18, 7, 4);
       c.fillStyle = r.bright;
       c.fillRect(30, 12, 1, 26);
@@ -68,6 +84,18 @@ function texture(world: Citadel) {
       c.fillStyle = r.glow;
       c.fillRect(29, 20, 5, 7);
     }
+    // Fine mineral grain and shadowed joints stay anchored to each wall face.
+    let seed = 47 + world.level;
+    for (let i = 0; i < 630; i++) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      c.fillStyle = seed & 1 ? "#151e2f17" : "#f8e2b412";
+      c.fillRect((seed >>> 9) & 63, (seed >>> 19) & 63, 1, 1);
+    }
+    const base = c.createLinearGradient(0, 52, 0, 64);
+    base.addColorStop(0, "#14203000");
+    base.addColorStop(1, "#1420307a");
+    c.fillStyle = base;
+    c.fillRect(0, 52, 64, 12);
   });
   textures.set(r.name, tile);
   return tile;
@@ -191,6 +219,7 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     }
   const wall = texture(world),
     depths = new Float32Array(Math.ceil(width / STRIPE));
+  const pulseLight = !reduced && world.pulse > .12 ? (world.pulse - .12) / .07 : 0;
   c.imageSmoothingEnabled = false;
   for (let x = 0; x < width; x += STRIPE) {
     const cam = (x + STRIPE / 2 - width / 2) / focal;
@@ -215,8 +244,16 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     );
     c.fillStyle = r.sky;
     c.fillRect(x, top, STRIPE, wallHeight);
+    if (pulseLight && hit.depth < 2.5) {
+      c.globalAlpha = .15 * pulseLight * (1 - hit.depth / 2.5);
+      c.fillStyle = r.bright;
+      c.fillRect(x, top, STRIPE, wallHeight);
+    }
     c.globalAlpha = 1;
+    if (world.shots.length) drawWallScars(c, world.shots, world.time, hit, x, STRIPE, wallHeight, horizon);
   }
+  const camera = { x: p.x, y: p.y, dx, dy, center, horizon, focal, depths, stripe: STRIPE };
+  drawPulseEffects(c, world, camera, reduced);
   const entities: { x: number; y: number; kind: string; wisp?: Wisp }[] = [
     ...world.crystals.map((p) => ({ ...p, kind: "shard" })),
     ...world.wisps
@@ -236,7 +273,8 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     const gate = e.kind === "locked" || e.kind === "gate";
     const h = (focal / e.z) * (gate ? 0.96 : 0.67),
       w = h * 0.8;
-    const left = center + (e.side * focal) / e.z - w / 2;
+    const sx = center + (e.side * focal) / e.z;
+    const left = sx - w / 2;
     const top =
       horizon +
       (focal * 0.5) / e.z -
@@ -260,34 +298,19 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
       c.beginPath();
       c.rect(run * STRIPE, 0, (col - run) * STRIPE, height);
       c.clip();
-      c.drawImage(tile, left, top, w, h);
+      if (!gate) {
+        c.fillStyle = "#10192569";
+        c.beginPath();
+        c.ellipse(sx, horizon + focal * .49 / e.z, w * .31, w * .06, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+      const spin = e.kind === "shard" && !reduced ? .87 + .13 * Math.cos(world.time * 2.1 + e.y) : 1;
+      c.drawImage(tile, sx - w * spin / 2, top, w * spin, h);
       c.restore();
       run = -1;
     }
   }
-  // The pulse gauntlet and prism are drawn in camera space.
-  const recoil = world.pulse / 0.19,
-    bob = reduced ? 0 : Math.sin(world.stride * 0.5) * 3;
-  const handScale = Math.min(width / 430, height / 310);
-  const handX = width * 0.69, handY = height;
-  c.save();
-  c.translate(handX + bob, handY + recoil * 9);
-  c.scale(handScale, handScale);
-  c.translate(-342, -352);
-  polygon(c, [288, 352, 310, 307, 337, 283, 362, 287, 422, 352], "#121d2a");
-  polygon(c, [301, 352, 315, 311, 336, 299, 350, 307, 361, 352], r.stone);
-  polygon(
-    c,
-    [318, 297, 324, 278, 342, 268, 359, 277, 367, 301, 345, 319],
-    r.dark,
-  );
-  polygon(
-    c,
-    [321, 292, 328, 278, 342, 273, 350, 282, 344, 294, 331, 299],
-    r.light,
-  );
-  polygon(c, [329, 285, 337, 263, 346, 281, 339, 294], r.bright);
-  c.restore();
+  drawGauntlet(c, world, reduced);
   const cx = center,
     cy = horizon;
   c.strokeStyle = "#e1fff3b8";
@@ -302,19 +325,6 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   c.moveTo(cx, cy + 3);
   c.lineTo(cx, cy + 8);
   c.stroke();
-  if (world.pulse) {
-    if (!reduced)
-      polygon(
-        c,
-        [handX - 6 * handScale, handY - 77 * handScale, cx - 3 * recoil, cy, cx + 3 * recoil, cy, handX + 2 * handScale, handY - 77 * handScale],
-        r.bright,
-      );
-    c.strokeStyle = r.bright;
-    c.lineWidth = 2;
-    c.beginPath();
-    c.arc(cx, cy, 6 + 13 * (1 - recoil), 0, Math.PI * 2);
-    c.stroke();
-  }
   if (world.ward || world.wardFlash) {
     const wardScale = reduced ? 1 : 1 + world.wardFlash * 0.12;
     c.save();

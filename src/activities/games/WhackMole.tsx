@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
+import { useCallback, useEffect, useMemo, useEffectEvent, useRef, useState } from "react";
 import {
   drawParticles,
   spawnBurst,
@@ -21,7 +24,6 @@ import { ScoreHud } from "@/components/ScoreHud";
 import { canvasFont } from "@/lib/canvasFont";
 
 const GAME_SLUG = "kostebek-vur";
-const W = 360;
 const H = 440;
 const COLS = 3;
 const ROWS = 3;
@@ -46,7 +48,7 @@ const GOOD_COLORS = ["#8B4513", "#A0522D", "#6B3410"];
 const BAD_COLORS = ["#2d2d2d", "#4a4a4a"];
 const CHEEK_COLORS = ["#f4a7b9", "#f48fb1", "#f06292"];
 
-const HOLE_CENTERS: { cx: number; cy: number }[] = (() => {
+function holeCenters(W: number) {
   const gapX = W / (COLS + 1);
   const gapY = H / (ROWS + 2);
   const topPad = 70;
@@ -57,7 +59,7 @@ const HOLE_CENTERS: { cx: number; cy: number }[] = (() => {
     }
   }
   return centers;
-})();
+}
 
 /** Köstebekleri yaşlandırır, süresi dolanları çıkarır. */
 function ageMoles(list: Mole[], dt: number) {
@@ -74,6 +76,8 @@ function tickMarker(hm: HitMarker, dt: number) {
 export function WhackMole() {
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 360, H);
+  const HOLE_CENTERS = useMemo(() => holeCenters(W), [W]);
   const hudRef = useRef<HTMLDivElement>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
@@ -429,11 +433,11 @@ export function WhackMole() {
 
     canvas.addEventListener("pointerdown", onPointer);
     return () => canvas.removeEventListener("pointerdown", onPointer);
-  }, [running, done, scoreGame, toLogical]);
+  }, [HOLE_CENTERS, running, done, scoreGame, toLogical]);
 
   return (
     <div className="game-panel canvas-game">
-      <div ref={hudRef}>
+      <div ref={hudRef} className="gf-classic-hud">
         <ScoreHud
           score={score}
           selfHigh={scoreGame.selfHigh}
@@ -442,13 +446,15 @@ export function WhackMole() {
           playerName={scoreGame.playerName}
         />
       </div>
-      <canvas
-        ref={canvasRef}
-        width={W}
-        height={H}
-        className="game-canvas touch-canvas"
-        style={{ cursor: "pointer" }}
-      />
+      <ClassicField width={W} height={H}>
+        <canvas
+          ref={canvasRef}
+          width={W}
+          height={H}
+          className="game-canvas touch-canvas"
+          style={{ cursor: "pointer" }}
+        />
+      </ClassicField>
       {done ? (
         <div className="game-over">
           <p>🎉 Süre doldu! Puan: {score}</p>

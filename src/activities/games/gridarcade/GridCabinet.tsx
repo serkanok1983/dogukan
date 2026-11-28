@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { useGameLoop, FRAME_MS } from "@/hooks/useGameLoop";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
@@ -49,6 +49,9 @@ export function GridCabinet<G extends GridState>({
   const [initial] = useState(() => spec.make(1));
   const game = useRef(initial);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const painting = useRef<HTMLCanvasElement | null>(null);
+  const overview = useRef<HTMLCanvasElement>(null);
+  const pad = useRef<HTMLDivElement>(null);
   const held = useRef(new Map<string, Direction>());
   const delay = useRef(0);
   const lastLock = useRef(-Infinity);
@@ -68,14 +71,54 @@ export function GridCabinet<G extends GridState>({
   const result = scene.phase === "won" ? "Bölüm tamamlandı" : "Tekrar dene";
   const nextLabel = scene.phase === "won" ? "Sonraki bölüm" : "Yeniden başla";
 
+  const showHeld = useCallback(() => {
+    const directions = new Set(held.current.values());
+    pad.current?.querySelectorAll<HTMLButtonElement>("button[data-direction]").forEach(button => {
+      button.toggleAttribute("data-held", directions.has(button.dataset.direction as Direction));
+    });
+  }, []);
+  const release = useCallback((key?: string) => {
+    if (key === undefined) held.current.clear();
+    else if (!held.current.delete(key)) return;
+    showHeld();
+  }, [showHeld]);
+
   const render = () => {
-    const c = canvas.current?.getContext("2d");
+    const screen = canvas.current;
+    if (!screen || !screen.width || !screen.height) return;
+    const c = screen.getContext("2d");
     if (!c) return;
-    c.setTransform(2, 0, 0, 2, 0, 0);
-    c.save();
-    spec.draw(c, game.current, reduced.current);
-    c.restore();
-    drawParticles(c, motes.current);
+    if (!painting.current) {
+      painting.current = document.createElement("canvas");
+      painting.current.width = WIDTH * 2;
+      painting.current.height = HEIGHT * 2;
+    }
+    const source = painting.current;
+    const world = source.getContext("2d");
+    if (!world) return;
+    world.setTransform(2, 0, 0, 2, 0, 0);
+    world.save();
+    spec.draw(world, game.current, reduced.current);
+    world.restore();
+    drawParticles(world, motes.current);
+
+    const zoom = Math.max(screen.width / WIDTH, screen.height / HEIGHT);
+    const width = screen.width / zoom, height = screen.height / zoom;
+    const [px, py] = spec.point(game.current);
+    const x = Math.max(0, Math.min(WIDTH - width, px - width / 2));
+    const y = Math.max(0, Math.min(HEIGHT - height, py - height / 2));
+    c.drawImage(source, x * 2, y * 2, width * 2, height * 2, 0, 0, screen.width, screen.height);
+    const map = overview.current;
+    if (map) {
+      const ctx = map.getContext("2d");
+      if (ctx) {
+        ctx.drawImage(source, 0, 0, map.width, map.height);
+        ctx.strokeStyle = "#fff8c0";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x / WIDTH * map.width, y / HEIGHT * map.height,
+          width / WIDTH * map.width, height / HEIGHT * map.height);
+      }
+    }
   };
   const refresh = () => {
     setScore(game.current.score);
@@ -141,7 +184,7 @@ export function GridCabinet<G extends GridState>({
       refresh();
     }
     if (wasPlaying && g.phase !== "playing") {
-      held.current.clear();
+      release();
       if (g.phase === "won") {
         reportLevel(g.level);
         sounds.levelUp();
@@ -160,6 +203,7 @@ export function GridCabinet<G extends GridState>({
     if (!running || game.current.phase !== "playing" || held.current.has(key))
       return;
     held.current.set(key, dir);
+    showHeld();
     move(dir);
     delay.current = spec.moveDelay;
     render();
@@ -172,10 +216,10 @@ export function GridCabinet<G extends GridState>({
   });
 
   useEffect(() => {
-    const clear = () => held.current.clear();
+    const clear = () => release();
     const onDown = (e: KeyboardEvent) => keyPressed(e);
     const onUp = (e: KeyboardEvent) => {
-      held.current.delete(e.code);
+      release(e.code);
     };
     document.addEventListener("keydown", onDown);
     document.addEventListener("keyup", onUp);
@@ -194,12 +238,28 @@ export function GridCabinet<G extends GridState>({
       document.removeEventListener("visibilitychange", clear);
       media.removeEventListener("change", preference);
     };
-  }, []);
+  }, [release]);
   const firstPaint = useEffectEvent(render);
   useEffect(() => {
-    held.current.clear();
+    const el = canvas.current;
+    if (!el) return;
+    const resize = () => {
+      const rect = el.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      el.width = Math.round(rect.width * ratio);
+      el.height = Math.round(rect.height * ratio);
+      firstPaint();
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(el);
+    resize();
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    release();
     firstPaint();
-  }, [running]);
+  }, [running, release]);
   useGameBoot(() => {
     resetMilestones();
   });
@@ -220,7 +280,7 @@ export function GridCabinet<G extends GridState>({
     if (!running) return;
     const g = spec.make(level);
     game.current = g;
-    held.current.clear();
+    release();
     delay.current = 0;
     lastLock.current = -Infinity;
     motes.current = [];
@@ -240,6 +300,8 @@ export function GridCabinet<G extends GridState>({
           <strong>{scene.name}</strong>
           <span>{status}</span>
         </div>
+        <canvas ref={overview} width={130} height={102} className="gf-grid-overview"
+          role="img" aria-label="Haritanın tamamı ve görünen alan" />
         <span className="gf-grid-score" aria-label={`${score} puan`}>
           {score} ✦
         </span>
@@ -267,23 +329,33 @@ export function GridCabinet<G extends GridState>({
         )}
       </div>
       <p className="gf-grid-objective">{objective}</p>
-      <div className="gf-grid-controls" aria-label="Yön tuşları">
+      <div className="gf-grid-controls" ref={pad} aria-label="Yön tuşları">
         {BUTTONS.map(([dir, icon, label]) => (
           <button
             key={dir}
             type="button"
             aria-label={label}
+            data-direction={dir}
             disabled={scene.phase !== "playing"}
             onPointerDown={(e) => {
               e.preventDefault();
               e.currentTarget.setPointerCapture(e.pointerId);
               press(String(e.pointerId), dir);
             }}
-            onPointerUp={(e) => held.current.delete(String(e.pointerId))}
-            onLostPointerCapture={(e) =>
-              held.current.delete(String(e.pointerId))
-            }
-            onPointerCancel={(e) => held.current.delete(String(e.pointerId))}
+            onPointerMove={(e) => {
+              if (!e.currentTarget.hasPointerCapture(e.pointerId)) return;
+              const key = String(e.pointerId);
+              const next = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>("button[data-direction]");
+              const direction = next?.parentElement === pad.current
+                ? next?.dataset.direction as Direction | undefined
+                : undefined;
+              if (held.current.get(key) === direction) return;
+              release(key);
+              if (direction) press(key, direction);
+            }}
+            onPointerUp={(e) => release(String(e.pointerId))}
+            onLostPointerCapture={(e) => release(String(e.pointerId))}
+            onPointerCancel={(e) => release(String(e.pointerId))}
             onClick={(e) => {
               if (!e.detail && running) {
                 move(dir);

@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import {
@@ -23,7 +26,6 @@ import { canvasFont } from "@/lib/canvasFont";
 
 const GAME_SLUG = "flappy-bird";
 
-const W = 320;
 const H = 480;
 // Kare başına (60 Hz) sabitler; döngü `dt` ile ölçekler.
 const GRAVITY = 0.42;
@@ -84,6 +86,7 @@ function markScored(pipe: Pipe) {
 export function FlappyBird() {
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const hudRef = useRef<HTMLDivElement>(null);
   const [score, setScore] = useState(0);
   const [over, setOver] = useState(false);
@@ -144,7 +147,7 @@ export function FlappyBird() {
     setOver(false);
     submitted.current = false;
     scoreGame.resetMilestones();
-  }, [scoreGame, spawnPipe]);
+  }, [W, scoreGame, spawnPipe]);
 
   useGameBoot(reset);
   useRegisterRestart(reset);
@@ -393,7 +396,7 @@ export function FlappyBird() {
 
   return (
     <div className="game-panel canvas-game flappy-game">
-      <div ref={hudRef}>
+      <div ref={hudRef} className="gf-classic-hud">
         <ScoreHud
           score={score}
           selfHigh={scoreGame.selfHigh}
@@ -402,12 +405,14 @@ export function FlappyBird() {
           playerName={scoreGame.playerName}
         />
       </div>
-      <canvas
-        ref={canvasRef}
-        width={W}
-        height={H}
-        className="game-canvas touch-canvas flappy-canvas"
-      />
+      <ClassicField width={W} height={H}>
+        <canvas
+          ref={canvasRef}
+          width={W}
+          height={H}
+          className="game-canvas touch-canvas flappy-canvas"
+        />
+      </ClassicField>
       <GameTouchBar gameId="flappy-bird" />
       {over && (
         <div className="game-over">

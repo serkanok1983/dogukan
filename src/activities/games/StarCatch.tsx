@@ -1,5 +1,10 @@
 "use client";
 
+import { GameTouchBar } from "@/components/GameTouchBar";
+import { classicSteering } from "./classics/classicSteering";
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -26,7 +31,6 @@ const ITEMS = [
 ];
 const BAD = ["💣", "🌧️"];
 
-const W = 320;
 const H = 440;
 const DURATION = 60;
 
@@ -34,6 +38,7 @@ export function StarCatch() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const [score, setScore] = useState(0);
   const [, setTimeLeft] = useState(DURATION);
   const [done, setDone] = useState(false);
@@ -101,6 +106,7 @@ export function StarCatch() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
+    const steering = classicSteering();
     const onMove = (e: PointerEvent) => {
       const rect = canvas.getBoundingClientRect();
       const clientX = e.clientX;
@@ -112,6 +118,7 @@ export function StarCatch() {
     let raf = 0;
     const loop = () => {
       if (!running || overRef.current || done) return;
+      basket.current = steering.move(basket.current, 0.08);
       frame.current++;
       const speed = 0.006 + Math.min(0.008, scoreRef.current * 0.00002);
 
@@ -219,24 +226,30 @@ export function StarCatch() {
     };
     raf = requestAnimationFrame(loop);
     return () => {
+      steering.dispose();
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onMove);
       canvas.removeEventListener("pointermove", onMove);
     };
-  }, [running, done, reset, scoreGame]);
+  }, [W, running, done, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">Mıknatısı yakala. Yıldızları sepetine çekerken bombalardan kaç.</p>
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">Mıknatısı yakala. Yıldızları sepetine çekerken bombalardan kaç.</p>
+        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca oyun başlar</p>}
+      </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      </ClassicField>
+      <GameTouchBar gameId="klasik-yon" />
       {done ? (
         <div className="game-over">
           <p>🎉 Süre doldu! Puan: {score}</p>

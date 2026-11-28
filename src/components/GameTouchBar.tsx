@@ -37,7 +37,15 @@ type Layout = {
   buttons: Btn[];
 };
 
+const laneKeys: Btn[] = [
+  { id: "left", label: "◀", aria: "Sol", code: "ArrowLeft", zone: "left" },
+  { id: "right", label: "▶", aria: "Sağ", code: "ArrowRight", zone: "left" },
+];
 const LAYOUTS: Record<string, Layout> = {
+  "klasik-yon": { buttons: laneKeys },
+  "klasik-atis": { buttons: [...laneKeys,
+    { id: "fire", label: "✦", aria: "Ateş", code: "Space", zone: "right", fire: true },
+  ] },
   "super-ayi": {
     buttons: [
       {
@@ -326,9 +334,9 @@ function buttonAt(element: Element | null, bar: HTMLElement) {
   return button && bar.contains(button) ? button : null;
 }
 
-type Props = { gameId: keyof typeof LAYOUTS };
+type Props = { gameId: keyof typeof LAYOUTS; directionPad?: React.ReactNode };
 
-export function GameTouchBar({ gameId }: Props) {
+export function GameTouchBar({ gameId, directionPad }: Props) {
   const layout = LAYOUTS[gameId];
   const active = useGameActive();
   const contacts = useRef(new Map<Finger, Held>());
@@ -485,7 +493,7 @@ export function GameTouchBar({ gameId }: Props) {
           <div
             className={`gf-zone gf-zone-left${layout.dpad ? " gf-dpad" : ""}`}
           >
-            {left.map((b) => (
+            {directionPad ?? left.map((b) => (
               <TouchButton key={b.id} b={b} />
             ))}
           </div>

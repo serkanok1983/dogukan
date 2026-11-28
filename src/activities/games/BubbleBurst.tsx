@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -24,7 +27,6 @@ type Bubble = {
 };
 
 const COLORS = ["#f472b6", "#60a5fa", "#4ade80", "#fbbf24", "#a78bfa", "#fb7185"];
-const W = 320;
 const H = 480;
 const ROUND = 45;
 
@@ -32,6 +34,7 @@ export function BubbleBurst() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const [score, setScore] = useState(0);
   const [, setTimeLeft] = useState(ROUND);
   const [done, setDone] = useState(false);
@@ -46,6 +49,13 @@ export function BubbleBurst() {
   const comboRef = useRef(0);
   const frame = useRef(0);
   const timeLeftRef = useRef(ROUND);
+
+  const previousWidth = useRef(W);
+  useEffect(() => {
+    const factor = W / previousWidth.current;
+    for (const item of bubbles.current) item.x *= factor;
+    previousWidth.current = W;
+  }, [W]);
 
   const reset = useCallback(() => {
     bubbles.current = [];
@@ -212,20 +222,24 @@ export function BubbleBurst() {
       cancelAnimationFrame(raf);
       canvas.removeEventListener("pointerdown", onPointer);
     };
-  }, [running, done, reset, scoreGame]);
+  }, [W, running, done, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">İncili baloncuğu bul. Dokununca çevresindekiler de patlar.</p>
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca baloncuklar gelir</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">İncili baloncuğu bul. Dokununca çevresindekiler de patlar.</p>
+        {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca baloncuklar gelir</p>}
+      </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      </ClassicField>
       {done && (
         <div className="game-over">
           <p>🫧 Süre doldu! Puan: {score}</p>

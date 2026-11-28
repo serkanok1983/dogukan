@@ -229,3 +229,12 @@
   font: inherit;
   cursor: pointer;
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-gp { position: relative; height: calc(100dvh - 48px - var(--safe-top)); grid-template-rows: minmax(0,1fr) auto; }
+  .gf-gp-bar { position: absolute; z-index: 1; inset: 0 0 auto; min-height: 28px; background: #16272de6; pointer-events: none; }
+  .gf-gp-view { grid-row: 1; }
+  .gf-gp-controls { grid-row: 2; }
+  .gf-gp-map, .gf-gp-garage, .gf-gp-bend, .gf-gp-cue, .gf-gp-lights { top: 37px; }
+  .gf-gp-controls { padding-bottom: max(5px, var(--safe-bottom)); }
+}

@@ -10,6 +10,7 @@ import { playActionCue } from "./actionAudio";
 import { getPlayerId } from "@/lib/auth";
 import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
+import { FightPad } from "./fighting/FightPad";
 import { GameTouchBar } from "@/components/GameTouchBar";
 import {
   ATTACKS,
@@ -67,6 +68,7 @@ type KoCinematic = {
 export function FightingArena() {
   const active = useGameActive();
   const running = useGameRunning();
+  const actionWindow = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [score, setScore] = useState(0);
   const [round, setRound] = useState(1);
@@ -401,8 +403,8 @@ export function FightingArena() {
     if (!isCpu) {
       const k = keys.current;
       const awayFrom = (other.x > f.x && k.left) || (other.x < f.x && k.right);
-      readGuard(f, awayFrom);
-      if (f.blockHeld && f.onGround) {
+      readGuard(f, awayFrom && !k.up);
+      if (f.blockHeld && other.state === "attack" && !k.lp && !k.hp && !k.lk && !k.hk) {
         f.state = "block";
         f.vx = 0;
         return;
@@ -414,6 +416,7 @@ export function FightingArena() {
         downFrames.current++;
         if (downFrames.current > 8) fireballReady.current = true;
       } else {
+        if (f.state === "crouch") f.state = "idle";
         downFrames.current = 0;
         if (fireballReady.current && (k.lp || k.hp)) {
           fireballReady.current = false;
@@ -423,17 +426,8 @@ export function FightingArena() {
         fireballReady.current = false;
       }
 
-      if (fighterJump(f, k.up)) {
-        if (f.airJumpUsed) {
-          playActionCue("servo", 1.25);
-          spawnFloat(f.x + f.w / 2, f.y - 8, "Rüzgâr!", "#abf4d3", 0.8);
-        }
-        sounds.jump();
-        juiceRef.current.burst(f.x + f.w / 2, f.y + f.h, "#fff", 5, 2);
-      }
-
       if (f.onGround && f.state !== "crouch") {
-        const spd = WALK_SPD * f.spdMult;
+        const spd = WALK_SPD * f.spdMult * (f.blockHeld ? .7 : 1);
         if (k.left) {
           f.vx = -spd;
           f.facing = -1;
@@ -446,6 +440,15 @@ export function FightingArena() {
           f.vx *= 0.6;
           f.state = "idle";
         }
+      }
+
+      if (fighterJump(f, k.up)) {
+        if (f.airJumpUsed) {
+          playActionCue("servo", 1.25);
+          spawnFloat(f.x + f.w / 2, f.y - 8, "Rüzgâr!", "#abf4d3", 0.8);
+        }
+        sounds.jump();
+        juiceRef.current.burst(f.x + f.w / 2, f.y + f.h, "#fff", 5, 2);
       }
 
       if (pendingThrow.current) {
@@ -561,6 +564,11 @@ export function FightingArena() {
   };
 
   // Döngü en güncel kapanışları effect event üzerinden çağırır; efekt bunlar yüzünden yeniden kurulmaz.
+  useEffect(() => {
+    if (!running || !charLocked) {
+      for (const key of Object.keys(keys.current) as (keyof typeof keys.current)[]) keys.current[key] = false;
+    }
+  }, [running, charLocked]);
   const finishRoundEvent = useEffectEvent(finishRound);
   const updateFighterEvent = useEffectEvent(updateFighter);
   const cpuAIEvent = useEffectEvent(cpuAI);
@@ -573,6 +581,32 @@ export function FightingArena() {
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const keyHints = prefersKeyboardHints();
+    const scenery = document.createElement("canvas");
+    scenery.width = STAGE_W;
+    scenery.height = STAGE_H;
+    const painter = scenery.getContext("2d");
+    if (!painter) return;
+    let lastScenery = "";
+    let stage = { width: STAGE_W, height: STAGE_H, ratio: 1, scale: 1, left: 0, top: 0, hudTop: 0, hudHeight: STAGE_H };
+    const resize = () => {
+      const { width, height } = canvas.getBoundingClientRect();
+      if (!width || !height) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2, 1600 / Math.max(width, height));
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      const sidePads = window.matchMedia("(orientation: landscape) and (max-height: 550px)").matches;
+      const reach = sidePads ? Math.max(width * .55, width - 315) : width;
+      const clear = actionWindow.current?.getBoundingClientRect();
+      const hudTop = sidePads || !clear ? 0 : clear.top - canvas.getBoundingClientRect().top;
+      const hudHeight = sidePads || !clear ? height : clear.height;
+      const scale = Math.min(reach / STAGE_W, hudHeight / 256);
+      const floor = hudTop + hudHeight * (sidePads ? .72 : .90);
+      stage = { width, height, ratio, scale, left: (width - STAGE_W * scale) / 2, top: floor - FLOOR_Y * scale, hudTop, hudHeight };
+    };
+    const observer = new ResizeObserver(resize);
+    observer.observe(canvas);
+    if (actionWindow.current) observer.observe(actionWindow.current);
+    resize();
 
     const onKey = (e: KeyboardEvent, down: boolean) => {
       const m = keys.current;
@@ -697,6 +731,14 @@ export function FightingArena() {
         shakeRef.current.amp = 0;
       }
 
+      const { width, height, ratio, scale, left, top } = stage;
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.fillStyle = "#17263b";
+      ctx.fillRect(0, 0, width, height);
+      ctx.fillStyle = "#1b283a";
+      ctx.fillRect(0, Math.max(0, top + FLOOR_Y * scale), width, height);
+      ctx.translate(left, top);
+      ctx.scale(scale, scale);
       ctx.save();
       if (shakeRef.current.amp > 0.2) {
         const sx = (Math.random() * 2 - 1) * shakeRef.current.amp;
@@ -706,18 +748,26 @@ export function FightingArena() {
       if (slowMo) {
         const zx = victim.x + victim.w / 2;
         const zy = victim.y + victim.h / 2;
-        ctx.translate(STAGE_W / 2, STAGE_H / 2);
+        ctx.translate(STAGE_W / 2, (height * .51 - top) / scale);
         ctx.scale(zoom, zoom);
         ctx.translate(-zx, -zy);
       }
 
-      paintArena(
-        ctx,
-        roundRef.current,
-        frame.current,
-        slowMo,
-        p1.current.charId === "lalin" || cpu.current.charId === "lalin",
-      );
+      // Extend the skyline into the side fields while the ring and fighters retain their scale.
+      const sceneKey = [roundRef.current, Math.floor(frame.current / 5), slowMo, p1.current.charId, cpu.current.charId].join("/");
+      if (sceneKey !== lastScenery) {
+        paintArena(painter, roundRef.current, frame.current, slowMo, p1.current.charId === "lalin" || cpu.current.charId === "lalin");
+        lastScenery = sceneKey;
+      }
+      const wings = Math.ceil(width / (STAGE_W * scale) / 2);
+      for (let i = -wings; i <= wings; i++) {
+        ctx.save();
+        const mirror = Math.abs(i) % 2 === 1;
+        ctx.translate((i + Number(mirror)) * STAGE_W, 0);
+        if (mirror) ctx.scale(-1, 1);
+        ctx.drawImage(scenery, 0, 0);
+        ctx.restore();
+      }
       for (const f of [p1.current, cpu.current]) {
         const altitude = Math.max(0, FLOOR_Y - f.y - f.h);
         ctx.fillStyle = "rgba(13,25,39,0.45)";
@@ -908,16 +958,6 @@ export function FightingArena() {
           ctx.stroke();
         }
         ctx.restore();
-        if (!slowMo) {
-          const split = 1 + hitStopRef.current * 0.25;
-          ctx.globalCompositeOperation = "screen";
-          ctx.globalAlpha = 0.09;
-          ctx.drawImage(canvas, split, 0, STAGE_W - split, STAGE_H, 0, 0, STAGE_W - split, STAGE_H);
-          ctx.globalAlpha = 0.09;
-          ctx.drawImage(canvas, 0, 0, STAGE_W - split, STAGE_H, split, 0, STAGE_W - split, STAGE_H);
-          ctx.globalCompositeOperation = "source-over";
-          ctx.globalAlpha = 1;
-        }
       }
 
       ctx.restore();
@@ -938,51 +978,54 @@ export function FightingArena() {
         ctx.restore();
       }
 
+      const hudScale = Math.min(1.3, width / STAGE_W);
+      const hudWidth = width / hudScale, hudHeight = stage.hudHeight / hudScale;
+      ctx.setTransform(ratio * hudScale, 0, 0, ratio * hudScale, 0, stage.hudTop * ratio);
       if (comboShow.current > 0 && comboDisplay.current >= 2) {
         ctx.fillStyle = "#f472b6";
         ctx.font = canvasFont("bold 16px var(--font-nunito), sans-serif");
         ctx.textAlign = "center";
-        ctx.fillText(`${comboDisplay.current}x SERİ`, STAGE_W / 2, 72);
+        ctx.fillText(`${comboDisplay.current}x SERİ`, hudWidth / 2, 72);
       }
 
-      const barW = 130;
+      const barW = Math.min(144, hudWidth * .34);
       const drawHp = (f: Fighter, x: number, align: "left" | "right") => {
         ctx.fillStyle = "rgba(0,0,0,0.5)";
-        ctx.fillRect(x, 14, barW, 14);
+        ctx.fillRect(x, 22, barW, 8);
         const pct = f.hp / f.maxHp;
         ctx.fillStyle = pct < 0.25 ? "#ef4444" : f.accent;
         const w = barW * pct;
-        if (align === "right") ctx.fillRect(x + barW - w, 14, w, 14);
-        else ctx.fillRect(x, 14, w, 14);
+        if (align === "right") ctx.fillRect(x + barW - w, 22, w, 8);
+        else ctx.fillRect(x, 22, w, 8);
         ctx.fillStyle = "#fff";
-        ctx.font = canvasFont("bold 11px var(--font-nunito), sans-serif");
+        ctx.font = canvasFont("bold 18px var(--font-nunito), sans-serif");
         ctx.textAlign = align;
-        ctx.fillText(`${f.emoji} ${f.name}`, x + (align === "left" ? 0 : barW), 10);
+        ctx.fillText(`${f.emoji} ${f.name}`, x + (align === "left" ? 0 : barW), 18);
       };
       drawHp(p1.current, 12, "left");
-      drawHp(cpu.current, STAGE_W - barW - 12, "right");
+      drawHp(cpu.current, hudWidth - barW - 12, "right");
 
       if (p1.current.hp / p1.current.maxHp < 0.3) {
-        const v = ctx.createRadialGradient(STAGE_W / 2, STAGE_H / 2, 80, STAGE_W / 2, STAGE_H / 2, STAGE_W / 1.1);
+        const v = ctx.createRadialGradient(hudWidth / 2, hudHeight / 2, 80, hudWidth / 2, hudHeight / 2, hudWidth / 1.1);
         v.addColorStop(0, "transparent");
         v.addColorStop(1, "rgba(220,38,38,0.25)");
         ctx.fillStyle = v;
-        ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+        ctx.fillRect(0, 0, hudWidth, hudHeight);
       }
 
       ctx.fillStyle = "#fde047";
       ctx.font = canvasFont("bold 20px var(--font-nunito), sans-serif");
       ctx.textAlign = "center";
-      ctx.fillText(String(Math.ceil(timerRef.current)), STAGE_W / 2, 28);
+      ctx.fillText(String(Math.ceil(timerRef.current)), hudWidth / 2, 28);
 
       if (announceTRef.current > 0) {
         const p = announceTRef.current / 90;
         const intro = 1 - p;
         const scale = 0.9 + Math.min(1, intro * 2.8) * 0.2;
         ctx.fillStyle = "rgba(0,0,0,0.55)";
-        ctx.fillRect(0, STAGE_H / 2 - 50, STAGE_W, 100);
+        ctx.fillRect(0, hudHeight / 2 - 50, hudWidth, 100);
         ctx.save();
-        ctx.translate(STAGE_W / 2, STAGE_H / 2 + 8);
+        ctx.translate(hudWidth / 2, hudHeight / 2 + 8);
         ctx.scale(scale, scale);
         ctx.globalAlpha = 0.75 + Math.min(1, intro * 2) * 0.25;
         ctx.fillStyle = "#fde047";
@@ -997,7 +1040,7 @@ export function FightingArena() {
       if (slowMo) {
         const pulse = 1 + Math.sin(frame.current * 0.2) * 0.08;
         ctx.save();
-        ctx.translate(STAGE_W / 2, STAGE_H / 2 - 20);
+        ctx.translate(hudWidth / 2, hudHeight / 2 - 20);
         ctx.scale(pulse * 1.8, pulse * 1.8);
         ctx.fillStyle = "#ef4444";
         ctx.strokeStyle = "#fff";
@@ -1013,7 +1056,7 @@ export function FightingArena() {
         ctx.fillStyle = "rgba(255,255,255,0.7)";
         ctx.font = canvasFont("10px var(--font-nunito), sans-serif");
         ctx.textAlign = "center";
-        ctx.fillText("Z/X/C/V vur · B yakala · ↓+Z ateş", STAGE_W / 2, STAGE_H - 8);
+        ctx.fillText("Z/X/C/V vur · B yakala · ↓+Z ateş", hudWidth / 2, hudHeight - 8);
       }
 
       raf = requestAnimationFrame(loop);
@@ -1021,6 +1064,7 @@ export function FightingArena() {
     raf = requestAnimationFrame(loop);
 
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(raf);
       window.removeEventListener("keydown", kd);
       window.removeEventListener("keyup", ku);
@@ -1040,7 +1084,6 @@ export function FightingArena() {
       {!active && (
         <p className="game-waiting">ℹ️ Başla&apos;ya basınca dövüş başlar</p>
       )}
-      {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca dövüş başlar</p>}
 
       {!charLocked && (
         <div className="fight-char-select">
@@ -1076,6 +1119,7 @@ export function FightingArena() {
         </div>
       )}
 
+      <div className="gf-fight-window" ref={actionWindow} aria-hidden />
       <div className="fight-stage">
         <canvas
           ref={canvasRef}
@@ -1084,7 +1128,7 @@ export function FightingArena() {
           className="game-canvas touch-canvas fighting-canvas"
         />
       </div>
-      {charLocked && !over && <GameTouchBar gameId="dovus-arenasi" />}
+      {charLocked && !over && <GameTouchBar gameId="dovus-arenasi" directionPad={<FightPad />} />}
       {over && (
         <div className="game-over">
           <p>🥋 {endText} Skor: {score}</p>

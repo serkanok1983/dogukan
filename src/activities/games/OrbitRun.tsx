@@ -48,7 +48,7 @@ export default function OrbitRun() {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<{ sky: HTMLCanvasElement; wave: number } | null>(null);
   const keys = useRef(new Set<string>());
-  const controls = useRef({ fire: false, tap: false, shield: false, drag: -1 });
+  const controls = useRef({ firePointer: -1, tap: false, shield: false, drag: -1 });
   const reduce = useRef(false);
   const [hud, setHud] = useState(initial);
   const restart = () => {
@@ -91,7 +91,7 @@ export default function OrbitRun() {
     }
     function release() {
       held.clear();
-      Object.assign(pad, { fire: false, tap: false, shield: false, drag: -1 });
+      Object.assign(pad, { firePointer: -1, tap: false, shield: false, drag: -1 });
     }
     window.addEventListener("keydown", down);
     window.addEventListener("keyup", up);
@@ -128,7 +128,7 @@ export default function OrbitRun() {
     const events = step(
       f,
       seconds,
-      pad.fire || pad.tap || k.has("Space"),
+      pad.firePointer !== -1 || pad.tap || k.has("Space"),
       pad.shield,
     );
     pad.tap = false;
@@ -213,6 +213,7 @@ export default function OrbitRun() {
         ref={canvas}
         aria-label={HELP}
         onPointerDown={(e) => {
+          if (!running || hud.done || controls.current.drag !== -1 || e.button !== 0) return;
           controls.current.drag = e.pointerId;
           e.currentTarget.setPointerCapture(e.pointerId);
           aim(e);
@@ -220,8 +221,8 @@ export default function OrbitRun() {
         onPointerMove={(e) => {
           if (controls.current.drag === e.pointerId) aim(e);
         }}
-        onLostPointerCapture={() => {
-          controls.current.drag = -1;
+        onLostPointerCapture={(e) => {
+          if (controls.current.drag === e.pointerId) controls.current.drag = -1;
         }}
       />
       <div className="gf-orbit-pad">
@@ -241,12 +242,13 @@ export default function OrbitRun() {
           type="button"
           disabled={!running || hud.done}
           onPointerDown={(e) => {
+            if (controls.current.firePointer !== -1 || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            controls.current.fire = true;
+            controls.current.firePointer = e.pointerId;
             controls.current.tap = true;
           }}
-          onLostPointerCapture={() => {
-            controls.current.fire = false;
+          onLostPointerCapture={(e) => {
+            if (controls.current.firePointer === e.pointerId) controls.current.firePointer = -1;
           }}
           onClick={(e) => {
             if (e.detail === 0) controls.current.tap = true;

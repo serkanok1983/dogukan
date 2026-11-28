@@ -1,0 +1,321 @@
+/* The viewport and its touch rails form one play surface. Grid games keep square cells. */
+.gf-classic-page .activity-main {
+  position: fixed;
+  inset: calc(48px + var(--safe-top)) 0 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  color: #e5f6fc;
+  background: #102233;
+}
+.gf-classic-page .activity-main > .game-panel,
+.gf-classic-page .activity-main > .asteroids-game {
+  box-sizing: border-box;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 0 max(3px, var(--safe-x)) max(3px, var(--safe-bottom));
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(135deg, #172e41, #0a1523 65%, #182c36);
+  color: #ecf9ff;
+  box-shadow: none;
+}
+.gf-classic-hud {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 3px 6px;
+  background: #14283a;
+  text-align: center;
+}
+.gf-classic-hud
+  > :is(.acelya-hud, .super-bear-hud, .asteroids-hud, div:has(.gf-score-hud)) {
+  margin: 0;
+  padding: 0;
+}
+.gf-classic-page
+  .gf-classic-hud
+  :is(.round-label, .asteroids-rival, .hint-text, .game-waiting),
+.gf-classic-page .game-panel > .round-label {
+  color: #e3f3f6;
+  font-size: 18px;
+  line-height: 1.12;
+  margin: 3px;
+}
+.gf-classic-page .gf-classic-hud .score-hud,
+.gf-classic-page .gf-balloons .score-hud {
+  display: inline-flex;
+  width: auto;
+  margin: 0;
+  padding: 2px 10px;
+  gap: 12px;
+  color: #fff4bd;
+  background: #0d1c28;
+  border: 1px solid #446271;
+  border-radius: 8px;
+  box-shadow: none;
+  font-size: 18px;
+  line-height: 1.15;
+}
+.gf-classic-page .score-hud-now strong {
+  color: #ffe296;
+}
+.gf-classic-field {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  overflow: hidden;
+}
+.gf-classic-page .gf-classic-field > canvas {
+  display: block;
+  width: min(100cqw, calc(100cqh * var(--classic-ratio)));
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+  box-shadow: none;
+  touch-action: none;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar.gf-touchbar.is-visible {
+  position: relative;
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 3px 2px;
+  gap: 3px;
+  background: #10202e;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar .gf-zone {
+  gap: 3px;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar button.gf-touch-btn {
+  background: #204153;
+  color: #d6f4ff;
+  border-color: #79969a;
+  border-width: 1px 1px 3px;
+  border-radius: 17px;
+  box-shadow: none;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar button.gf-touch-btn[data-held] {
+  color: #fff6c7;
+  background: #486f7c;
+  border-color: #b7f1e7;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar button.touch-fire {
+  background: #9e4633;
+  border-color: #ffbf8c;
+}
+.gf-classic-page
+  .game-touch-bar.gf-touchbar
+  :is(.gf-zone-full, .gf-zone-right) {
+  justify-content: end;
+}
+.gf-classic-page .game-touch-bar.gf-touchbar .gf-zone-full button.gf-touch-btn {
+  width: min(100%, 170px);
+  height: 72px;
+}
+.gf-classic-page .game-over {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  gap: 8px;
+  background: #111c2de8;
+  color: #fff;
+}
+.gf-classic-page .game-over button {
+  min-height: 72px;
+}
+.gf-classic-page
+  .activity-main
+  > :is(
+    .gf-classic-memory,
+    .gf-classic-puzzle,
+    .gf-balloons,
+    .gf-memory-menu,
+    .result-panel
+  ) {
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  padding: 4px max(6px, var(--safe-x)) max(6px, var(--safe-bottom));
+  overflow: auto;
+}
+.gf-classic-page .gf-memory-levels {
+  width: min(100%, 560px);
+  grid-template-columns: 1fr 1fr;
+}
+.gf-classic-page .gf-classic-memory .memory-grid {
+  display: grid;
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  max-width: 680px;
+  grid-template-columns: repeat(var(--classic-cols), minmax(0, 1fr));
+  grid-auto-rows: minmax(72px, 1fr);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 4px;
+}
+.gf-classic-page .memory-card {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  min-height: 0;
+}
+.gf-classic-page .gf-memory-back {
+  flex: 0 0 56px;
+  margin: 0;
+}
+.gf-classic-page .gf-classic-puzzle {
+  container-type: size;
+}
+.gf-classic-page .gf-classic-puzzle .puzzle-goal-wrap {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #e4eff4;
+}
+.gf-classic-page .gf-classic-puzzle .puzzle-grid-goal {
+  width: min(22vh, 100px);
+  gap: 1px;
+  margin: 0;
+}
+.gf-classic-page .puzzle-grid-goal .puzzle-tile {
+  padding: 0;
+  font-size: 18px;
+}
+.gf-classic-page .gf-classic-puzzle .puzzle-grid:not(.puzzle-grid-goal) {
+  width: min(100%, calc(100cqh - 200px));
+  max-width: none;
+}
+.gf-classic-page .gf-classic-puzzle .puzzle-hint {
+  color: #e7ecda;
+  margin: 0;
+}
+.gf-classic-page .gf-balloons .balloon-sky {
+  flex: 1;
+  align-self: stretch;
+  align-content: space-evenly;
+  height: auto;
+  min-height: 0;
+  padding: 4px;
+}
+.gf-classic-page .gf-balloons-ask {
+  margin: 0;
+}
+@media (orientation: landscape) and (max-height: 640px) {
+  .gf-classic-page .gf-classic-hud,
+  .gf-classic-page
+    .gf-classic-hud
+    > :is(.acelya-hud, .super-bear-hud, .asteroids-hud, div:has(.score-hud)) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 4px 9px;
+  }
+  .gf-classic-page .gf-classic-hud:has(> div:only-child) {
+    display: block;
+  }
+  .gf-classic-page
+    :is(.game-panel, .asteroids-game):has(.gf-touchbar)
+    .gf-classic-field {
+    margin-inline: 80px;
+  }
+  .gf-classic-page .game-touch-bar.gf-touchbar.gf-touchbar.is-visible {
+    position: absolute;
+    inset: auto max(3px, var(--safe-x)) max(4px, var(--safe-bottom));
+    z-index: 2;
+    padding: 0;
+    pointer-events: none;
+    background: transparent;
+    border: 0;
+  }
+  .gf-classic-page .game-touch-bar.gf-touchbar .gf-zone {
+    display: flex;
+    flex-direction: column;
+    width: 72px;
+    pointer-events: auto;
+  }
+  .gf-classic-page .game-touch-bar.gf-touchbar .gf-zone-full {
+    flex: none;
+    margin-left: auto;
+  }
+  .gf-classic-page .game-touch-bar.gf-touchbar .gf-zone.gf-dpad {
+    display: grid;
+    width: 148px;
+    grid-template-columns: repeat(2, 72px);
+    grid-template-rows: repeat(2, 72px);
+    margin: 0;
+  }
+  .gf-classic-page
+    .game-touch-bar.gf-touchbar
+    .gf-zone.gf-dpad
+    button.gf-touch-btn {
+    grid-column: auto;
+    grid-row: auto;
+  }
+  .gf-classic-page .game-panel:has(.gf-dpad) .gf-classic-field {
+    margin-inline: 150px 6px;
+  }
+  .gf-classic-page .gf-classic-memory .memory-grid {
+    grid-template-columns: repeat(var(--classic-wide-cols), minmax(0, 1fr));
+    max-width: none;
+  }
+  .gf-classic-page .gf-memory-back {
+    position: absolute;
+    top: 0;
+    right: max(6px, var(--safe-x));
+    min-height: 56px;
+  }
+  .gf-classic-page .gf-classic-memory .round-label:first-child {
+    min-height: 56px;
+    display: grid;
+    align-items: center;
+  }
+  .gf-classic-page .activity-main > .game-panel.gf-classic-puzzle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) min(50vw, calc(100dvh - 62px));
+    grid-template-rows: auto 1fr auto auto;
+  }
+  .gf-classic-page .gf-classic-puzzle > :not(.puzzle-grid) {
+    grid-column: 1;
+    text-align: center;
+    justify-self: center;
+  }
+  .gf-classic-page .gf-classic-puzzle .puzzle-grid:not(.puzzle-grid-goal) {
+    grid-area: 1/2/-1;
+    width: 100%;
+  }
+  .gf-classic-page .gf-balloons .balloon-sky {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 4px;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 640px) {
+  .gf-classic-page .gf-classic-puzzle .puzzle-grid:not(.puzzle-grid-goal) {
+    width: min(100%, calc(100cqh - 250px));
+  }
+}
+
+@media (orientation: landscape) and (max-width: 740px) {
+  .gf-classic-page .gf-classic-memory .memory-grid:has(> :nth-child(22)) {
+    grid-template-columns: repeat(auto-fit, minmax(72px, 1fr));
+  }
+}

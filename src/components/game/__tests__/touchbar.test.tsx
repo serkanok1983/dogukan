@@ -16,6 +16,8 @@ describe("GameTouchBar", () => {
         "dovus-arenasi",
         "flappy-bird",
         "pinball",
+        "klasik-yon",
+        "klasik-atis",
         "pong",
         "snake",
         "super-ayi",

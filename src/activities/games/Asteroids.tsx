@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mountClassicAsteroids, type AsteroidsHooks } from "./asteroids/mountClassicAsteroids";
 import { useGameActive } from "@/lib/gameSession";
@@ -9,51 +12,13 @@ import { GameTouchBar } from "@/components/GameTouchBar";
 import "./asteroids.css";
 
 const GAME_SLUG = "asteroids";
-const GAME_W = 760;
 const GAME_H = 570;
-
-/** Açelya asteroids.html ile aynı canvas yerleşimi */
-function useAsteroidsCanvasFit(
-  canvasRef: React.RefObject<HTMLCanvasElement | null>,
-  hudRef: React.RefObject<HTMLElement | null>,
-) {
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const fit = () => {
-      const hudBottom = hudRef.current?.getBoundingClientRect().bottom ?? 0;
-      const touchBar = canvas
-        .closest(".asteroids-game")
-        ?.querySelector(".game-touch-bar") as HTMLElement | null;
-      const touchH = touchBar?.offsetHeight ?? 0;
-      const padX = 20;
-      const padY = 16;
-      const availW = window.innerWidth - padX;
-      const availH = window.innerHeight - hudBottom - touchH - padY;
-      const scale = Math.min(availW / GAME_W, availH / GAME_H) * 0.98;
-      const w = Math.max(280, GAME_W * scale);
-      const h = w * (GAME_H / GAME_W);
-      canvas.style.width = `${w}px`;
-      canvas.style.height = `${h}px`;
-    };
-
-    fit();
-    window.addEventListener("resize", fit);
-    const vv = window.visualViewport;
-    vv?.addEventListener("resize", fit);
-    return () => {
-      window.removeEventListener("resize", fit);
-      vv?.removeEventListener("resize", fit);
-    };
-  }, [canvasRef, hudRef]);
-}
 
 export function Asteroids() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const hudRef = useRef<HTMLDivElement>(null);
+  const GAME_W = useClassicWidth(canvasRef, 760, GAME_H);
   const [score, setScore] = useState(0);
   const scoreGame = useGameScore(GAME_SLUG);
   const scoreRef = useRef(0);
@@ -66,8 +31,6 @@ export function Asteroids() {
     runningRef.current = running;
     activeRef.current = active;
   }, [running, active]);
-
-  useAsteroidsCanvasFit(canvasRef, hudRef);
 
   useEffect(() => {
     bestRef.current = scoreGame.selfHigh;
@@ -128,7 +91,7 @@ export function Asteroids() {
 
   return (
     <div className="asteroids-game">
-      <header ref={hudRef} className="asteroids-hud">
+      <header className="gf-classic-hud asteroids-hud">
         <h1 className="asteroids-title">Asteroids 🚀</h1>
         <p className="asteroids-hint">← → dön · ↑ ileri · Boşluk ateş</p>
         <p className="asteroids-rival">
@@ -140,17 +103,16 @@ export function Asteroids() {
           </p>
         )}
       </header>
-
-      <div className="asteroids-stage">
-        <canvas
-          ref={canvasRef}
-          width={GAME_W}
-          height={GAME_H}
-          className="asteroids-canvas"
-          role="img"
-          aria-label="Asteroids oyun alanı"
-        />
-      </div>
+      <ClassicField width={GAME_W} height={GAME_H}>
+          <canvas
+            ref={canvasRef}
+            width={GAME_W}
+            height={GAME_H}
+            className="asteroids-canvas"
+            role="img"
+            aria-label="Asteroids oyun alanı"
+          />
+      </ClassicField>
 
       <GameTouchBar gameId="asteroids" />
     </div>

@@ -1,10 +1,6 @@
 type Ctx = CanvasRenderingContext2D;
 type Bumper = { x: number; y: number; r: number; color: string };
 type Ball = { x: number; y: number; vx: number; vy: number; r: number };
-const W = 900,
-  H = 560;
-const SHOOTER_X = 858;
-const SHOOTER_Y = 506;
 const BEND_Y = 94;
 const BEND_RADIUS = 54;
 export type Shot = { distance: number; speed: number };
@@ -13,7 +9,8 @@ export function launchShot(power: number): Shot {
 }
 
 // The plunger lane feeds a quarter-turn above the bumpers before open-table physics takes over.
-export function rideShooter(ball: Ball, shot: Shot, dt: number) {
+export function rideShooter(ball: Ball, shot: Shot, dt: number, width = 900, height = 560) {
+  const SHOOTER_X = width - 42, SHOOTER_Y = height - 54;
   shot.distance += shot.speed * dt;
   const straight = SHOOTER_Y - BEND_Y;
   if (shot.distance < straight) {
@@ -139,12 +136,11 @@ function rim(
   c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
   c.stroke();
 }
-let plate: HTMLCanvasElement | undefined;
-export function tableArt(bumpers: readonly Bumper[]) {
-  if (plate) return plate;
-  plate = document.createElement("canvas");
+export function tableArt(bumpers: readonly Bumper[], W: number, H: number, guides: typeof GUIDES) {
+  const plate = document.createElement("canvas");
   plate.width = W;
   plate.height = H;
+  const SHOOTER_X = W - 42;
   const c = plate.getContext("2d")!;
   const surface = c.createLinearGradient(0, 0, W, H);
   surface.addColorStop(0, "#243b50");
@@ -153,18 +149,18 @@ export function tableArt(bumpers: readonly Bumper[]) {
   c.fillStyle = surface;
   c.fillRect(0, 0, W, H);
   for (let i = -5; i < 14; i++)
-    line(c, 405 + (i - 4) * 31, -6, 405 + (i - 4) * 120, 566, "#89b3be22", 1);
+    line(c, W * .45 + (i - 4) * 31, -6, W * .45 + (i - 4) * 120, H + 6, "#89b3be22", 1);
   for (const y of [34, 61, 95, 138, 190, 254, 334, 430, 548])
-    line(c, 0, y, 836, y, "#96bad226", 1.5);
+    line(c, 0, y * H / 560, W - 64, y * H / 560, "#96bad226", 1.5);
   for (let i = 0; i < 133; i++) {
-    const x = (i * 147.43 + 39) % 824,
-      y = (i * 112.81 + 11) % 535;
+    const x = (i * 147.43 + 39) % (W - 76),
+      y = (i * 112.81 + 11) % (H - 25);
     c.fillStyle = i % 5 ? "#c0e4e05c" : "#f9dcb3a6";
     c.fillRect(x, y, i % 5 ? 1.7 : 3, i % 5 ? 1.7 : 3);
   }
   // Screen-printed orbital chart and Saturn beneath the hardware.
   c.save();
-  c.translate(435, 331);
+  c.translate(W * .47, H * .59);
   c.rotate(-0.24);
   for (const r of [40, 66, 104, 149]) rim(c, 0, 0, r, r * 0.49, "#7ab8bc55", 2);
   const planet = c.createLinearGradient(0, -36, 0, 36);
@@ -195,8 +191,8 @@ export function tableArt(bumpers: readonly Bumper[]) {
   metal.addColorStop(0.56, "#35495d");
   metal.addColorStop(1, "#8ca8aa");
   c.fillStyle = metal;
-  c.fillRect(0, 1, 835, 13);
-  for (const g of GUIDES) {
+  c.fillRect(0, 1, W - 65, 13);
+  for (const g of guides) {
     c.lineCap = "round";
     line(c, g.ax, g.ay + 8, g.bx, g.by + 8, "#0b1425", 17);
     line(c, g.ax, g.ay, g.bx, g.by, "#546575", 12);
@@ -230,14 +226,14 @@ export function tableArt(bumpers: readonly Bumper[]) {
       );
     }
   }
-  const lane = c.createLinearGradient(834, 0, 900, 0);
+  const lane = c.createLinearGradient(W - 66, 0, W, 0);
   lane.addColorStop(0, "#bbc6c4");
   lane.addColorStop(0.06, "#3a4b59");
   lane.addColorStop(0.24, "#17263a");
   lane.addColorStop(0.84, "#314052");
   lane.addColorStop(1, "#b4c4bf");
   c.fillStyle = lane;
-  c.fillRect(834, 0, 66, 560);
+  c.fillRect(W - 66, 0, 66, H);
   // Curved steel channel, open to the left at the top of the playfield.
   c.save();
   c.lineCap = "round";
@@ -253,21 +249,23 @@ export function tableArt(bumpers: readonly Bumper[]) {
   c.restore();
   for (let i = 0; i < 22; i++) {
     c.fillStyle = i % 4 ? "#78969a" : "#d2d3b9";
-    c.fillRect(883, 19 + i * 20, i % 4 ? 5 : 9, 2);
+    c.fillRect(W - 17, 19 + i * (H - 50) / 22, i % 4 ? 5 : 9, 2);
   }
   for (let i = 0; i < 3; i++) {
     const y = 109 + i * 43;
     c.beginPath();
-    c.moveTo(850, y + 9);
-    c.lineTo(861, y);
-    c.lineTo(872, y + 9);
+    c.moveTo(W - 50, y + 9);
+    c.lineTo(W - 39, y);
+    c.lineTo(W - 28, y + 9);
     c.strokeStyle = "#b9d2bd";
     c.lineWidth = 3;
     c.stroke();
   }
   return plate;
 }
-export function launcher(c: Ctx, power: number) {
+export function launcher(c: Ctx, power: number, width = 900, height = 560) {
+  c.save();
+  c.translate(width - 900, height - 560);
   const head = 521 + power * 21;
   for (let i = 0; i < 6; i++) {
     const y = head + 5 + ((555 - head) * i) / 6;
@@ -279,6 +277,7 @@ export function launcher(c: Ctx, power: number) {
   c.fillRect(846, head, 33, 2);
   c.fillStyle = "#e7bd72";
   c.fillRect(838, 520 - power * 330, 4, power * 330);
+  c.restore();
 }
 export function bumper(c: Ctx, b: Bumper, light: number) {
   const r = b.r,
@@ -319,10 +318,12 @@ export function paddle(
   angle: number,
   color: string,
   held: boolean,
+  length = 104,
 ) {
   c.save();
   c.translate(x, y);
   c.rotate(angle);
+  c.scale(length / 104, 1);
   c.lineCap = "round";
   line(c, 0, 4, 103, 4, "#102333", 23);
   line(c, 0, 0, 104, 0, color, 22);

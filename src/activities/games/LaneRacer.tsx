@@ -128,9 +128,20 @@ export function LaneRacer() {
     };
     updateMotion();
     motion.addEventListener("change", updateMotion);
-    const ctx = canvas.current?.getContext("2d");
-    if (ctx) drawRace(ctx, race.current, reduceMotion.current);
-    return () => motion.removeEventListener("change", updateMotion);
+    const screen = canvas.current;
+    const resize = () => {
+      if (!screen || !screen.clientWidth || !screen.clientHeight) return;
+      screen.height = Math.round(screen.width * screen.clientHeight / screen.clientWidth);
+      const ctx = screen.getContext("2d");
+      if (ctx) drawRace(ctx, race.current, reduceMotion.current);
+    };
+    const observer = new ResizeObserver(resize);
+    if (screen) observer.observe(screen);
+    resize();
+    return () => {
+      observer.disconnect();
+      motion.removeEventListener("change", updateMotion);
+    };
   }, []);
   const raceWith = (car: CarId, route: RouteId) => {
     store({ ...loadGarage(), car, route });

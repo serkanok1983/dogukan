@@ -43,23 +43,24 @@ const YARD = [
 ];
 
 function backdrop(c: Brush, s: Street) {
+  const width = c.canvas.width;
   const t = YARD[s.zone],
     p = s.camera;
   c.fillStyle = gradient(c, 0, 238, ...t.sky);
-  c.fillRect(0, 0, 640, 410);
+  c.fillRect(0, 0, width, 410);
   ellipse(c, c.canvas.width * 0.74 - p * 0.022, 78, 40, 40, "#ffdf9c");
   // Distant terrain, stacks and cranes move at different depths.
   const ridge: number[] = [-20, 230];
-  for (let x = -20; x <= 670; x += 16)
+  for (let x = -20; x <= width + 32; x += 16)
     ridge.push(
       x,
       138 +
         22 * Math.sin((x + p * 0.08) / 64) +
         13 * Math.sin((x + p * 0.08) / 27),
     );
-  ridge.push(670, 230);
+  ridge.push(width + 32, 230);
   polygon(c, t.haze, ridge);
-  for (let i = -1; i < 11; i++) {
+  for (let i = -1; i < Math.ceil(width / 80) + 1; i++) {
     const x = i * 80 - ((p * 0.16) % 80),
       k = i + Math.floor((p * 0.16) / 80) + 2,
       h = 24 + ((k * 37) % 69);
@@ -84,7 +85,7 @@ function backdrop(c: Brush, s: Street) {
     for (let j = 0; j < 3; j++) c.fillRect(x + 8 + j * 17, 215 - h, 6, 4);
   }
   const left = Math.floor((p * 0.43) / 173);
-  for (let i = left - 1; i < left + 5; i++) {
+  for (let i = left - 1; i < left + Math.ceil(width / 173) + 1; i++) {
     const x = i * 173 - p * 0.43;
     if (s.zone === 0) {
       line(c, t.dark, 8, [x + 12, 218, x + 14, 68, x + 34, 53, x + 142, 141]);
@@ -173,21 +174,21 @@ function backdrop(c: Brush, s: Street) {
     }
   }
   c.fillStyle = "#293c48";
-  c.fillRect(0, 210, 640, 33);
+  c.fillRect(0, 210, width, 33);
   const tie = Math.floor((p * 0.7) / 59);
-  for (let i = tie - 1; i < tie + 13; i++) {
+  for (let i = tie - 1; i < tie + Math.ceil(width / 59) + 1; i++) {
     const x = i * 59 - p * 0.7;
     c.fillStyle = t.mid;
     c.fillRect(x, 202, 7, 35);
     line(c, "#9d8f84", 2, [x + 3, 206, x + 61, 212]);
   }
-  line(c, t.trim, 3, [0, 239, 640, 239]);
+  line(c, t.trim, 3, [0, 239, width, 239]);
   c.fillStyle = gradient(c, 242, 410, t.deck, "#282f40");
-  c.fillRect(0, 242, 640, 168);
+  c.fillRect(0, 242, width, 168);
   for (let i = 0; i < 4; i++)
-    line(c, "#8f818070", 2, [0, 252 + i * i * 15, 640, 252 + i * i * 15]);
+    line(c, "#8f818070", 2, [0, 252 + i * i * 15, width, 252 + i * i * 15]);
   const seam = Math.floor(p / 137);
-  for (let i = seam - 3; i < seam + 9; i++) {
+  for (let i = seam - 3; i < seam + Math.ceil(width / 137) + 3; i++) {
     const x = i * 137 - p;
     line(c, "#262d3b", 3, [
       c.canvas.width / 2 + (x - c.canvas.width / 2) * 0.59,
@@ -201,7 +202,7 @@ function backdrop(c: Brush, s: Street) {
     }
   }
   const gate = ((s.zone + 1) * ZONE_LENGTH - p) * s.zoom;
-  if (gate < 690 && gate > -40) {
+  if (gate < width + 51 && gate > -40) {
     for (const gx of [gate - 9, gate + 6]) {
       c.fillStyle = "#192c3b";
       c.fillRect(gx, 125, 9, 129);

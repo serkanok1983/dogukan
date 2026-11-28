@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { matchGameKey } from "@/lib/gameKeys";
 import {
@@ -28,7 +31,6 @@ type Obs = {
   yOffset: number;
 };
 
-const W = 320;
 const H = 400;
 const GROUND = H - 56;
 const DURATION = 60;
@@ -55,6 +57,7 @@ function moveObstacles(list: Obs[], dx: number) {
 export function RunnerDash() {
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 320, H);
   const hudRef = useRef<HTMLDivElement>(null);
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
@@ -344,7 +347,7 @@ export function RunnerDash() {
 
   return (
     <div className="game-panel canvas-game">
-      <div ref={hudRef}>
+      <div ref={hudRef} className="gf-classic-hud">
         <ScoreHud
           score={score}
           selfHigh={scoreGame.selfHigh}
@@ -353,12 +356,14 @@ export function RunnerDash() {
           playerName={scoreGame.playerName}
         />
       </div>
-      <canvas
-        ref={canvasRef}
-        width={W}
-        height={H}
-        className="game-canvas touch-canvas"
-      />
+      <ClassicField width={W} height={H}>
+        <canvas
+          ref={canvasRef}
+          width={W}
+          height={H}
+          className="game-canvas touch-canvas"
+        />
+      </ClassicField>
       <GameTouchBar gameId="kosu-macera" />
       {done && (
         <div className="game-over">

@@ -20,7 +20,7 @@ import {
   type StreetEvent,
 } from "./street/fossil";
 import { drawStreet } from "./street/fossilArt";
-import { VIEW_H, VIEW_W } from "./street/art";
+import { VIEW_H } from "./street/art";
 
 const INSTRUCTION =
   "Yön pediyle yürüyüp robot dinozorlarla aynı hizaya gel. A yumruk atar. Robotun üstünde altın işaret yandığında vur. Peş peşe üç yumruk güçlü vurur. B ile zıpla, havada A ile uçan tekme at. Kapı açılınca sağa ilerle. Klavyede oklar, Z ve X kullanılır.";
@@ -98,10 +98,7 @@ export default function FossilStreet() {
     const screen = canvas.current;
     const resize = () => {
       if (!screen || !screen.clientHeight) return;
-      const width = Math.min(
-        VIEW_W,
-        Math.round((VIEW_H * screen.clientWidth) / screen.clientHeight),
-      );
+      const width = Math.max(1, Math.round(VIEW_H * screen.clientWidth / screen.clientHeight));
       if (screen.width !== width) screen.width = width;
       const ctx = screen.getContext("2d");
       if (ctx) drawStreet(ctx, fight.current, fullMotion.current);

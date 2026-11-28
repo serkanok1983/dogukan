@@ -184,3 +184,24 @@
   content: "▸";
   right: 6px;
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-cistern {
+    position: relative; height: calc(100dvh - 48px - var(--safe-top));
+    display: block; overflow: hidden;
+  }
+  .gf-cistern-view { position: absolute; inset: 0; }
+  .gf-cistern > header {
+    position: absolute; z-index: 1; top: 5px; left: max(5px, var(--safe-x));
+    max-width: calc(100% - 88px); padding: 3px 7px; min-height: 26px;
+    box-sizing: border-box; border-radius: 5px; background: #172b2fe6; pointer-events: none;
+  }
+  .gf-cistern-objective { top: 39px; pointer-events: none; }
+  .gf-cistern-controls {
+    position: absolute; bottom: max(0px, var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    pointer-events: none; padding-inline: max(5px, var(--safe-x));
+  }
+  .gf-cistern-controls button { pointer-events: auto; background-color: #213631e8; }
+  .gf-cistern-use[data-ready="true"] { background-color: #efc36b; }
+  .gf-cistern:has(.gf-cistern-end) .gf-cistern-controls { visibility: hidden; }
+}

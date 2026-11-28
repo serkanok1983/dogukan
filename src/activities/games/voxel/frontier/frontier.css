@@ -460,3 +460,7 @@
     bottom: -14%;
   }
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-forest { height: calc(100dvh - 48px - var(--safe-top)); max-height: none; }
+}

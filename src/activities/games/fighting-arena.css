@@ -1,112 +1,60 @@
-/* Dövüş Arenası: panel tek ekrana sığar (üst çubuk + arena + dokunmatik çubuk),
-   dokunmatik çubuk arenanın üstüne binmez. Korunan sınıflar yeniden adlandırılmaz. */
-
-.activity-main:has(.fighting-game) {
-  padding: 6px 6px 0;
-}
-
+.activity-main:has(.fighting-game) { padding: 0; max-width: none; }
 .game-panel.fighting-game {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  height: calc(100vh - 54px - var(--safe-top, 0px));
-  height: calc(100dvh - 54px - var(--safe-top, 0px));
-  padding: 8px 8px 0;
-  overflow: hidden;
+  position: fixed; inset: calc(48px + var(--safe-top)) 0 0; margin: 0; padding: 0;
+  width: 100%; height: auto; max-width: none; overflow: hidden; border: 0; border-radius: 0;
+  display: grid;
+  grid-template: "score roster" auto "stage stage" minmax(0,1fr) "controls controls" auto / auto minmax(0,1fr);
+  color: #f6e3bb; background: #1b2837;
 }
-
-.fighting-game > * {
-  flex-shrink: 0;
-}
-
-.fighting-game .score-hud {
-  margin-bottom: 4px;
-}
-
-.fighting-game .round-label {
-  margin: 0 0 4px;
-}
-
-.fighting-game .fight-stage {
-  position: relative;
-  flex: 1 1 0;
-  min-height: 0;
-}
-
-/* Kalan alana en-boy oranını koruyarak sığar. */
+.fighting-game .gf-score-hud { grid-area: score; align-self: center; z-index: 1; padding: 0 8px; margin: 0; }
+.fight-roster-bar { grid-area: roster; z-index: 1; display: flex; gap: 6px; justify-content: flex-end; align-items: center; }
+.fight-roster-bar .round-label { margin: 0; color: #f6e3bb; font-size: 18px; }
+.fight-roster-bar button, .fight-char-btn { min-width:72px; min-height:72px; font-size:18px; }
+.fight-roster-bar button, .fight-char-lalin { background:#254844; color:#d5f5d9; border:1px solid #719e8a; border-radius:10px; }
+.fighting-game .fight-stage { position: relative; grid-area: stage; min-height: 0; }
 .fighting-game .fight-stage .fighting-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  box-sizing: border-box;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-  margin: auto;
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
+  max-width: none; max-height: none; margin: 0; border: 0; border-radius: 0;
 }
-
 .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible {
-  position: static;
-  margin-top: 6px;
-  padding-top: 0;
+  grid-area: controls; position: relative; bottom: auto; margin: 0; padding: 2px max(2px,var(--safe-x)) max(2px,var(--safe-bottom));
+  box-sizing: border-box; z-index: 1; gap: 4px; align-items: end;
 }
-
-.fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone {
-  gap: 6px;
-}
-
-.fighting-game.game-panel { background: #1b2837; border-color: #657d82; }
-.fighting-game .fighting-canvas { border-color: #88a6a3; }
-.fighting-game .round-label { color: #f6e3bb; font-size: 18px; }
-.fighting-game .fight-char-btn { min-height: 72px; }
+.fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone {gap: 3px;}
 .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn {
-  color: #edf6ee; background: #304656; border-color: #779599; box-shadow: 0 3px 0 #172331;
+  color: #edf6ee; background: #274653ed; border-color: #779599; box-shadow: 0 2px 0 #172331;
 }
-.fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn.touch-fire {
-  background: #79533e; border-color: #e3ab74;
+.fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button.gf-touch-btn.touch-fire {background: #704b3aed; border-color: #e3ab74;}
+.fighting-game .game-touch-bar.gf-touchbar.gf-touchbar button[data-held] { background: #427373; border-color: #ffd997; }
+.fighting-game > .fight-char-select, .fighting-game > .game-over {
+  position: absolute; inset: 0; z-index: 2; display: grid; align-content: center; justify-items: center;
+  margin: 0; text-align: center; background: #172b39f5; overflow: auto;
 }
-@media (max-width: 370px) {
-  .activity-main:has(.fighting-game) { padding-inline: 1px; }
-  .game-panel.fighting-game { padding-inline: 2px; }
+.fight-char-btns { flex-wrap: wrap; justify-content: center; }
+@media (orientation: landscape) and (max-height: 550px) {
+  .game-panel.fighting-game:has(.layout-fighting) { grid-template: "stage" minmax(0,1fr) / minmax(0,1fr); }
+  .fighting-game .fight-roster-bar { position: absolute; bottom: max(4px,var(--safe-bottom)); left: 50%; transform: translateX(-50%); }
+  .fighting-game .fight-roster-bar .round-label { display: none; }
+  .fighting-game .gf-score-hud { position: absolute; top: 32px; left: max(4px,var(--safe-x)); }
   .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible {
-    padding-inline: 1px; gap: 2px;
+    position: absolute; inset: auto 0 0; display: flex; pointer-events: none;
   }
-  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone { gap: 3px; }
+  .fighting-game .game-touch-bar button { pointer-events: auto; }
 }
-@media (orientation: landscape) and (max-height: 500px) and (min-width: 540px) {
-  .activity-main:has(.fighting-game) { max-width: 980px; margin-inline: auto; }
-  .game-panel.fighting-game:has(.layout-fighting) {
-    display: grid;
-    grid-template-columns: minmax(146px, 1fr) minmax(120px, 1.1fr) minmax(222px, 1.2fr);
-    grid-template-rows: minmax(42px, auto) minmax(0, 1fr);
-    column-gap: 4px;
-  }
-  .fighting-game .score-hud { grid-area: 1 / 1; }
-  .fighting-game .fight-roster-bar, .fighting-game .round-label { grid-area: 1 / 3; align-self: center; }
-  .fighting-game .fight-stage { grid-area: 1 / 2 / 3; height: 100%; }
-  .fighting-game .game-touch-bar.gf-touchbar.gf-touchbar.is-visible { display: contents; }
-  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone { align-self: center; justify-self: center; gap: 3px; }
-  .fighting-game .gf-zone-left { grid-area: 2 / 1; }
-  .fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone-right { grid-area: 2 / 3; grid-template-columns: repeat(3, var(--kid-touch)); }
+.fighting-game .fight-stage { position: absolute; inset: 0; grid-area: auto; }
+.gf-fight-window { grid-area: stage; pointer-events: none; }
+.fighting-game .gf-score-hud, .fight-roster-bar .round-label { background: #172b3be0; border-radius: 8px; }
+.fighting-game .gf-fight-pad {
+  position: relative; width: 148px; height: 148px; touch-action: none; pointer-events: auto;
+  background: radial-gradient(circle, #284957d9 15%, #0b202ae8 67%, #719197 68%, #263c48 70%);
+  border-radius: 50%; user-select: none; -webkit-user-select: none;
 }
-
-.fight-roster-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+.gf-fight-pad button.gf-touch-btn {
+  position: absolute; width: 72px; height: 72px; touch-action: none;
 }
-.fight-roster-bar .round-label { margin: 0; }
-.fight-roster-bar button, .fight-char-btn {
-  min-width:72px;
-  min-height:72px;
-  font-size:18px;
-}
-.fight-roster-bar button, .fight-char-lalin {
-  background:#254844;
-  color:#d5f5d9;
-  border:1px solid #719e8a;
-  border-radius:10px;
-}
-.fight-char-btns { flex-wrap:wrap; }
+.gf-fight-pad [data-axis="ArrowUp"] { left: 38px; top: 0; clip-path: polygon(0 0,100% 0,100% 52%,50% 100%,0 52%); }
+.gf-fight-pad [data-axis="ArrowDown"] { left: 38px; bottom: 0; clip-path: polygon(50% 0,100% 48%,100% 100%,0 100%,0 48%); }
+.gf-fight-pad [data-axis="ArrowLeft"] { left: 0; top: 38px; clip-path: polygon(0 0,52% 0,100% 50%,52% 100%,0 100%); }
+.gf-fight-pad [data-axis="ArrowRight"] { right: 0; top: 38px; clip-path: polygon(48% 0,100% 0,100% 100%,48% 100%,0 50%); }
+.fighting-game .gf-touchbar.gf-touchbar button[aria-pressed="true"] { background: #547b75; border-color: #ffd596; }
+.fighting-game .game-touch-bar.gf-touchbar.layout-fighting .gf-zone-left { display: block; }

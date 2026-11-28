@@ -64,6 +64,8 @@ export function harborBand(offset: number) {
   const music = ac?.createGain();
   const pads = ac?.createGain();
   if (main && music && pads) {
+    music.gain.value = 0;
+    pads.gain.value = 0;
     music.connect(main.out);
     pads.connect(main.out);
   }
@@ -71,13 +73,13 @@ export function harborBand(offset: number) {
   function setMix() {
     if (!music || !pads || !ac) return;
     const { soundOn, arcadeMusicOn } = getSettings();
-    music.gain.setValueAtTime(
+    music.gain.setTargetAtTime(
       soundOn && arcadeMusicOn && !document.hidden ? 0.7 : 0,
-      ac.currentTime,
+      ac.currentTime, 0.004,
     );
-    pads.gain.setValueAtTime(
+    pads.gain.setTargetAtTime(
       soundOn && !document.hidden ? 0.9 : 0,
-      ac.currentTime,
+      ac.currentTime, 0.004,
     );
   }
   setMix();
@@ -124,7 +126,8 @@ export function harborBand(offset: number) {
     filter.type = "bandpass";
     filter.frequency.value = frequency;
     filter.Q.value = 0.85;
-    envelope.gain.setValueAtTime(peak, at);
+    envelope.gain.setValueAtTime(0.0001, at);
+    envelope.gain.exponentialRampToValueAtTime(peak, at + 0.005);
     envelope.gain.exponentialRampToValueAtTime(0.0001, at + duration);
     source.connect(filter);
     filter.connect(envelope);
@@ -253,8 +256,18 @@ export function harborBand(offset: number) {
       clearInterval(timer);
       document.removeEventListener("visibilitychange", visibility);
       unsubscribe();
-      music?.disconnect();
-      pads?.disconnect();
+      if (!ac || !music || !pads) return;
+      if (ac.state !== "running") {
+        music.disconnect();
+        pads.disconnect();
+        return;
+      }
+      for (const bus of [music, pads]) bus.gain.setTargetAtTime(0, ac.currentTime, 0.003);
+      // Dispose on the audio clock so a suspended tab can finish the release on resume.
+      const release = ac.createConstantSource();
+      release.onended = () => { music.disconnect(); pads.disconnect(); release.disconnect(); };
+      release.start();
+      release.stop(ac.currentTime + 0.04);
     },
   };
 }

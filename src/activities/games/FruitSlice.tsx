@@ -1,5 +1,8 @@
 "use client";
 
+import { useClassicWidth } from "./classics/useClassicField";
+import { ClassicField } from "./classics/ClassicField";
+
 import { useCallback, useEffect, useRef, useState } from "react";
 import { drawParticles, spawnBurst, updateParticles, type Particle } from "@/lib/particles";
 import { createGameJuice } from "@/lib/gameJuice";
@@ -39,7 +42,6 @@ const FRUITS = [
   { emoji: "🍑", pts: 12, r: 24 },
 ];
 
-const W = 360;
 const H = 500;
 const DURATION = 50;
 const MAX_FRUITS = 6;
@@ -48,6 +50,7 @@ export function FruitSlice() {
   const active = useGameActive();
   const running = useGameRunning();
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const W = useClassicWidth(canvasRef, 360, H);
   const [score, setScore] = useState(0);
   const [, setTimeLeft] = useState(DURATION);
   const [done, setDone] = useState(false);
@@ -69,6 +72,13 @@ export function FruitSlice() {
   const frozenUntil = useRef(0);
   const trail = useRef<{ x: number; y: number }[]>([]);
   const slicing = useRef(false);
+
+  const previousWidth = useRef(W);
+  useEffect(() => {
+    const factor = W / previousWidth.current;
+    for (const item of fruits.current) item.x *= factor;
+    previousWidth.current = W;
+  }, [W]);
 
   const reset = useCallback(() => {
     fruits.current = [];
@@ -333,20 +343,24 @@ export function FruitSlice() {
       canvas.removeEventListener("touchmove", onMove);
       canvas.removeEventListener("touchend", onEnd);
     };
-  }, [running, done, reset, scoreGame]);
+  }, [W, running, done, reset, scoreGame]);
 
   return (
     <div className="game-panel canvas-game">
-      <ScoreHud
-        score={score}
-        selfHigh={scoreGame.selfHigh}
-        rivalHigh={scoreGame.rivalHigh}
-        rivalName={scoreGame.rivalName}
-        playerName={scoreGame.playerName}
-      />
-      <p className="round-label">Parmağını kaydırarak meyveleri kes! 💣 bombalardan kaçın</p>
-      {!active && <p className="game-waiting">ℹ️ Başla{"'"}ya basınca oyun başlar</p>}
-      <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      <div className="gf-classic-hud">
+        <ScoreHud
+          score={score}
+          selfHigh={scoreGame.selfHigh}
+          rivalHigh={scoreGame.rivalHigh}
+          rivalName={scoreGame.rivalName}
+          playerName={scoreGame.playerName}
+        />
+        <p className="round-label">Parmağını kaydırarak meyveleri kes! 💣 bombalardan kaçın</p>
+        {!active && <p className="game-waiting">ℹ️ Başla{"'"}ya basınca oyun başlar</p>}
+      </div>
+      <ClassicField width={W} height={H}>
+        <canvas ref={canvasRef} width={W} height={H} className="game-canvas touch-canvas" />
+      </ClassicField>
       {done && (
         <div className="game-over">
           <p>{lives <= 0 ? "💥 Oyun bitti! " : "🎉 Süre doldu! "}Puan: {score}</p>

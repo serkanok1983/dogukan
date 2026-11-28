@@ -154,6 +154,7 @@ export default function PrismCitadel() {
     );
     for (const ev of events) {
       if (ev === "pulse") expeditionEffect("prism");
+      if (ev === "resonate") expeditionEffect("crystal", 1.06);
       if (ev === "ward") {
         expeditionEffect("barrier");
         haptic("hit");
@@ -196,7 +197,7 @@ export default function PrismCitadel() {
         void submitFinal(s.score, { level: s.level + 1 });
       }
     }
-    if (events.some((e) => e !== "pulse")) setHud(view(world.current ?? s));
+    if (events.some((e) => e !== "pulse" && e !== "resonate")) setHud(view(world.current ?? s));
     drawCitadel(c, world.current ?? s, reduced.current);
   });
   return (

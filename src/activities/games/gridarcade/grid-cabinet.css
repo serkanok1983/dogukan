@@ -99,7 +99,7 @@
   outline: 3px solid var(--lit);
   outline-offset: 1px;
 }
-.gf-grid-controls button:active,
+.gf-grid-controls button[data-held],
 .gf-grid-result button:active {
   background: #405969;
   border-color: var(--lit);
@@ -150,107 +150,48 @@
   font-size: 18px;
   text-align: center;
 }
-@media (orientation: portrait) and (max-width: 600px) and (min-height: 630px) {
+/* A player-following camera occupies the field; the inset chart always shows the whole board. */
+.gf-grid-overview { display: none; }
+@media (max-width: 900px), (max-height: 560px) and (orientation: landscape) {
+  .activity-main:has(.gf-grid-cabinet) { padding: 0; max-width: none; }
   .gf-grid-cabinet {
-    min-height: min(760px, calc(100svh - 76px));
-    display: flex;
-    flex-direction: column;
-    background-image:
-      linear-gradient(140deg, #6faab016, transparent 47%),
-      linear-gradient(32deg, #080e1940, transparent 32%);
-  }
-  .gf-grid-screen {
-    margin-block: auto;
-  }
-  .gf-grid-objective {
-    margin: 10px 0;
-  }
-  .gf-grid-controls {
     width: 100%;
-    margin-bottom: 4px;
-  }
-}
-@media (orientation: landscape) and (max-height: 560px) and (min-width: 540px) {
-  .gf-grid-cabinet {
+    height: calc(100dvh - 48px - var(--safe-top));
+    max-width: none;
     display: grid;
-    width: min(100%, 782px);
-    align-items: center;
-    align-content: center;
-    grid-template-columns: minmax(0, 1fr) 148px 72px;
-    grid-template-rows: auto auto auto;
-    gap: 3px 6px;
-    padding: 4px;
+    grid-template: "hud hud" auto "board board" minmax(0, 1fr) "goal goal" auto "pad reset" auto / minmax(0, 1fr) auto;
+    padding: 4px max(4px, var(--safe-x)) max(4px, var(--safe-bottom));
+    gap: 4px;
+    border: 0;
+    border-radius: 0;
   }
-  .gf-grid-screen {
-    grid-column: 1;
-    grid-row: 1 / 4;
-  }
-  .gf-grid-screen canvas {
-    width: min(100%, calc((100dvh - 84px) * 1.278));
-    height: auto;
-    margin: auto;
-  }
-  .gf-grid-dash {
-    grid-column: 2 / 4;
-    grid-row: 1;
-    align-self: end;
-    padding: 0;
-  }
-  .gf-grid-objective {
-    grid-column: 2 / 4;
-    grid-row: 2;
-    margin: 0;
-    padding: 0;
-    text-align: left;
-    line-height: 1.1;
-  }
+  .gf-grid-dash { grid-area: hud; padding: 0 4px; }
+  .gf-grid-overview { display: block; margin-left: auto; width: 64px; height: 50px; border: 1px solid var(--edge); }
+  .gf-grid-screen { grid-area: board; min-height: 0; min-width: 0; }
+  .gf-grid-screen canvas { width: 100%; height: 100%; aspect-ratio: auto; }
+  .gf-grid-objective { grid-area: goal; margin: 0; line-height: 1.12; }
   .gf-grid-controls {
-    grid-template-columns: repeat(2, 72px);
-    grid-column: 2;
-    grid-row: 3;
-    align-self: start;
-    margin: 0;
+    grid-area: pad; width: 100%; max-width: 310px; margin: 0 auto;
+    grid-template-areas: ". up ." "left down right";
+    grid-template-columns: repeat(3,minmax(72px,1fr));
+    grid-template-rows: 72px 72px;
   }
-  .gf-grid-reset {
-    grid-column: 3;
-    grid-row: 3;
-    align-self: start;
-    margin: 0;
-    width: 72px;
-    padding: 0;
-    font-size: 32px;
-  }
-  .gf-grid-reset span:last-child {
-    display: none;
-  }
+  .gf-grid-controls [data-direction="left"] { grid-area: left; }
+  .gf-grid-controls [data-direction="right"] { grid-area: right; }
+  .gf-grid-controls [data-direction="up"] { grid-area: up; }
+  .gf-grid-controls [data-direction="down"] { grid-area: down; }
+  .gf-grid-reset { grid-area: reset; align-self: end; margin: 0; width: 72px; padding: 0; font-size: 32px; }
+  .gf-grid-reset span:last-child { display: none; }
 }
-@media (orientation: landscape) and (max-height: 380px) and (min-width: 540px) {
+@media (orientation: landscape) and (max-height: 560px) {
   .gf-grid-cabinet {
-    grid-template-rows: auto minmax(0, 1fr);
-    height: calc(100dvh - 72px - var(--safe-top) - var(--safe-bottom));
+    grid-template-areas: "board hud hud hud" "board goal goal goal" "board . up reset" "board left down right";
+    grid-template-columns: minmax(0, 1fr) repeat(3, 72px);
+    grid-template-rows: auto minmax(0, 1fr) 72px 72px;
   }
-  .gf-grid-dash {
-    grid-area: 1 / 1;
-    align-self: center;
-  }
-  .gf-grid-objective {
-    grid-row: 1;
-  }
-  .gf-grid-screen {
-    grid-area: 2 / 1;
-    height: 100%;
-    aspect-ratio: 468 / 366;
-    justify-self: center;
-    max-width: 100%;
-    min-height: 0;
-  }
-  .gf-grid-screen canvas {
-    height: 100%;
-    width: 100%;
-  }
-  .gf-grid-controls,
-  .gf-grid-reset {
-    grid-row: 2;
-    align-self: center;
-  }
+  .gf-grid-dash { flex-wrap: wrap; align-content: start; gap: 2px; padding: 0; }
+  .gf-grid-overview { width: 40px; height: 32px; margin: 0; }
+  .gf-grid-controls { display: contents; }
+  .gf-grid-reset { align-self: start; }
+  .gf-grid-objective { align-self: center; overflow-y: auto; max-height: 100%; padding: 0; }
 }

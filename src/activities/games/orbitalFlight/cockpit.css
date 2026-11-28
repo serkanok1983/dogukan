@@ -111,3 +111,14 @@
   line-height: 1.15;
   pointer-events: none;
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-orbit { height: calc(100dvh - 48px - var(--safe-top)); min-height: 0; display: block; border: 0; border-radius: 0; }
+  .gf-orbit canvas { position: absolute; inset: 0; }
+  .gf-orbit header { position: absolute; z-index: 1; inset: 0 0 auto; background: #07182dd4; pointer-events: none; }
+  .gf-orbit-pad {
+    position: absolute; bottom: 0; width: 100%; box-sizing: border-box; pointer-events: none;
+    padding: 5px max(8px, var(--safe-x)) max(5px, var(--safe-bottom));
+  }
+  .gf-orbit-pad > * { pointer-events: auto; }
+}

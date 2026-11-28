@@ -217,3 +217,15 @@
   background: #d8e0c4;
   border-radius: 5px;
 }
+
+@media (max-width: 900px), (orientation: landscape) and (max-height: 560px) {
+  .gf-hunt { position: relative; display: block; height: calc(100dvh - 48px - var(--safe-top)); }
+  .gf-hunt-world { position: absolute; inset: 0; }
+  .gf-hunt-controls {
+    position: absolute; bottom: max(2px, var(--safe-bottom)); left: 50%; transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .gf-hunt-controls > * { pointer-events: auto; }
+  .gf-hunt-clue { bottom: calc(clamp(74px, 16vmin, 106px) + 10px + var(--safe-bottom)); pointer-events: none; }
+  .gf-hunt:has(.gf-hunt-finish) .gf-hunt-controls { visibility: hidden; }
+}
