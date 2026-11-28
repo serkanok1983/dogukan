@@ -30,6 +30,13 @@ const texture = (
 // Each sample is made on its first hit. Short envelopes leave space for the
 // score, and impacts retain a pitched component on small phone speakers.
 const patches = {
+  checkpoint: [light(660, 660, .13, .12), light(990, 990, .19, .13, .08)],
+  speedStrip: [texture(200, 810, .33, .17, .22, .5), light(510, 1450, .24, .08, .065)],
+  stoneBed: [texture(720, 135, .14, .24, .43, .53), light(250, 105, .11, .13)],
+  deckBoards: [texture(590, 210, .125, .18, .18, .42), light(960, 310, .12, .16, .07)],
+  stoneSteps: [texture(560, 210, .08, .19, .33, .45), light(680, 320, .11, .15, .08), light(850, 425, .13, .15, .16)],
+  workshopRoof: [texture(740, 180, .14, .17, .23, .44), light(1180, 370, .09, .16, .06), light(860, 365, .12, .18, .18)],
+  winch: [texture(265, 640, .28, .20, .13, .78), light(1650, 1180, .18, .11, .19), light(660, 550, .22, .1, .24)],
   glassBrick: [
     light(587, 560, 0.16, 0.22),
     light(1190, 1070, 0.11, 0.09),

@@ -17,6 +17,13 @@ type Rhythm = {
 };
 
 const rhythms: Record<Groove, Rhythm> = {
+  surf: {
+    bass: [[0, 0], [2, 4], [3, 5], [4, 7], [6, 4], [7, 2]],
+    kick: [0, 3, 4],
+    snare: [2, 6],
+    hat: [0, 1, 3, 4, 5, 7],
+    chords: [1, 5, 7],
+  },
   drive: {
     bass: [
       [0, 0],

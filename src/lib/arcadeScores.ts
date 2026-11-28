@@ -3,7 +3,7 @@
 type Note = readonly [at: number, degree: number, length: number];
 type Bar = readonly [root: number, phrase: 0 | 1 | 2 | 3];
 export type Lead = "reed" | "bell" | "guitar" | "flute" | "synth" | "mallet";
-export type Groove = "drive" | "sway" | "stealth" | "breaks" | "orbit" | "march" | "disco" | "pick" | "spar" | "bounce" | "waltz";
+export type Groove = "drive" | "surf" | "sway" | "stealth" | "breaks" | "orbit" | "march" | "disco" | "pick" | "spar" | "bounce" | "waltz";
 
 export type ArcadeScore = {
   bpm: number;
@@ -25,6 +25,16 @@ const mixolydian = [0, 2, 4, 5, 7, 9, 10];
 const lydian = [0, 2, 4, 6, 7, 9, 11];
 
 export const ARCADE_SCORES: Readonly<Record<string, ArcadeScore>> = {
+  "viraj-gp": {
+    bpm: 124, meter: 8, tonic: 57, scale: minor, lead: "guitar", groove: "surf", swing: .035,
+    phrases: [
+      [[0,2,.8],[1,4,.75],[2,7,1.6],[5,6,.8],[6,4,1.6]],
+      [[1,0,.7],[2,2,.8],[3,4,.7],[4,5,1.7],[7,2,.8]],
+      [[0,7,1.85],[2,5,.8],[4,4,1.6],[6,1,1.5]],
+      [[0,4,.8],[2,2,1.55],[4,0,2.35],[7,-1,.65]],
+    ],
+    bars: [[0,0],[0,1],[5,0],[3,2],[0,1],[-2,2],[4,3],[0,3]],
+  },
   "serit-yarisi": {
     bpm: 136, meter: 8, tonic: 62, scale: dorian, lead: "synth", groove: "drive", swing: 0,
     phrases: [

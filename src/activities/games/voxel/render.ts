@@ -1,4 +1,5 @@
-import { SIZE, portal, type Valley } from "./valley";
+import { SIZE, portal, type Blueprint, type Valley } from "./valley";
+import { structure } from "./structures";
 import { movingPilot, type ValleyMotion } from "./motion";
 
 const skies = [
@@ -53,6 +54,7 @@ export function paint(
   selected: number,
   glow: number,
   motion?: ValleyMotion,
+  preview?: { plan: Blueprint; sites: Set<number>; cell: number },
 ): Hit[] {
   const w = c.canvas.width,
     h = c.canvas.height,
@@ -131,19 +133,30 @@ export function paint(
   for (const { cell, id, x, y } of sorted) {
     const surface = y - cell.h * block;
     const water = cell.h === 0;
+    if (cell.cap === "bridge") {
+      cubes(x, y, t + 0.35, half + 0.35, block * 0.28, [
+        "#60caca",
+        "#338c9d",
+        "#277986",
+      ]);
+    }
     const sides = cubes(
       x,
       surface,
       t + 0.35,
       half + 0.35,
-      water ? block * 0.28 : block * cell.h + block * 0.45,
+      water
+        ? block * 0.28
+        : cell.cap === "bridge"
+          ? block * 0.16
+          : block * cell.h + block * 0.45,
       water
         ? ["#60caca", "#338c9d", "#277986"]
         : cell.cap === "bridge"
           ? ["#e3b478", "#9d6846", "#704938"]
           : cell.cap === "sand"
             ? ["#e8ce83", "#b58355", "#806343"]
-            : cell.cap === "rock" || cell.cap === "ore"
+            : cell.cap === "rock" || cell.cap === "ore" || cell.cap === "quarry"
               ? ["#91a8a5", "#657c7c", "#4d646d"]
               : biome.grass,
     );
@@ -159,14 +172,34 @@ export function paint(
         ],
         "#a4e7d5",
       );
-    } else if (cell.cap === "bridge") {
-      c.strokeStyle = "#95613d";
-      c.lineWidth = Math.max(1, t * 0.035);
-      for (const offset of [0.22, 0.48, 0.74]) {
-        c.beginPath();
-        c.moveTo(x - t + t * offset, surface - half * offset);
-        c.lineTo(x + t * offset, surface + half * (1 - offset));
-        c.stroke();
+    } else if (
+      cell.cap === "bridge" ||
+      cell.cap === "stairs" ||
+      cell.cap === "workshop" ||
+      cell.cap === "crane"
+    ) {
+      const placing = motion?.chips.find(
+        (chip) => chip.kind === "build" && chip.id === id,
+      );
+      if (placing) {
+        const phase = Math.min(1, placing.age / 0.36);
+        const rise = 1 - (1 - phase) ** 3;
+        c.save();
+        c.translate(x, surface);
+        c.scale(1, 0.42 + 0.58 * rise + 0.09 * Math.sin(phase * Math.PI));
+        structure(c, cell.cap, 0, 0, t, turn);
+        c.restore();
+      } else structure(c, cell.cap, x, surface, t, turn);
+    } else if (cell.cap === "quarry") {
+      for (const offset of [-0.35, 0.08, 0.44]) {
+        cubes(
+          x + t * offset,
+          surface - half * (offset + 0.35),
+          t * 0.22,
+          half * 0.24,
+          block * 0.32,
+          ["#e1cba2", "#a39075", "#6f777e"],
+        );
       }
     } else {
       for (let j = 0; j < 3; j++) {
@@ -240,6 +273,29 @@ export function paint(
       );
       c.closePath();
       c.stroke();
+    }
+    if (preview?.sites.has(id)) {
+      c.save();
+      c.strokeStyle = "#a8ffe0";
+      c.lineWidth = Math.max(1.3, t * 0.075);
+      c.beginPath();
+      c.moveTo(x - t * 0.17, surface);
+      c.lineTo(x + t * 0.17, surface);
+      c.moveTo(x, surface - half * 0.3);
+      c.lineTo(x, surface + half * 0.3);
+      c.stroke();
+      if (id === preview.cell) {
+        c.globalAlpha = 0.62;
+        structure(
+          c,
+          preview.plan,
+          x,
+          surface - (preview.plan === "bridge" ? block : 0),
+          t,
+          turn,
+        );
+      }
+      c.restore();
     }
     if (id === (walker?.anchor ?? s.pilot)) {
       const ground = walker ? project(walker.col, walker.row) : { x, y };

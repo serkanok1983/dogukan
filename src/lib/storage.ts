@@ -36,6 +36,10 @@ export function blocksKey(player: PlayerId): string {
   return `dogukan-blocks-v1:${player}`;
 }
 
+export function rallyGarageKey(player: PlayerId): string {
+  return `dogukan-rally-garage-v1:${player}`;
+}
+
 export function valleyKey(player: PlayerId): string {
   return `dogukan-valley-v1:${player}`;
 }

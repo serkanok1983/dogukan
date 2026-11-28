@@ -1,4 +1,5 @@
-import { bend, FINISH, type Race } from "./rally";
+import { bend, nextGate, trackAt, type Race } from "./rally";
+import { CARS, TRACKS, type CarId } from "./garage";
 import {
   ellipse,
   gradient,
@@ -37,6 +38,33 @@ const COURSES = [
     verge: "#313b57",
     stripe: "#bb9dfb",
   },
+  {
+    sky: ["#294c64", "#79a7a6", "#ffe0af"],
+    sun: "#fff2ca",
+    peaks: "#527679",
+    foothill: "#294d50",
+    ground: "#38564c",
+    verge: "#405e53",
+    stripe: "#83ed98",
+  },
+  {
+    sky: ["#304671", "#84bacb", "#f5d9c0"],
+    sun: "#fff6d7",
+    peaks: "#92b7ca",
+    foothill: "#6390aa",
+    ground: "#aac9d5",
+    verge: "#b6d8df",
+    stripe: "#8aeaff",
+  },
+  {
+    sky: ["#422a54", "#eb8364", "#ffc98d"],
+    sun: "#ffdf88",
+    peaks: "#ac5a56",
+    foothill: "#85434a",
+    ground: "#a66851",
+    verge: "#b57656",
+    stripe: "#ffce61",
+  },
 ];
 const PAINT = ["#f28a3e", "#64e0cd", "#ad9cfb", "#ffbf57"];
 
@@ -48,12 +76,16 @@ function coupe(
   paint: string,
   tilt = 0,
   nitro = false,
+  car: CarId = "mercan",
 ) {
   c.save();
   c.translate(x, y);
   c.scale(scale, scale);
   ellipse(c, 0, -3, 62, 9, "#141828ad");
   c.rotate(tilt * 0.11);
+  if (car === "poyraz") c.scale(1.07, 0.79);
+  if (car === "kaya") c.scale(0.96, 1.16);
+  if (car === "simsek") c.scale(0.87, 1.03);
   for (const side of [-1, 1]) {
     c.fillStyle = "#101626";
     c.fillRect(side * 45 - 7, -29, 15, 27);
@@ -126,6 +158,55 @@ function coupe(
   );
   c.fillStyle = "#c4aeb8";
   c.fillRect(-27, -8, 54, 2);
+  if (car === "poyraz") {
+    polygon(
+      c,
+      "#172738",
+      [
+        -56, -21, -63, -39, -50, -38, -25, -27, 25, -27, 50, -38, 63, -39, 56,
+        -21,
+      ],
+    );
+    line(c, "#c0fbff", 2, [-54, -31, -33, -20, 32, -20, 54, -31]);
+    line(c, "#d3edf3", 4, [-57, -43, 57, -43]);
+  } else if (car === "simsek") {
+    polygon(
+      c,
+      paint,
+      [-37, -38, -33, -62, -22, -68, 26, -66, 37, -55, 39, -38],
+    );
+    polygon(
+      c,
+      "#22394d",
+      [-30, -42, -27, -59, -18, -62, 22, -60, 30, -53, 32, -43],
+    );
+    line(c, "#e9efd6", 3, [-32, -61, 26, -61]);
+    line(c, "#283240", 5, [-43, -63, 39, -63]);
+    for (const x of [-43, 33]) c.fillRect(x, -13, 10, 12);
+  } else if (car === "kaya") {
+    polygon(
+      c,
+      "#22323b",
+      [-49, -18, -48, -57, -36, -70, 33, -70, 48, -58, 49, -20],
+    );
+    polygon(
+      c,
+      paint,
+      [-46, -20, -45, -57, -33, -67, 30, -67, 44, -55, 46, -20],
+    );
+    polygon(
+      c,
+      "#25434d",
+      [-39, -44, -38, -54, -29, -62, 27, -62, 37, -53, 38, -44],
+    );
+    line(c, "#e0d7a0", 4, [-35, -68, 33, -68]);
+    ellipse(c, 5, -30, 16, 16, "#172429");
+    ellipse(c, 5, -30, 9, 9, "#758f84");
+    for (const x of [-42, 33]) {
+      c.fillStyle = "#ff956f";
+      c.fillRect(x, -34, 8, 12);
+    }
+  }
   c.restore();
 }
 
@@ -166,6 +247,78 @@ function roadside(
     polygon(c, "#684855", [-23, 0, -20, -70, -7, -90, 10, -85, 22, -57, 18, 2]);
     polygon(c, "#ba7a6f", [-20, -70, -7, -90, 10, -85, 6, -41, -12, -17]);
     polygon(c, "#774f60", [5, -44, 10, -85, 22, -57, 18, -12]);
+  } else if (zone === 3 && index % 8 === 1) {
+    // The ranger cabin has a lit gable and timber supports above the switchback.
+    for (const dx of [-28, 22]) {
+      c.fillStyle = "#413d37";
+      c.fillRect(dx, -28, 7, 28);
+    }
+    polygon(c, "#a3744c", [-36, -22, -36, -56, 0, -78, 36, -55, 36, -22]);
+    polygon(c, "#5c5344", [5, -23, 5, -72, 36, -55, 36, -22]);
+    polygon(
+      c,
+      "#244640",
+      [-45, -55, 0, -87, 45, -56, 37, -51, 0, -76, -38, -48],
+    );
+    c.fillStyle = "#ffe4a6";
+    c.fillRect(-25, -51, 16, 14);
+    line(c, "#654837", 2, [-17, -52, -17, -36]);
+  } else if (zone === 3) {
+    c.fillStyle = "#664737";
+    c.fillRect(-4, -37, 8, 37);
+    polygon(
+      c,
+      "#183f3e",
+      [
+        -31, -16, -12, -49, -24, -46, -9, -75, -17, -70, 0, -107, 16, -72, 10,
+        -75, 23, -48, 13, -50, 31, -16,
+      ],
+    );
+    polygon(
+      c,
+      "#467b66",
+      [
+        -31, -16, -12, -49, -24, -46, -9, -75, -17, -70, 0, -107, -3, -65, -9,
+        -38,
+      ],
+    );
+  } else if (zone === 4 && index % 7 === 1) {
+    polygon(c, "#7d5751", [-37, 0, -37, -30, -10, -40, 32, -31, 32, -1]);
+    polygon(
+      c,
+      "#e4efed",
+      [-45, -29, -21, -53, 21, -56, 41, -30, 12, -30, -20, -38],
+    );
+    c.fillStyle = "#ffd78c";
+    c.fillRect(-19, -25, 15, 12);
+    line(c, "#384657", 3, [23, -41, 23, -63, 33, -63]);
+  } else if (zone === 4) {
+    polygon(
+      c,
+      "#5f8ea9",
+      [-26, 0, -16, -49, -5, -40, 5, -85, 18, -78, 24, -18, 37, -24, 30, 1],
+    );
+    polygon(
+      c,
+      "#d9fbfa",
+      [-26, 0, -16, -49, -11, -36, -16, -7, 5, -85, 12, -78, 4, -16],
+    );
+    polygon(c, "#a3d3df", [5, -85, 18, -78, 20, -52, 12, -64]);
+  } else if (zone === 5) {
+    polygon(
+      c,
+      "#763b3d",
+      [-28, 0, -21, -26, -13, -35, -15, -83, 13, -85, 20, -71, 11, -44, 29, 0],
+    );
+    polygon(
+      c,
+      "#e19a67",
+      [
+        -21, -26, -13, -35, -15, -83, 13, -85, 10, -70, -3, -66, -4, -43, -10,
+        -32,
+      ],
+    );
+    line(c, "#ad5d48", 4, [-13, -60, 6, -58, 15, -61]);
   } else {
     line(c, "#27334b", 6, [0, 0, 0, -91, -24, -102, -36, -100]);
     line(c, "#fce5a3", 4, [-38, -100, -27, -101]);
@@ -181,7 +334,7 @@ function mountain(
   color: string,
 ) {
   const points = [-20, horizon + 8];
-  const shift = bend(s.distance) * 75 * layer + s.distance * 0.018;
+  const shift = bend(s.distance, trackAt(s)) * 75 * layer + s.distance * 0.018;
   for (let x = -20; x <= 660; x += 10) {
     const nx = x + shift,
       tooth = Math.abs(Math.sin(nx * 0.024 + layer));
@@ -200,12 +353,17 @@ function mountain(
   polygon(c, color, points);
 }
 
-export function drawRace(c: Brush, s: Race) {
-  const theme = COURSES[s.stage],
-    horizon = 147 + Math.sin(s.distance / 170) * 13;
+export function drawRace(c: Brush, s: Race, reduceMotion = false) {
+  const track = trackAt(s);
+  const scenery = TRACKS[track].scenery;
+  const theme = COURSES[scenery];
+  const horizon =
+    147 +
+    Math.sin(s.distance / (track === "cam" ? 82 : 170)) *
+      (track === "buz" ? 4 : 13);
   c.fillStyle = gradient(c, 0, horizon, ...theme.sky);
   c.fillRect(0, 0, VIEW_W, VIEW_H);
-  const sunX = 464 - bend(s.distance) * 28;
+  const sunX = 464 - bend(s.distance, track) * 28;
   c.save();
   c.beginPath();
   c.arc(sunX, horizon - 73, 37, 0, Math.PI * 2);
@@ -216,10 +374,66 @@ export function drawRace(c: Brush, s: Race) {
     c.fillRect(sunX - 38, horizon - 51 + t * 4, 76, 3 - t * 0.4);
   c.restore();
   mountain(c, s, horizon, 1.5, theme.peaks);
+  if (track === "buz") {
+    for (let i = -1; i < 6; i++) {
+      const x = i * 138 - ((s.distance * 0.045) % 138);
+      const height = 70 + 23 * Math.sin(i + 1);
+      polygon(c, "#83a3bd", [
+        x - 95,
+        horizon + 1,
+        x,
+        horizon - height,
+        x + 82,
+        horizon + 1,
+      ]);
+      polygon(c, "#e4f6f6", [
+        x - 39,
+        horizon - height * 0.58,
+        x,
+        horizon - height,
+        x + 34,
+        horizon - height * 0.61,
+        x + 13,
+        horizon - height * 0.67,
+        x + 4,
+        horizon - height * 0.6,
+        x - 8,
+        horizon - height * 0.76,
+      ]);
+    }
+  } else if (track === "kanyon") {
+    for (let i = -1; i < 5; i++) {
+      const x = i * 180 - ((s.distance * 0.09) % 180);
+      polygon(c, "#ad6056", [
+        x - 42,
+        horizon,
+        x - 30,
+        horizon - 27,
+        x - 23,
+        horizon - 57,
+        x + 28,
+        horizon - 57,
+        x + 35,
+        horizon - 26,
+        x + 57,
+        horizon,
+      ]);
+      polygon(c, "#ce7b60", [
+        x - 23,
+        horizon - 57,
+        x + 28,
+        horizon - 57,
+        x + 25,
+        horizon - 50,
+        x - 20,
+        horizon - 48,
+      ]);
+    }
+  }
   mountain(c, s, horizon, 0.7, theme.foothill);
   c.fillStyle = theme.ground;
   c.fillRect(0, horizon, 640, 410 - horizon);
-  const curvature = bend(s.distance + 64);
+  const curvature = bend(s.distance + 64, track);
   const view = (z: number) => {
     const p = 32 / (32 + z);
     return {
@@ -248,7 +462,23 @@ export function drawRace(c: Brush, s: Race) {
       b.x - b.w * 1.085,
       b.y + 1,
     ]);
-    polygon(c, stripe ? "#34394c" : "#363b4e", [
+    const asphalt =
+      track === "buz"
+        ? stripe
+          ? "#759da9"
+          : "#7da3ad"
+        : track === "cam"
+          ? stripe
+            ? "#6b6156"
+            : "#70665b"
+          : track === "kanyon"
+            ? stripe
+              ? "#8b6152"
+              : "#8e6555"
+            : stripe
+              ? "#34394c"
+              : "#363b4e";
+    polygon(c, asphalt, [
       a.x - a.w,
       a.y,
       a.x + a.w,
@@ -258,6 +488,43 @@ export function drawRace(c: Brush, s: Race) {
       b.x - b.w,
       b.y + 1,
     ]);
+    if (track === "buz") {
+      // Long pearly reflections run parallel to the ice, broken by fine seams.
+      const glint = 0.62 + Math.sin(seg * 0.28) * 0.06;
+      polygon(c, "#e6ffff36", [
+        a.x + a.w * glint,
+        a.y,
+        a.x + a.w * (glint + 0.07),
+        a.y,
+        b.x + b.w * (glint + 0.09),
+        b.y + 1,
+        b.x + b.w * (glint - 0.02),
+        b.y + 1,
+      ]);
+      if (seg % 8 === 3) {
+        line(c, "#ddf8f48f", Math.max(0.5, a.p * 1.5), [
+          a.x - a.w * 0.88,
+          a.y,
+          b.x - b.w * 0.69,
+          b.y,
+          b.x - b.w * 0.57,
+          b.y - 2 * a.p,
+        ]);
+      }
+    } else if ((track === "cam" || track === "kanyon") && seg % 4 !== 0) {
+      for (const rut of [-0.71, -0.58, 0.57, 0.7]) {
+        polygon(c, "#382f3038", [
+          a.x + a.w * rut,
+          a.y,
+          a.x + a.w * (rut + 0.018),
+          a.y,
+          b.x + b.w * (rut + 0.018),
+          b.y + 1,
+          b.x + b.w * rut,
+          b.y + 1,
+        ]);
+      }
+    }
     if (stripe)
       for (const lane of [-1 / 3, 1 / 3])
         polygon(c, "#d2cfcc", [
@@ -286,7 +553,7 @@ export function drawRace(c: Brush, s: Race) {
             at.x + side * at.w * (1.26 + 0.18 * (index % 2)),
             at.y,
             at.p * 1.6,
-            s.stage,
+            scenery,
             side,
             index + (side > 0 ? 2 : 0),
           ),
@@ -355,7 +622,44 @@ export function drawRace(c: Brush, s: Race) {
       },
     });
   }
-  const toFinish = FINISH - s.distance;
+  const gate = nextGate(s);
+  if (gate && gate.at - s.distance < 410) {
+    const z = gate.at - s.distance,
+      v = view(z);
+    objects.push({
+      z,
+      draw: () => {
+        c.save();
+        c.translate(v.x + v.w * gate.lane * 0.64, v.y);
+        c.scale(v.p, v.p);
+        const ink =
+          gate.route === "cam"
+            ? "#96ffa4"
+            : gate.route === "buz"
+              ? "#95fbff"
+              : "#ffda72";
+        polygon(c, "#152f3e", [-61, 1, -46, -10, 46, -10, 61, 1]);
+        for (const dx of [-30, 0, 30]) {
+          polygon(c, ink, [dx - 11, -2, dx, -9, dx + 11, -2, dx, -5]);
+        }
+        if (gate.route !== "buz") {
+          for (const dx of [-54, 54]) {
+            line(c, "#22383e", 7, [dx, 0, dx, -57]);
+            line(c, ink, 4, [dx, -2, dx, -54]);
+            polygon(c, ink, [dx, -58, dx + Math.sign(-dx) * 20, -55, dx, -42]);
+          }
+          if (gate.route === "kanyon") {
+            line(c, ink, 3, [-54, -58, 54, -58]);
+            ellipse(c, 0, -58, 13, 13, "#203543");
+            ellipse(c, 0, -58, 10, 10, ink);
+            line(c, "#523e38", 2, [0, -66, 0, -58, 6, -55]);
+          }
+        }
+        c.restore();
+      },
+    });
+  }
+  const toFinish = s.finish - s.distance;
   if (toFinish >= 0 && toFinish < 360) {
     const f = view(toFinish);
     objects.push({
@@ -382,6 +686,20 @@ export function drawRace(c: Brush, s: Race) {
   }
   objects.sort((a, b) => b.z - a.z).forEach((obj) => obj.draw());
   const carX = mid.x + s.lateral * mid.w * 0.64;
+  if (s.gateFlash > 0) {
+    const age = 1 - s.gateFlash / 1.1;
+    c.save();
+    c.globalAlpha = 0.65 * (1 - age);
+    c.strokeStyle = theme.stripe;
+    for (let echo = 0; echo < 2; echo++) {
+      const spread = 55 + (reduceMotion ? 18 : age * 75) + echo * 13;
+      c.lineWidth = 3 - echo;
+      c.beginPath();
+      c.ellipse(carX, 378, spread, spread * 0.18, 0, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.restore();
+  }
   if (s.shield) {
     c.strokeStyle = "#b7a7ff";
     c.lineWidth = 3;
@@ -389,7 +707,7 @@ export function drawRace(c: Brush, s: Race) {
     c.ellipse(carX, 361, 71, 35, 0, 0, Math.PI * 2);
     c.stroke();
   }
-  if (s.boost > 0)
+  if (s.boost > 0 && !reduceMotion)
     for (let i = 0; i < 12; i++) {
       const phase = (s.elapsed * 2 + i * 0.081) % 1,
         side = i % 2 ? -1 : 1;
@@ -402,7 +720,16 @@ export function drawRace(c: Brush, s: Race) {
         y + phase * 26,
       ]);
     }
-  coupe(c, carX, 385, 1.09, "#ef7455", s.tilt, s.boost > 0);
+  coupe(
+    c,
+    carX,
+    385,
+    1.09,
+    CARS[s.car].paint,
+    reduceMotion ? 0 : s.tilt,
+    s.boost > 0,
+    s.car,
+  );
   if (s.flash > 0) {
     c.strokeStyle = "#ff8a70";
     c.lineWidth = s.flash * 24;
@@ -411,5 +738,5 @@ export function drawRace(c: Brush, s: Race) {
   c.fillStyle = "#121c32";
   c.fillRect(0, 402, 640, 8);
   c.fillStyle = theme.stripe;
-  c.fillRect(0, 402, (640 * s.distance) / FINISH, 8);
+  c.fillRect(0, 402, (640 * s.distance) / s.finish, 8);
 }

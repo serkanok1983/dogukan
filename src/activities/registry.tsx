@@ -15,6 +15,7 @@ const IslandCommand = dynamic(() => import("./games/IslandCommand"), { ssr: fals
 const FossilStreet = dynamic(() => import("./games/FossilStreet"), { ssr: false, loading: GameSkeleton });
 const NeonSector = dynamic(() => import("./games/NeonSector"), { ssr: false, loading: GameSkeleton });
 const CoreCourier = dynamic(() => import("./games/CoreCourier"), { ssr: false, loading: GameSkeleton });
+const GrandPrix = dynamic(() => import("./games/GrandPrix"), { ssr: false, loading: GameSkeleton });
 const OrbitRun = dynamic(() => import("./games/OrbitRun"), { ssr: false, loading: GameSkeleton });
 const RhythmHarbor = dynamic(() => import("./games/RhythmHarbor"), { ssr: false, loading: GameSkeleton });
 const MemoryGame = dynamic(() => import("./games/MemoryGame").then((m) => m.MemoryGame), { ssr: false, loading: GameSkeleton });
@@ -86,6 +87,7 @@ export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
   "fosil-sokagi": () => <FossilStreet />,
   "neon-bolge": () => <NeonSector />,
   "cekirdek-kuryesi": () => <CoreCourier />,
+  "viraj-gp": () => <GrandPrix />,
   "yorunge-kirici": () => <OrbitRun />,
   "ritim-rihtimi": () => <RhythmHarbor />,
   "gok-adalari": () => <SkyIslands />,

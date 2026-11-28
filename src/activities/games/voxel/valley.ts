@@ -1,7 +1,29 @@
 export const SIZE = 7;
+type Ground = "grass" | "sand" | "rock";
+export type Blueprint = "block" | "bridge" | "stairs" | "workshop" | "crane";
+export const plans = {
+  block: { name: "Blok", cost: 1, hint: "Bir kareyi bir kat yükselt." },
+  bridge: { name: "Köprü", cost: 1, hint: "Suya köprü kur, öteki kıyıya geç." },
+  stairs: {
+    name: "Merdiven",
+    cost: 1,
+    hint: "Yüksek kayanın yanına kur, üç kat tırman.",
+  },
+  workshop: {
+    name: "Atölye",
+    cost: 2,
+    hint: "Yakınında kazdığın her kare ek blok verir.",
+  },
+  crane: {
+    name: "Vinç",
+    cost: 3,
+    hint: "Koluyla iki kare uzağı kaz ya da inşa et.",
+  },
+} as const;
 export type Cell = {
   h: number;
-  cap: "grass" | "sand" | "ore" | "rock" | "tree" | "bridge";
+  cap: Ground | "ore" | "tree" | "quarry" | Exclude<Blueprint, "block">;
+  under?: Ground;
 };
 export type Valley = {
   level: number;
@@ -11,6 +33,7 @@ export type Valley = {
   crystals: number;
   moves: number;
   won: boolean;
+  freeBuild?: boolean;
 };
 export type Tool = "walk" | "dig" | "build";
 export const portal = 12;
@@ -29,6 +52,7 @@ export function valley(level: number): Valley {
   });
   cells[home] = { h: 1, cap: "grass" };
   cells[portal] = { h: 1, cap: "grass" };
+  cells[8] = { h: 4, cap: "quarry" };
   for (const id of [level % 2 ? 15 : 37, level % 2 ? 19 : 32])
     cells[id] = { h: 2, cap: "ore" };
   return {
@@ -40,6 +64,24 @@ export function valley(level: number): Valley {
     moves: 0,
     won: false,
   };
+}
+
+const caps = [
+  "grass",
+  "sand",
+  "ore",
+  "rock",
+  "tree",
+  "quarry",
+  "bridge",
+  "stairs",
+  "workshop",
+  "crane",
+];
+function installed(
+  cap: Cell["cap"],
+): cap is Exclude<Blueprint, "block" | "bridge"> {
+  return cap === "stairs" || cap === "workshop" || cap === "crane";
 }
 export function validSave(value: unknown): value is Valley {
   if (!value || typeof value !== "object") return false;
@@ -55,114 +97,178 @@ export function validSave(value: unknown): value is Valley {
         Number.isInteger(c.h) &&
         c.h >= 0 &&
         c.h <= 4 &&
-        ["grass", "sand", "ore", "rock", "tree", "bridge"].includes(c.cap),
+        caps.includes(c.cap) &&
+        (!installed(c.cap) ||
+          (c.h > 0 && ["grass", "sand", "rock"].includes(c.under ?? ""))),
     ) &&
     Number.isInteger(s.pilot) &&
     s.pilot >= 0 &&
     s.pilot < s.cells.length &&
     s.cells[s.pilot].h > 0 &&
-    Number.isInteger(s.pack) &&
+    Number.isSafeInteger(s.pack) &&
     s.pack >= 0 &&
     Number.isInteger(s.crystals) &&
     s.crystals >= 0 &&
     s.crystals <= 2 &&
     Number.isSafeInteger(s.moves) &&
     s.moves >= 0 &&
-    typeof s.won === "boolean"
+    typeof s.won === "boolean" &&
+    (s.freeBuild === undefined ||
+      s.freeBuild === false ||
+      (s.freeBuild === true && s.won))
   );
 }
+const distance = (a: number, b: number) =>
+  Math.abs((a % SIZE) - (b % SIZE)) +
+  Math.abs(Math.floor(a / SIZE) - Math.floor(b / SIZE));
 function neighbors(i: number) {
   return [i - 1, i + 1, i - SIZE, i + SIZE].filter(
-    (j) => j >= 0 && j < SIZE * SIZE && Math.abs((i % SIZE) - (j % SIZE)) <= 1,
+    (j) => j >= 0 && j < SIZE * SIZE && distance(i, j) === 1,
   );
 }
 function reachable(s: Valley) {
   const seen = new Map([[s.pilot, s.pilot]]),
     queue = [s.pilot];
-  for (let i = 0; i < queue.length; i++)
+  for (let i = 0; i < queue.length; i++) {
+    const from = s.cells[queue[i]];
     for (const j of neighbors(queue[i])) {
-      if (
-        !seen.has(j) &&
-        s.cells[j].h > 0 &&
-        Math.abs(s.cells[j].h - s.cells[queue[i]].h) <= 1
-      ) {
-        seen.set(j, queue[i]);
-        queue.push(j);
-      }
+      const to = s.cells[j];
+      if (seen.has(j) || to.h === 0) continue;
+      const lower = from.h <= to.h ? from : to;
+      if (Math.abs(to.h - from.h) > (lower.cap === "stairs" ? 3 : 1)) continue;
+      seen.set(j, queue[i]);
+      queue.push(j);
     }
+  }
   return seen;
 }
 export function walkingRoute(world: Valley, destination: number): number[] {
   const parent = reachable(world);
   if (!parent.has(destination)) return [];
   const route = [destination];
-  while (route[route.length - 1] !== world.pilot) {
+  while (route[route.length - 1] !== world.pilot)
     route.push(parent.get(route[route.length - 1])!);
-  }
   return route.reverse();
 }
 
+function workPosition(s: Valley, seen: Map<number, number>, id: number) {
+  for (const j of seen.keys()) {
+    if (j === id) continue;
+    const worker = s.cells[j];
+    if (
+      distance(j, id) <= (worker.cap === "crane" ? 2 : 1) &&
+      worker.h + (worker.cap === "stairs" || worker.cap === "crane" ? 3 : 1) >=
+        s.cells[id].h
+    )
+      return j;
+  }
+  return undefined;
+}
+function siteProblem(c: Cell, id: number, plan: Blueprint): string {
+  if (id === portal) return "Fener burada. Başka bir kare seç.";
+  if (c.cap === "ore") return "Önce mavi kristali kaz.";
+  if (installed(c.cap)) return "Burada bir yapı var. Kaz ile sökebilirsin.";
+  if (plan === "bridge") return c.h === 0 ? "" : "Köprü için su seç.";
+  if (c.h === 0) return "Suya köprü kurabilirsin.";
+  if (c.cap === "quarry" || c.cap === "tree")
+    return "Önce buradaki malzemeyi kaz.";
+  if (c.cap === "bridge" && plan !== "block")
+    return "Bu yapı için kuru bir kare seç.";
+  return plan === "block" && c.h >= 4 ? "Bu blok en yüksek katta." : "";
+}
+export function buildSites(s: Valley, plan: Blueprint): Set<number> {
+  const seen = reachable(s);
+  return new Set(
+    s.cells.flatMap((c, id) =>
+      !siteProblem(c, id, plan) && workPosition(s, seen, id) !== undefined
+        ? [id]
+        : [],
+    ),
+  );
+}
 export function act(
   s: Valley,
   tool: Tool,
   id: number,
+  chosen?: Blueprint,
 ): { world: Valley; say: string } {
-  if (s.won || !Number.isInteger(id) || id < 0 || id >= s.cells.length)
+  if (
+    (s.won && !s.freeBuild) ||
+    !Number.isInteger(id) ||
+    id < 0 ||
+    id >= s.cells.length
+  )
     return { world: s, say: "" };
   const c = s.cells[id],
     seen = reachable(s);
   const same = (say: string) => ({ world: s, say });
   if (tool === "walk") {
     if (!seen.has(id))
-      return same("Oraya yol yok. Kazdığın bloklarla suya köprü kur.");
-    if (id === portal && s.crystals === 2)
-      return {
-        world: { ...s, pilot: id, moves: s.moves + 1, won: true },
-        say: "İki kristal feneri yaktı. Yeni vadi açıldı.",
-      };
+      return same("Yol yok. Suya köprü, yüksek kayanın yanına merdiven kur.");
+    const won = id === portal && s.crystals === 2 && !s.won;
     return {
-      world: { ...s, pilot: id, moves: s.moves + 1 },
-      say: id === portal ? "Fener iki kristal bekliyor." : "",
+      world: { ...s, pilot: id, moves: s.moves + 1, won: s.won || won },
+      say: won
+        ? "İki kristal feneri yaktı. Yeni vadi açıldı."
+        : id === portal && !s.won
+          ? "Fener iki kristal bekliyor."
+          : "",
     };
   }
-  // The flood fill visits closest working positions first.
-  const adjacent = neighbors(id);
-  const workFrom = Array.from(seen.keys()).find(
-    (j) => adjacent.includes(j) && s.cells[j].h + 1 >= c.h,
-  );
-  if (workFrom === undefined) return same("Önce oraya bir yol aç.");
   if (id === portal) return same("Fener burada. Başka bir kare seç.");
-  if (tool === "dig" && c.h === 0)
-    return same("Suya blok koyarak bir köprü yapabilirsin.");
-  if (tool === "build" && (c.h === 4 || c.cap === "ore"))
-    return same(
-      c.cap === "ore" ? "Önce mavi kristali kaz." : "Bu kule yeterince yüksek.",
-    );
-  if (tool === "build" && !s.pack)
-    return same("Çantana blok almak için önce kaz.");
-  const ore = tool === "dig" && c.cap === "ore",
-    cells = s.cells.slice(),
-    dig = tool === "dig";
-  const harvest = c.cap === "tree" ? 2 : 1;
-  const bridge = !dig && c.h === 0;
-  cells[id] = { h: c.h + (dig ? -1 : 1), cap: bridge ? "bridge" : "rock" };
+  const plan = chosen ?? (c.h === 0 ? "bridge" : "block");
+  if (tool === "build") {
+    const problem = siteProblem(c, id, plan);
+    if (problem) return same(problem);
+    if (!s.freeBuild && s.pack < plans[plan].cost)
+      return same(
+        `${plans[plan].name} için ${plans[plan].cost} blok gerek. Önce kaz.`,
+      );
+  } else if (c.h === 0) return same("Suya köprü kurabilirsin.");
+  const workFrom = workPosition(s, seen, id);
+  if (workFrom === undefined)
+    return same("Oraya yol aç. Yükseğe merdivenle, uzağa vinçle ulaş.");
+  const cells = s.cells.slice();
+  const next = { ...s, cells, pilot: workFrom, moves: s.moves + 1 };
+  if (tool === "build") {
+    if (plan === "block" || plan === "bridge") {
+      cells[id] = { h: c.h + 1, cap: plan === "bridge" ? "bridge" : "rock" };
+    } else {
+      const under =
+        c.cap === "sand" ? "sand" : c.cap === "grass" ? "grass" : "rock";
+      cells[id] = { h: c.h, cap: plan, under };
+    }
+    if (!s.freeBuild) next.pack -= plans[plan].cost;
+    return {
+      world: next,
+      say: `${plans[plan].name} hazır. ${plans[plan].hint}`,
+    };
+  }
+  if (installed(c.cap)) {
+    cells[id] = { h: c.h, cap: c.under ?? "rock" };
+    if (!s.freeBuild) next.pack += plans[c.cap].cost;
+    return { world: next, say: `${plans[c.cap].name} söküldü.` };
+  }
+  const hasWorkshop = Array.from(seen.keys()).some(
+    (j) => s.cells[j].cap === "workshop" && distance(j, id) <= 2,
+  );
+  const bonus = hasWorkshop && c.cap !== "bridge" && c.cap !== "ore";
+  const harvest =
+    (c.cap === "quarry" ? 4 : c.cap === "tree" ? 2 : 1) + Number(bonus);
+  cells[id] = { h: c.h - 1, cap: c.h === 1 ? "sand" : "rock" };
+  if (!s.freeBuild) next.pack += harvest;
+  if (c.cap === "ore") {
+    next.crystals++;
+    return {
+      world: next,
+      say:
+        next.crystals === 2
+          ? "İki kristal tamam. Yürü ile fenere dokun."
+          : "Bir kristal daha bul.",
+    };
+  }
   return {
-    world: {
-      ...s,
-      cells,
-      pilot: workFrom,
-      pack: s.pack + (dig ? harvest : -1),
-      moves: s.moves + 1,
-      crystals: s.crystals + Number(ore),
-    },
-    say: ore
-      ? s.crystals === 1
-        ? "İki kristal tamam. Yürü ile fenere dokun."
-        : "Bir kristal daha bul."
-      : bridge
-        ? "Köprü ayağı hazır. Üstünden yürüyebilirsin."
-        : dig && harvest === 2
-          ? "Ağaçtan iki yapı bloğu aldın."
-          : "",
+    world: next,
+    say: bonus ? `Atölyeyle ${harvest} blok çıktı.` : `${harvest} blok çıktı.`,
   };
 }

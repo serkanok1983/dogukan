@@ -3,6 +3,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useMemo,
   useRef,
   useState,
   type PointerEvent,
@@ -19,6 +20,9 @@ import { expeditionEffect } from "./frontiers/expeditionAudio";
 import { readJSON, valleyKey, writeJSON } from "@/lib/storage";
 import {
   act,
+  buildSites,
+  plans,
+  type Blueprint,
   SIZE,
   validSave,
   valley,
@@ -26,10 +30,11 @@ import {
   type Valley,
 } from "./voxel/valley";
 import { drawLens, paint, pickCell } from "./voxel/render";
+import { BlueprintShelf } from "./voxel/BlueprintShelf";
+import { playBuildSound } from "./voxel/buildAudio";
 import "./voxel/valley.css";
 
-const HELP =
-  "Kaz ile iki mavi kristali çıkar. Kur ile suya blok koy. Yürü ile altın fenere git.";
+const HELP = "İki kristali kaz. Suya köprü kur ve fenere yürü.";
 type Aim = {
   pointer: number;
   startX: number;
@@ -46,13 +51,15 @@ const tools = [
 const hints = {
   walk: "Gitmek istediğin kareye dokun.",
   dig: "Ağaç iki blok verir. Kristali çıkarmak için kaz.",
-  build: "Suya dokunup köprü kur. Basılı tutup yakından seç.",
+  build: "İşaretli kareye dokun. Basılı tutup planını gör.",
 };
 export default function CubeValley() {
   const running = useGameRunning(),
     { resetMilestones, submitFinal } = useGameScore("kup-vadisi");
   const [world, setWorld] = useState<Valley>(() => valley(1));
   const [tool, setTool] = useState<Tool>("walk"),
+    [plan, setPlan] = useState<Blueprint>("bridge"),
+    [shelf, setShelf] = useState(false),
     [turn, setTurn] = useState(0),
     [selected, select] = useState(29);
   const [hint, setHint] = useState(HELP),
@@ -62,6 +69,10 @@ export default function CubeValley() {
   const aim = useRef<Aim | null>(null);
   const hold = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentWorld = useRef(world);
+  const sites = useMemo(
+    () => (tool === "build" ? buildSites(world, plan) : undefined),
+    [world, tool, plan],
+  );
   const motion = useRef(createMotion());
   const reduced = useRef(false);
   const [animating, setAnimating] = useState(false);
@@ -97,6 +108,10 @@ export default function CubeValley() {
     }
     const c = el.getContext("2d");
     if (c) {
+      const active = aim.current;
+      const cell = active?.visible
+        ? pickCell(hits.current, active.x * w, active.y * h)
+        : selected;
       hits.current = paint(
         c,
         currentWorld.current,
@@ -104,8 +119,8 @@ export default function CubeValley() {
         selected,
         0,
         motion.current,
+        sites ? { sites, cell, plan } : undefined,
       );
-      const active = aim.current;
       if (active?.visible)
         drawLens(c, hits.current, active.x * w, active.y * h, d);
     }
@@ -126,7 +141,8 @@ export default function CubeValley() {
     if (
       !running ||
       reset ||
-      currentWorld.current.won ||
+      shelf ||
+      (currentWorld.current.won && !currentWorld.current.freeBuild) ||
       aim.current ||
       e.button !== 0
     )
@@ -212,23 +228,30 @@ export default function CubeValley() {
   }, []);
   useEffect(() => {
     onPaint();
-  }, [world, turn, selected]);
+  }, [world, turn, selected, tool, plan]);
   useEffect(() => {
-    if (!running || reset) {
+    if (!running || reset || shelf) {
       clearAim();
       onPaint();
     }
-  }, [running, reset]);
-  useGameLoop(running && animating && !reset, (dt) => {
+  }, [running, reset, shelf]);
+  useGameLoop(running && animating && !reset && !shelf, (dt) => {
     const active = advanceMotion(motion.current, (dt * FRAME_MS) / 1000);
     draw();
     if (!active) setAnimating(false);
   });
   function perform(id: number) {
     const previous = currentWorld.current;
-    if (!running || previous.won || reset || id < 0) return;
+    if (
+      !running ||
+      (previous.won && !previous.freeBuild) ||
+      reset ||
+      shelf ||
+      id < 0
+    )
+      return;
     select(id);
-    const result = act(previous, tool, id);
+    const result = act(previous, tool, id, plan);
     if (result.say) {
       setHint(result.say);
     } else setHint(hints[tool]);
@@ -241,7 +264,7 @@ export default function CubeValley() {
       setAnimating(true);
     }
     keep(result.world);
-    if (result.world.won) {
+    if (result.world.won && !previous.won) {
       sounds.win();
       haptic("win");
       void submitFinal(100 + previous.level * 50, { level: previous.level });
@@ -252,7 +275,7 @@ export default function CubeValley() {
       expeditionEffect(previous.cells[id].cap === "tree" ? "timber" : "soil");
       haptic("tick");
     } else if (tool === "build") {
-      expeditionEffect(previous.cells[id].h === 0 ? "timber" : "rubble");
+      playBuildSound(plan);
       haptic("tick");
     } else sounds.tap();
   }
@@ -265,6 +288,7 @@ export default function CubeValley() {
     setHint(HELP);
     setReset(false);
     setTool("walk");
+    setPlan("bridge");
     resetMilestones();
   }
   const score = `Vadi ${world.level}. ${world.pack} blok. İki kristalden ${world.crystals} tanesini aldın.`;
@@ -272,7 +296,11 @@ export default function CubeValley() {
     <section className="gf-valley">
       <header aria-label={score}>
         <strong>Vadi {world.level}</strong>
-        <span>▰ {world.pack}</span>
+        <span
+          aria-label={world.freeBuild ? "Sınırsız blok" : `${world.pack} blok`}
+        >
+          ▰ {world.freeBuild ? "∞" : world.pack}
+        </span>
         <span>◈ {world.crystals}/2</span>
       </header>
       <div className="gf-valley-land">
@@ -306,6 +334,17 @@ export default function CubeValley() {
             }
           }}
         />
+        {tool === "build" &&
+          !shelf &&
+          !reset &&
+          (!world.won || world.freeBuild) && (
+            <span
+              className="gf-valley-blueprint"
+              data-short={!world.freeBuild && world.pack < plans[plan].cost}
+            >
+              {plans[plan].name} · ▰ {world.freeBuild ? "∞" : plans[plan].cost}
+            </span>
+          )}
         <button
           type="button"
           className="gf-valley-turn"
@@ -317,20 +356,30 @@ export default function CubeValley() {
         >
           ⟳
         </button>
-        {(world.won || reset) && (
+        {((world.won && !world.freeBuild) || reset) && (
           <div
             className="gf-valley-dialog"
             role="dialog"
-            aria-label={world.won ? "Fener yandı" : "Vadiyi baştan kur"}
+            aria-label={reset ? "Vadiyi baştan kur" : "Fener yandı"}
           >
-            <strong>
-              {world.won ? "Fener yandı!" : "Bu vadiyi baştan kur?"}
-            </strong>
-            {world.won ? (
+            <strong>{reset ? "Vadi seçenekleri" : "Fener yandı!"}</strong>
+            {world.won && (
               <button onClick={() => newIsland(world.level + 1)}>
                 Yeni vadi ▶
               </button>
-            ) : (
+            )}
+            {!reset && world.won && (
+              <button
+                onClick={() => {
+                  keep({ ...world, freeBuild: true });
+                  setShelf(true);
+                  setHint("Sınırsız blokla istediğini inşa et.");
+                }}
+              >
+                Serbest inşa
+              </button>
+            )}
+            {reset && (
               <>
                 <button onClick={() => newIsland(world.level)}>
                   Baştan kur
@@ -341,6 +390,23 @@ export default function CubeValley() {
           </div>
         )}
       </div>
+      {shelf && running && (
+        <BlueprintShelf
+          selected={plan}
+          pack={world.pack}
+          free={!!world.freeBuild}
+          close={() => setShelf(false)}
+          pick={(choice) => {
+            setPlan(choice);
+            setTool("build");
+            setShelf(false);
+            setHint(
+              `${plans[choice].name} · ${world.freeBuild ? "∞" : plans[choice].cost} ▰. ${plans[choice].hint}`,
+            );
+            sounds.tap();
+          }}
+        />
+      )}
       <div className="gf-valley-tools">
         {tools.map(([value, icon, label]) => (
           <button
@@ -348,6 +414,12 @@ export default function CubeValley() {
             key={value}
             aria-pressed={tool === value}
             onClick={() => {
+              if (!running || reset || (world.won && !world.freeBuild)) return;
+              if (value === "build") {
+                setShelf(true);
+                sounds.tap();
+                return;
+              }
               setTool(value);
               setHint(hints[value]);
               sounds.tap();

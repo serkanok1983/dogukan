@@ -52,6 +52,7 @@ export const ACTIVITY_INFO: Readonly<Record<string, ActivityInfo>> = {
   "fosil-sokagi": a("baba", K, "ef.refleks", { isNew: true }),
   "neon-bolge": a("macera", K, "ef.planlama", { isNew: true }),
   "cekirdek-kuryesi": a("macera", K, "ef.planlama", { isNew: true }),
+  "viraj-gp": a("macera", K, "ef.refleks", { isNew: true }),
   "ritim-rihtimi": a("macera", K, "ef.isitsel", { isNew: true }),
   "yorunge-kirici": a("macera", K, "ef.refleks", { isNew: true }),
   // macera

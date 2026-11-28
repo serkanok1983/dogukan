@@ -126,3 +126,86 @@ it("yakındaki ağaç iki yapı bloğu verir, suya inşa edilen köprü kayıtta
   expect(validSave(saved)).toBe(true);
   expect(act(saved, "walk", water).world.pilot).toBe(water);
 });
+
+describe("Yapı planları", () => {
+  const supplies = () => act(act(valley(1), "dig", 28).world, "dig", 15).world;
+
+  it("merdiven üç kat yukarı yolu ve yüksek taş ocağını açar", () => {
+    const start = supplies();
+    expect(act(start, "walk", 8).world).toBe(start);
+    expect(act(start, "dig", 8).world).toBe(start);
+    const stairs = act(start, "build", 9, "stairs").world;
+    expect(stairs.pack).toBe(2);
+    expect(act(stairs, "walk", 8).world.pilot).toBe(8);
+    const quarry = act(stairs, "dig", 8).world;
+    expect(quarry.pack - stairs.pack).toBe(4);
+    expect(quarry.cells[8]).toEqual({ h: 3, cap: "rock" });
+  });
+
+  it("atölye yakın hasadı artırır, sökülünce malzeme ve zemin geri gelir", () => {
+    const start = supplies();
+    const shop = act(start, "build", 29, "workshop").world;
+    expect(shop.cells[29]).toEqual({ h: 1, cap: "workshop", under: "grass" });
+    expect(shop.pack).toBe(1);
+    const log = act(shop, "dig", 21).world;
+    expect(log.pack).toBe(4);
+    expect(act(log, "build", 29, "crane").world).toBe(log);
+    const dismantled = act(log, "dig", 29).world;
+    expect(dismantled.cells[29]).toEqual(start.cells[29]);
+    expect(dismantled.pack).toBe(6);
+  });
+
+  it("vinç iki kare ötedeki kıyıya erişir, malzeme yalnız başarılı işlemde harcanır", () => {
+    const start = supplies();
+    expect(act(start, "dig", 25).world).toBe(start);
+    const crane = act(start, "build", 23, "crane").world;
+    expect(crane.pack).toBe(0);
+    expect(act(crane, "build", 25, "stairs").world).toBe(crane);
+    const dug = act(crane, "dig", 25).world;
+    expect(dug.pilot).toBe(23);
+    expect(dug.pack).toBe(1);
+    expect(act(dug, "walk", 25).world).toBe(dug);
+    expect(validSave(JSON.parse(JSON.stringify(dug)))).toBe(true);
+  });
+
+  it("plan işaretlerinin tümü uygulanabilir, maden ve fener her planda korunur", async () => {
+    const { buildSites, plans } = await import("./valley");
+    const s = { ...supplies(), pack: 10 };
+    for (const plan of Object.keys(plans) as (keyof typeof plans)[]) {
+      const sites = buildSites(s, plan);
+      expect(sites.size).toBeGreaterThan(0);
+      expect(sites.has(portal)).toBe(false);
+      expect(sites.has(19)).toBe(false);
+      for (let id = 0; id < s.cells.length; id++)
+        expect(act(s, "build", id, plan).world !== s).toBe(sites.has(id));
+    }
+  });
+
+  it("eski kazanılmış kayıttan serbest inşa sınırsızdır ve fenere ikinci kez ödül vermez", () => {
+    const left = act(valley(1), "dig", 15).world;
+    const bridge = act(left, "build", 24).world;
+    const right = act(bridge, "dig", 19).world;
+    const old = { ...act(right, "walk", portal).world, pack: 0 };
+    expect(old.won).toBe(true);
+    expect(validSave(old)).toBe(true);
+    expect(act(old, "build", 23, "crane").world).toBe(old);
+    const continued = { ...old, freeBuild: true };
+    const crane = act(continued, "build", 23, "crane").world;
+    expect(crane.cells[23].cap).toBe("crane");
+    expect(crane.pack).toBe(0);
+    const revisit = act(crane, "walk", portal);
+    expect(revisit.world.pilot).toBe(portal);
+    expect(revisit.world.freeBuild).toBe(true);
+    expect(revisit.say).toBe("");
+    expect(validSave(JSON.parse(JSON.stringify(crane)))).toBe(true);
+    expect(validSave({ ...old, freeBuild: true, won: false })).toBe(false);
+    expect(
+      validSave({
+        ...crane,
+        cells: crane.cells.map((c, i) =>
+          i === 23 ? { ...c, under: "ore" } : c,
+        ),
+      }),
+    ).toBe(false);
+  });
+});

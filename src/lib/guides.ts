@@ -11,8 +11,8 @@ export const GUIDES: Record<string, Guide> = {
   "kup-vadisi": {
     type: "Atari oyunu",
     intro: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
-    short: "Kristalleri kaz, suya köprü kur ve feneri yak!",
-    controls: ["Yürü, Kaz veya Kur aracını seçip kareye dokun. Döndür ile adanın öbür yanına bak."],
+    short: "Köprü kur, vinçle uzan ve feneri yak!",
+    controls: ["Yürü, Kaz veya Kur aracını seçip kareye dokun. Kur ile bir yapı seç, uygun karede basılı tutup önizle. Feneri yakınca serbest inşa açılır."],
     learn: "Kayayı kazınca kare alçalır. Suya bir blok koyunca üstünden yürünecek bir yol oluşur.",
   },
   "prizma-kalesi": {
@@ -49,6 +49,13 @@ export const GUIDES: Record<string, Guide> = {
     short: "Çekirdekleri topla, düşen kayaları geç ve asansörü aç!",
     controls: ["Oklarla kaz. Kayayı yana it. Bütün çekirdekleri alınca çıkışa gir."],
     learn: "Bir kayanın altını kazınca desteği kalkar ve aşağı düşebilir.",
+  },
+  "viraj-gp": {
+    type: "Pist yarışı",
+    intro: "Gazı basılı tut, direksiyonu kaydır ve dönüşten önce fren yap.",
+    short: "Direksiyonu çevir, iki turda damalı bayrağa ulaş!",
+    controls: ["Bir parmağınla gazı tutarken öbürüyle direksiyonu kaydır.", "Frenle viraja yavaş gir. Klavyede yön oklarıyla sür."],
+    learn: "Hızın ve direksiyonu çevirme açın dönüş çizgisini değiştirir.",
   },
   "ritim-rihtimi": {
     type: "Ritim oyunu",
@@ -193,10 +200,10 @@ export const GUIDES: Record<string, Guide> = {
   },
   "serit-yarisi": {
     type: "Yarış Oyunu",
-    intro: "Virajda şeridini seç, rakipleri solla ve üç etabı tamamla.",
+    intro: "Garajda arabanı ve pistini seç. Rakipleri solla, pistteki kapılardan geç.",
     controls: ["Oklarla veya kaydırarak şerit değiştir. Nitro dolunca düğmeye ya da boşluğa bas. Kalkan bir çarpışmayı engeller."],
     learn: "Hızlı karar verme ve odaklanma.",
-    short: "Rakibin arkasında nitro doldur, düzlükte onu geç!",
+    short: "Arabanı seç, nitroyu doldur ve rakibini geç!",
   },
   "baloncuk-patlat": {
     type: "Baloncuk Oyunu",

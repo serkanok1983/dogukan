@@ -17,6 +17,7 @@ type ScreenProps = {
   title: string;
   readout: string;
   records?: string;
+  headerAction?: ReactNode;
   stats: ReactNode;
   instruction: string;
   children: ReactNode;
@@ -30,6 +31,7 @@ export function Cabinet({
   title,
   readout,
   records,
+  headerAction,
   stats,
   instruction,
   children,
@@ -45,6 +47,7 @@ export function Cabinet({
           <h2>{title}</h2>
           <p>{readout}</p>
         </div>
+        {headerAction}
       </header>
       <div className="gf-street-display">
         <canvas

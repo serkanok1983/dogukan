@@ -9,7 +9,7 @@ describe("Atari Salonu", () => {
   it("her kabin bir oyuna açılır ve kapağı statik yayına girer", () => {
     const slugs = CABINETS.map((c) => c.slug);
     expect(new Set(slugs).size).toBe(slugs.length);
-    expect(slugs).toHaveLength(12);
+    expect(slugs).toHaveLength(13);
     for (const { slug } of CABINETS) {
       expect(findActivity(slug)?.label, slug).toBeTruthy();
       expect(getActivityInfo(slug)?.kind, slug).toBe("arcade");
