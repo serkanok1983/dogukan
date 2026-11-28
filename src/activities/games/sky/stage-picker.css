@@ -249,3 +249,33 @@
   --shape: polygon(0 92%,32% 82%,47% 83%,47% 67%,38% 52%,47% 56%,47% 36%,51% 36%,51% 70%,61% 54%,60% 63%,51% 78%,51% 84%,74% 78%,100% 92%,100% 100%,0 100%);
   --detail: polygon(48% 16%,51% 7%,54% 19%,59% 18%,58% 27%,64% 33%,58% 39%,58% 46%,52% 42%,48% 49%,46% 41%,40% 45%,41% 37%,36% 31%,42% 26%,42% 17%);
 }
+
+.gf-sky-picker-island[data-biome="glade"] {
+  --frame: #b8bf91; --sky: #354b66; --light: #b3c3a8; --ridge: #6e8b80;
+  --stone: #405e59; --accent: #f3dc91;
+  --shape: polygon(0 92%, 25% 83%, 40% 85%, 43% 85%, 43% 54%, 33% 35%, 35% 31%, 45% 43%, 47% 28%, 51% 28%, 53% 43%, 63% 29%, 65% 34%, 54% 57%, 52% 85%, 73% 79%, 100% 92%, 100% 100%, 0 100%);
+  --detail: polygon(36% 25%, 43% 28%, 43% 14%, 48% 24%, 52% 10%, 54% 24%, 62% 18%, 57% 33%, 51% 42%, 44% 41%, 38% 34%);
+}
+.gf-sky-picker-island[data-biome="dew"] {
+  --frame: #a4c6bb; --sky: #82b8ce; --light: #e0e4ca; --ridge: #a1b9ac;
+  --stone: #678982; --accent: #b1e9e1;
+  --shape: polygon(3% 27%, 98% 37%, 98% 53%, 94% 56%, 92% 69%, 92% 100%, 84% 100%, 84% 66%, 80% 54%, 75% 53%, 70% 64%, 70% 100%, 61% 100%, 61% 60%, 57% 51%, 52% 50%, 47% 57%, 47% 100%, 39% 100%, 39% 57%, 35% 48%, 30% 47%, 25% 55%, 25% 100%, 17% 100%, 17% 55%, 13% 47%, 7% 46%, 3% 47%);
+  --detail: polygon(3% 24%, 98% 34%, 98% 40%, 3% 30%);
+}
+.gf-sky-picker-island[data-biome="orrery"] {
+  --frame: #c2aeb1; --sky: #293454; --light: #a39db3; --ridge: #76788f;
+  --stone: #55556b; --accent: #edcc92;
+  --shape: polygon(0 95%, 37% 89%, 44% 84%, 46% 70%, 37% 41%, 40% 38%, 48% 59%, 53% 59%, 61% 37%, 64% 41%, 55% 70%, 57% 84%, 68% 89%, 100% 94%, 100% 100%, 0 100%);
+}
+.gf-sky-picker-island[data-biome="orrery"] .gf-sky-picker-landmark::after {
+  inset: 8% auto auto 50%;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  outline: 1px solid #a7a4bb;
+  outline-offset: 2px;
+  background: linear-gradient(32deg, transparent 45%, var(--accent) 47% 52%, transparent 54%);
+  clip-path: none;
+  transform: translateX(-50%);
+}

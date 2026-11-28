@@ -82,12 +82,7 @@ export function software(ctx: CanvasRenderingContext2D): Layer {
       }
       const fog = rgb(PALETTE[stage.biome].horizon),
         sky = rgb(PALETTE[stage.biome].sky),
-        sea =
-          stage.biome === "harbor" ||
-          stage.biome === "echo" ||
-          stage.biome === "aurora"
-            ? sky
-            : rgb("#a7cfd4");
+        sea = PALETTE[stage.biome].skyStyle ? sky : rgb("#a7cfd4");
       function packed(r: number, g: number, b: number) {
         return (
           (255 << 24) |

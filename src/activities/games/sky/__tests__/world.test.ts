@@ -7,6 +7,7 @@ const mainRouteJumps = [
   [6.6], [6.7, 13.7], [6.7, 13.1, 19.8], [7.1], [7.1, 13.5], [7.1, 14.7],
   [7.1, 14.0], [7.1, 13.9], [7.1, 13.9, 20.9],
   [7.1, 14.45], [7.1, 14, 21], [7.1, 14.2],
+  [7.55, 14.15], [7.1, 14.4], [7.1, 15.25, 22.85],
 ];
 
 function walkTo(world: SkyWorld, target: Vec3, jumpAtZ?: number) {
@@ -31,9 +32,9 @@ function helpFriendOnBank(world: SkyWorld, index: number) {
     walkTo(world, mark);
     const count = mark.route?.count ?? 1;
     for (let beat = 0; beat < count && !world.storyDone[i]; beat++) {
-      if (requiresStoryPunch(mark)) {
+      if (requiresStoryPunch(mark, world.routeCount)) {
         stepWorld(world, { ...idle, punch: true }, frame);
-      } else if (mark.route?.action === "step") {
+      } else if (mark.route) {
         stepWorld(world, { ...idle, jump: true }, frame);
         walkTo(world, mark);
       }
@@ -416,7 +417,7 @@ describe("Gök Adaları arkadaş görevleri", () => {
     expect(w.storyDone).toEqual([true, true, true]);
   });
 
-  it.each([6, 7, 8, 9, 10, 11])("%i adasında köprü ve fener tamam olsa bile arkadaşın görevi beklenir", index => {
+  it.each([6, 7, 8, 9, 10, 11, 12, 13, 14])("%i adasında köprü ve fener tamam olsa bile arkadaşın görevi beklenir", index => {
     const w = createWorld(index);
     const launches = mainRouteJumps[index];
     for (let i = 0; i < w.stage.bridge.length; i++) {
@@ -426,7 +427,7 @@ describe("Gök Adaları arkadaş görevleri", () => {
     for (let i = 0; i < w.stage.bridge.length; i++) stepWorld(w, { ...idle, build: true }, frame);
     expect(walkTo(w, w.stage.beacon)).toContain("beaconCollect");
     expect(w.built).toBe(w.stage.bridge.length);
-    expect(w.storyDone).toEqual([false, false, false]);
+    expect(w.storyDone).toEqual(w.stage.story!.marks.map(() => false));
     expect(w.won).toBe(false);
   });
 
@@ -525,6 +526,93 @@ describe("Gök Adaları yön ve tekrar görevleri", () => {
     expect(walkTo(w, farPad).slice(-2)).toEqual(["storyStep", "win"]);
     expect(w.routeCount).toBe(0);
     expect(w.storyDone).toEqual([true, true, true]);
+  });
+
+  it("Kıvıl'ın iki sol işareti noktalarıyla ayrılır; yanlış durağa ilk basış tek uyarı verir", () => {
+    const w = createWorld(12);
+    const [two, three] = w.stage.story!.marks;
+    expect(two.symbol).toBe("left");
+    expect(three.symbol).toBe("left");
+    expect(walkTo(w, three).filter(e => e === "storyMiss")).toHaveLength(1);
+    expect(stepWorld(w, idle, 0.1)).not.toContain("storyMiss");
+    expect(w.routeCount).toBe(0);
+    walkTo(w, two);
+    expect(punch(w)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyStep");
+    expect(walkTo(w, three)).toContain("routeBeat");
+    expect(w.routeCount).toBe(1);
+    expect(punch(w)).toContain("storyMiss");
+    expect(stepWorld(w, idle, 0.1)).not.toContain("storyMiss");
+    expect(w.routeCount).toBe(1);
+  });
+
+  it("Koru'da kıyının solundaki duvara yürüyüp tutamaklardan tepesine çıkılır", () => {
+    const w = createWorld(12);
+    const [wall] = w.stage.walls;
+    walkTo(w, { x: wall.x, y: 0, z: wall.z - wall.d / 2 - 0.8 });
+    const events: SkyEvent[] = [];
+    for (let i = 0; i < 120 && w.player.y < wall.y; i++) {
+      events.push(...stepWorld(w, { ...idle, forward: 1 }, frame));
+    }
+    expect(events).toContain("climb");
+    expect(events).not.toContain("respawn");
+    expect(w.player.y).toBeCloseTo(wall.y);
+    expect(w.player.grounded).toBe(true);
+  });
+
+  it("Damla'nın bas-vur halkasına yaklaşırken erken başlayan yumruk sonraki harekete taşınmaz", () => {
+    const w = createWorld(13);
+    const [first, mixed] = w.stage.story!.marks;
+    walkTo(w, first);
+    for (let i = 0; i < 3; i++) punch(w);
+    walkTo(w, { ...mixed, x: mixed.x + 1.2 });
+    expect(stepWorld(w, { ...idle, punch: true }, frame)).toContain("storyMiss");
+    expect(w.routeCount).toBe(0);
+    const entering: SkyEvent[] = [];
+    for (let i = 0; i < 14 && w.routeCount === 0; i++) {
+      entering.push(...stepWorld(w, { ...idle, right: -1 }, frame));
+    }
+    expect(entering.filter(e => e === "routeBeat")).toHaveLength(1);
+    expect(w.player.action).toMatch(/^punch/);
+    expect(stepWorld(w, idle, 0.1)).not.toContain("storyStep");
+    expect(w.routeCount).toBe(1);
+    expect(punch(w)).toContain("storyStep");
+    expect(w.storyDone).toEqual([true, true, false]);
+    expect(w.routeCount).toBe(0);
+  });
+
+  it("Hilal'de vur-bas için beklemek ve ikinci kez vurmak geçersizdir; gerçek iniş halkayı tamamlar", () => {
+    const w = createWorld(14);
+    const [first, mixedRight, twinRight, last] = w.stage.story!.marks;
+    expect(first.route?.pattern).toEqual(["punch", "step"]);
+    expect(mixedRight.route?.pattern).toEqual(["step", "punch", "step"]);
+    expect(twinRight.symbol).toBe(mixedRight.symbol);
+    expect(last.route?.pattern).toEqual(["step", "step", "punch", "punch"]);
+    walkTo(w, first);
+    expect(punch(w)).toContain("routeBeat");
+    expect(stepWorld(w, idle, 0.1)).not.toContain("storyStep");
+    expect(punch(w)).toContain("storyMiss");
+    for (let i = 0; i < 30; i++) {
+      expect(stepWorld(w, idle, frame)).not.toContain("storyMiss");
+    }
+    expect(w.routeCount).toBe(1);
+    expect(stepWorld(w, { ...idle, jump: true }, frame)).toContain("jump");
+    expect(w.routeCount).toBe(1);
+    expect(walkTo(w, first)).toContain("storyStep");
+    expect(w.storyDone).toEqual([true, false, false, false]);
+    expect(w.routeCount).toBe(0);
+    walkTo(w, w.stage.crystals[0]);
+    walkTo(w, w.stage.crystals[1], 7.1);
+    walkTo(w, twinRight);
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(0);
+    expect(walkTo(w, mixedRight)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(w.routeCount).toBe(2);
+    for (let i = 0; i < 30; i++) stepWorld(w, idle, frame);
+    expect(w.routeCount).toBe(2);
+    stepWorld(w, { ...idle, jump: true }, frame);
+    expect(walkTo(w, mixedRight)).toContain("storyStep");
   });
 });
 

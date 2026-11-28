@@ -1,3 +1,4 @@
+import { fern } from "./nightMesh";
 import { reeds } from "./seedMesh";
 import { createTargets, GUARDIAN_RADIUS, type SkyTarget } from "./moves";
 import { coralFan } from "./voyageMesh";
@@ -34,8 +35,53 @@ type Palette = {
   flower: string;
   sky: string;
   horizon: string;
+  skyStyle?: "dusk" | "stars" | "aurora";
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  glade: {
+    turf: "#74977e",
+    grass: "#8fa98b",
+    tuft: "#658875",
+    lip: "#57796b",
+    stone: "#798582",
+    dark: "#4a6463",
+    vein: "#a6a38a",
+    leaf: "#527d65",
+    tip: "#759c78",
+    flower: "#e3ca86",
+    sky: "#334a65",
+    horizon: "#aeb9a6",
+    skyStyle: "stars",
+  },
+  dew: {
+    turf: "#a0bbac",
+    grass: "#bcd0b8",
+    tuft: "#87a99f",
+    lip: "#819e93",
+    stone: "#9aa69b",
+    dark: "#6b8388",
+    vein: "#c6c4a1",
+    leaf: "#699788",
+    tip: "#9db78c",
+    flower: "#a3d4d7",
+    sky: "#83b9cd",
+    horizon: "#e1e3c9",
+  },
+  orrery: {
+    turf: "#9994a9",
+    grass: "#afa9b9",
+    tuft: "#847f97",
+    lip: "#7f788e",
+    stone: "#888493",
+    dark: "#525873",
+    vein: "#bb9d8c",
+    leaf: "#686e8b",
+    tip: "#aaa1ab",
+    flower: "#e3c391",
+    sky: "#283452",
+    horizon: "#a9a2b9",
+    skyStyle: "stars",
+  },
   delta: {
     turf: "#91b095",
     grass: "#b1c5a0",
@@ -107,6 +153,7 @@ export const PALETTE: Record<Stage["biome"], Palette> = {
     horizon: "#ebc3a4",
   },
   aurora: {
+    skyStyle: "aurora",
     turf: "#b2cacf",
     grass: "#cfddd9",
     tuft: "#9ab8c4",
@@ -135,6 +182,7 @@ export const PALETTE: Record<Stage["biome"], Palette> = {
     horizon: "#f6e4b6",
   },
   echo: {
+    skyStyle: "dusk",
     turf: "#8287a8",
     grass: "#9a9fc1",
     tuft: "#6f7899",
@@ -149,6 +197,7 @@ export const PALETTE: Record<Stage["biome"], Palette> = {
     horizon: "#bab1c8",
   },
   harbor: {
+    skyStyle: "stars",
     turf: "#697f89",
     grass: "#839698",
     tuft: "#596d78",
@@ -381,7 +430,12 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "delta") {
+    if (stage.biome === "glade" || stage.biome === "dew") {
+      fern(mesh, px, y, pz, height * 0.65);
+    } else if (stage.biome === "orrery") {
+      prism(mesh, px, y, pz, 0.24, 0.42, 0.24, p.stone, 6);
+      prism(mesh, px, y + 0.42, pz, 0.17, 0.08, 0.17, "#bdac90", 6);
+    } else if (stage.biome === "delta") {
       reeds(mesh, px, y, pz, height * 0.68);
     } else if (stage.biome === "yard") {
       for (let k = -1; k <= 1; k++) {
@@ -645,6 +699,7 @@ export function bridgeMesh(mesh: Mesh, b: Platform) {
 function distantWorld(mesh: Mesh, stage: Stage) {
   const rand = scatter(903);
   const p = PALETTE[stage.biome];
+  const starry = p.skyStyle === "stars" || p.skyStyle === "aurora";
   // Painted floating mesas form a continuous horizon when the camera rotates.
   for (let i = 0; i < 24; i++) {
     const angle = (i / 24) * Math.PI * 2 + rand() * 0.14;
@@ -688,7 +743,7 @@ function distantWorld(mesh: Mesh, stage: Stage) {
       else pine(mesh, px, y, pz, height, p, angle + j);
     }
   }
-  if (stage.biome === "harbor" || stage.biome === "aurora") {
+  if (starry) {
     for (let i = 0; i < 150; i++) {
       const az = rand() * Math.PI * 2,
         dx = Math.sin(az),
@@ -724,20 +779,14 @@ function distantWorld(mesh: Mesh, stage: Stage) {
         mesh,
         ring(px, py - 0.4, z, r * 0.78, r * 0.68, 6, angle),
         ring(px, py + 0.32, z, r * 1.2, r, 6, angle),
-        stage.biome === "harbor" || stage.biome === "aurora"
-          ? "#77768b"
-          : "#b9d9dd",
+        starry ? "#77768b" : "#b9d9dd",
       );
       loft(
         mesh,
         ring(px, py + 0.32, z, r * 1.2, r, 6, angle),
         ring(px, py + 0.85, z, r * 0.76, r * 0.64, 6, angle),
-        stage.biome === "harbor" || stage.biome === "aurora"
-          ? "#9c96a8"
-          : "#e6efdf",
-        stage.biome === "harbor" || stage.biome === "aurora"
-          ? "#c2b5bb"
-          : "#fff5e5",
+        starry ? "#9c96a8" : "#e6efdf",
+        starry ? "#c2b5bb" : "#fff5e5",
       );
     }
   }

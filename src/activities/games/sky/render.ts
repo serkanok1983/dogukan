@@ -182,14 +182,8 @@ function hardware(gl: WebGLRenderingContext): Layer | null {
       gl.disable(gl.DEPTH_TEST);
       setView(sky, c, stage);
       gl.uniform3fv(sky.sky, rgb(PALETTE[stage.biome].sky));
-      gl.uniform1f(
-        sky.dusk,
-        stage.biome === "aurora"
-          ? 2
-          : stage.biome === "harbor" || stage.biome === "echo"
-            ? 1
-            : 0,
-      );
+      const skyStyle = PALETTE[stage.biome].skyStyle;
+      gl.uniform1f(sky.dusk, skyStyle === "aurora" ? 2 : skyStyle ? 1 : 0);
       gl.bindBuffer(gl.ARRAY_BUFFER, background);
       gl.disableVertexAttribArray(world.color);
       gl.enableVertexAttribArray(sky.pos);

@@ -2,7 +2,7 @@ import type { PlayerId } from "@/lib/auth";
 import { getHighScore } from "@/lib/leaderboard";
 import { readProgressSnapshot } from "@/lib/progress/store";
 import { readJSON, skyCheckpointKey, writeJSON } from "@/lib/storage";
-import { FIRST_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, SEED_VOYAGE_STAGE } from "./dialogue";
+import { FIRST_VOYAGE_STAGE, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, SEED_VOYAGE_STAGE } from "./dialogue";
 import { createWorld, MAX_HEALTH, STAGES, STARTING_LIVES, type SkyWorld } from "./world";
 
 type Checkpoint = {
@@ -12,6 +12,14 @@ type Checkpoint = {
   routeCount?: number;
   islandCount?: number;
 };
+
+// Island counts and finishing scores from the published editions, newest first.
+const earlierFinales = [
+  { islands: MOON_VOYAGE_STAGE, score: 37 },
+  { islands: SEED_VOYAGE_STAGE, score: 27 },
+  { islands: NORTH_VOYAGE_STAGE, score: 17 },
+  { islands: FIRST_VOYAGE_STAGE, score: 9 },
+] as const;
 
 export function saveCheckpoint(player: PlayerId | null, world: SkyWorld) {
   if (!player) return;
@@ -31,7 +39,8 @@ export function loadCheckpoint(player: PlayerId | null): SkyWorld {
   const saved = readJSON<Checkpoint | null>(skyCheckpointKey(player), null);
   // Earlier endings wrote a fresh first island. Migrate only that reset
   // point, never an active trip or a replay started in the current edition.
-  const oldReset = !saved || ((saved.islandCount === undefined || saved.islandCount === SEED_VOYAGE_STAGE) && saved.stage === 0 &&
+  const edition = saved?.islandCount;
+  const oldReset = !saved || ((edition === undefined || earlierFinales.some(f => f.islands === edition)) && saved.stage === 0 &&
     (saved.storyDone === undefined || (Array.isArray(saved.storyDone) && saved.storyDone.length === 0)) &&
     (saved.island === -1 || saved.island === 0) && saved.built === 0 &&
     Array.isArray(saved.collected) && saved.collected.length === STAGES[0].crystals.length && saved.collected.every(v => v === false) &&
@@ -42,12 +51,11 @@ export function loadCheckpoint(player: PlayerId | null): SkyWorld {
     const bestScore = getHighScore("gok-adalari", player);
     // Each published finale had a fixed score. Some older players have only
     // the local score, others have only a completed level in their profile.
-    if (bestLevel >= STAGES.length || bestScore > 27) return createWorld();
-    if (bestLevel >= SEED_VOYAGE_STAGE || bestScore === 27) return createWorld(SEED_VOYAGE_STAGE);
-    if (saved?.islandCount === undefined && (bestLevel >= NORTH_VOYAGE_STAGE || bestScore >= 17)) return createWorld(NORTH_VOYAGE_STAGE);
-    if (saved?.islandCount === undefined && saved?.storyDone === undefined && (bestLevel >= FIRST_VOYAGE_STAGE || bestScore >= 9)) {
-      return createWorld(FIRST_VOYAGE_STAGE);
-    }
+    if (bestLevel >= STAGES.length || bestScore > earlierFinales[0].score) return createWorld();
+    const finished = earlierFinales.find(f =>
+      f.islands >= (edition ?? 0) && (f.islands !== FIRST_VOYAGE_STAGE || saved?.storyDone === undefined) &&
+      (bestLevel >= f.islands || bestScore >= f.score));
+    if (finished) return createWorld(finished.islands);
   }
   if (!saved || !Number.isInteger(saved.stage) || !STAGES[saved.stage]) return createWorld();
   const world = createWorld(saved.stage);

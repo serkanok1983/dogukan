@@ -1,17 +1,29 @@
 import type { SkyEvent, SkyWorld, Vec3 } from "./world";
 
-export type StoryMark = Vec3 & {
-  symbol: "left" | "right" | "bell" | "moon" | "sun" | "one" | "two" | "three" | "star";
-  route?: { count: 1 | 2 | 3; action: "punch" | "step" };
-};
-export type IslandStory = {
-  friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen";
-  friendAt: Vec3;
-  marks: readonly StoryMark[];
+export type RouteAction = "step" | "punch";
+export type StoryRoute = {
+  count: 1 | 2 | 3 | 4;
+  action: RouteAction;
+  pattern?: readonly RouteAction[];
 };
 
-export function requiresStoryPunch(mark: StoryMark | StoryMark["symbol"]): boolean {
-  if (typeof mark !== "string" && mark.route) return mark.route.action === "punch";
+export type StoryMark = Vec3 & {
+  symbol: "left" | "right" | "bell" | "moon" | "sun" | "one" | "two" | "three" | "star";
+  route?: StoryRoute;
+};
+export type IslandStory = {
+  friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen" | "kivil" | "damla" | "hilal";
+  friendAt: Vec3;
+  marks: readonly StoryMark[];
+  actionHints?: boolean;
+};
+
+export function routeActionAt(route: StoryRoute, beat: number): RouteAction {
+  return route.pattern?.[beat] ?? route.action;
+}
+
+export function requiresStoryPunch(mark: StoryMark | StoryMark["symbol"], beat = 0): boolean {
+  if (typeof mark !== "string" && mark.route) return routeActionAt(mark.route, beat) === "punch";
   const symbol = typeof mark === "string" ? mark : mark.symbol;
   return symbol === "bell" || symbol === "one" || symbol === "two" || symbol === "three" || symbol === "star";
 }
@@ -30,23 +42,31 @@ export function isStoryMarkReady(world: Pick<SkyWorld, "stage" | "storyDone">, i
 export function advanceStory(world: SkyWorld, events: SkyEvent[]) {
   const { player, stage: { story } } = world;
   if (!story || world.storyDone.every(Boolean)) return;
+  const fist = player.action === "punch1" || player.action === "punch2"
+    || player.action === "punch3" || player.action === "dash";
+  const freshPunch = fist && world.storyLastStrike !== world.attackId;
+  // In an action sequence the button press belongs to the beat where it began.
+  if (story.actionHints && freshPunch) world.storyLastStrike = world.attackId;
   const near = player.grounded ? story.marks.findIndex(mark =>
     Math.abs(player.y - mark.y) < 0.35
-    && Math.hypot(player.x - mark.x, player.z - mark.z) <= (requiresStoryPunch(mark) ? 1.55 : 1.05),
+    && Math.hypot(player.x - mark.x, player.z - mark.z) <= (story.actionHints || requiresStoryPunch(mark) ? 1.55 : 1.05),
   ) : -1;
-  const entering = near !== world.storyContact;
-  world.storyContact = near;
-  if (near < 0 || world.storyDone[near]) return;
   const mark = story.marks[near];
-  if (requiresStoryPunch(mark)) {
-    const fist = player.action === "punch1" || player.action === "punch2"
-      || player.action === "punch3" || player.action === "dash";
-    if (!fist || world.storyLastStrike === world.attackId) return;
-    world.storyLastStrike = world.attackId;
-  } else if (!entering) {
+  const foot = mark && Math.hypot(player.x - mark.x, player.z - mark.z) <= 1.05 ? near : -1;
+  const newStep = foot >= 0 && foot !== world.storyFootContact;
+  world.storyContact = near;
+  world.storyFootContact = foot;
+  if (!mark || world.storyDone[near]) return;
+  const ready = isStoryMarkReady(world, near);
+  const wantsPunch = requiresStoryPunch(mark, ready ? world.routeCount : 0);
+  if (wantsPunch ? !freshPunch : !newStep) {
+    if (story.actionHints && (newStep || freshPunch)) events.push("storyMiss");
     return;
   }
-  if (!isStoryMarkReady(world, near)) {
+  if (wantsPunch) {
+    world.storyLastStrike = world.attackId;
+  }
+  if (!ready) {
     events.push("storyMiss");
   } else if (mark.route && world.routeCount + 1 < mark.route.count) {
     world.routeCount++;

@@ -1,7 +1,7 @@
 import { advanceTargets, createTargets, enemyTouchesPlayer, performAttack, strike, updateFlight, type SkyAction, type SkyTarget } from "./moves";
 import { advanceStory, type IslandStory } from "./story";
 export { ACTION_DURATION, TARGET_TIMES, TARGET_HEALTH, SPRING_LUNGE, SPRING_REACH, GUARDIAN_RADIUS, type SkyAction, type SkyTarget } from "./moves";
-export { isStoryMarkReady, requiresStoryPunch, type IslandStory, type StoryMark } from "./story";
+export { isStoryMarkReady, requiresStoryPunch, routeActionAt, type IslandStory, type RouteAction, type StoryMark, type StoryRoute } from "./story";
 
 export const MAX_HEALTH = 3;
 export const STARTING_LIVES = 3;
@@ -18,7 +18,7 @@ export type Platform = Vec3 & {
 
 export type Stage = {
   name: string;
-  biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora" | "delta" | "yard" | "dawn";
+  biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora" | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery";
   story?: IslandStory;
   platforms: Platform[];
   walls: Platform[];
@@ -51,7 +51,7 @@ function expedition(
   const spanLength = 3.6;
   const farBank = start + spanLength * spans;
   const wallTop = biome === "frost" ? 4.2 : biome === "canyon" ? 3.9 : 3.4;
-  const wallX = story ? -5 : biome === "frost" ? 3.7 : -4.1;
+  const wallX = biome === "glade" ? -6.15 : biome === "frost" ? 3.7 : story ? -5 : -4.1;
   const wall = rock(wallX, wallTop, 2.15, 2.45, 1.85, wallTop);
   const bridge = Array.from({ length: spans }, (_, i): Platform => ({
     x: station.x, y: station.y, z: start + spanLength * (i + 0.5),
@@ -240,6 +240,57 @@ export const STAGES: readonly Stage[] = [
       { x: -0.8, y: 1.2, z: 20.1, symbol: "left", route: { count: 2, action: "step" } },
     ],
   }),
+  expedition("Ateş Böceği Korusu", "glade", [
+    island(0, 0, 1.75, 14, 13.5),
+    island(2.8, 0.5, 11.9, 8.2, 6),
+    island(-1.4, 0.95, 19.75, 8.8, 7.7),
+    rock(-3.1, 0.8, 9.6, 2.8, 2.8),
+    rock(-5, 1.5, 12.7, 3, 3),
+  ], [
+    point(0, 0.95, 3.8), point(2.8, 1.45, 11.9), point(-1.4, 1.9, 19.75), point(-5, 2.45, 12.7),
+  ], point(-1.4, 0.95, 22.3), 3, {
+    friend: "kivil", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -4.3, y: 0, z: 5, symbol: "left", route: { count: 2, action: "punch" } },
+      { x: -2, y: 0, z: 7.5, symbol: "left", route: { count: 3, action: "step" } },
+      { x: 5.1, y: 0.5, z: 12.2, symbol: "right", route: { count: 2, action: "punch" } },
+    ],
+  }),
+  expedition("Çiy Kemerleri", "dew", [
+    island(0, 0, 1.5, 13.4, 13),
+    island(-2.15, 0.7, 11.9, 7.1, 6.7),
+    island(2.15, 1.35, 20.1, 8.4, 7.6),
+    rock(3.85, 0.75, 9.4, 3, 3),
+    rock(5.9, 1.5, 12.4, 3, 3),
+  ], [
+    point(0, 0.95, 3.8), point(-2.15, 1.65, 11.9), point(2.15, 2.3, 20.1), point(5.9, 2.45, 12.4),
+  ], point(2.15, 1.35, 22.6), 3, {
+    friend: "damla", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: 3.2, y: 0, z: 4.75, symbol: "right", route: { count: 3, action: "punch" } },
+      { x: -3.3, y: 0, z: 5.6, symbol: "left", route: { count: 2, action: "step", pattern: ["step", "punch"] } },
+      { x: 0.4, y: 0.7, z: 12.65, symbol: "right", route: { count: 4, action: "step" } },
+    ],
+  }),
+  expedition("Ay Gözlemevi", "orrery", [
+    island(0, 0, 1.5, 14, 13),
+    island(1.25, 0.65, 12.2, 10.5, 7.8),
+    island(-2.15, 1.25, 20.4, 7.8, 6.6),
+    island(1.4, 1.85, 28.05, 9.2, 7),
+    rock(-5.55, 0.85, 9.5, 2.8, 2.8),
+    rock(-7.5, 1.55, 12.5, 3.1, 3),
+  ], [
+    point(0, 0.95, 3.8), point(1.25, 1.6, 12.2), point(-2.15, 2.2, 20.4),
+    point(1.4, 2.8, 28.05), point(-7.5, 2.5, 12.5),
+  ], point(1.4, 1.85, 30.25), 4, {
+    friend: "hilal", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -3.3, y: 0, z: 4.9, symbol: "left", route: { count: 2, action: "punch", pattern: ["punch", "step"] } },
+      { x: 2.7, y: 0.65, z: 10, symbol: "right", route: { count: 3, action: "step", pattern: ["step", "punch", "step"] } },
+      { x: 5.15, y: 0.65, z: 13.5, symbol: "right", route: { count: 2, action: "punch" } },
+      { x: -4.9, y: 1.25, z: 20.8, symbol: "left", route: { count: 4, action: "step", pattern: ["step", "step", "punch", "punch"] } },
+    ],
+  }),
 ];
 
 type Explorer = Vec3 & {
@@ -266,6 +317,7 @@ export type SkyWorld = {
   storyDone: boolean[];
   routeCount: number;
   storyContact: number;
+  storyFootContact: number;
   storyLastStrike: number;
   beaconCollected: boolean;
   built: number;
@@ -316,7 +368,7 @@ export function createWorld(stageIndex = 0, lives = STARTING_LIVES): SkyWorld {
   return {
     stageIndex: index, stage, player: newExplorer(stage.spawn),
     inventory: 0, collected: stage.crystals.map(() => false), beaconCollected: false, built: 0,
-    storyDone: stage.story?.marks.map(() => false) ?? [], routeCount: 0, storyContact: -1, storyLastStrike: -1,
+    storyDone: stage.story?.marks.map(() => false) ?? [], routeCount: 0, storyContact: -1, storyFootContact: -1, storyLastStrike: -1,
     nearBuild: false, iceUnderfoot: stage.biome === "frost",
     won: false, checkpoint: stage.spawn, coyoteTime: 0, jumpBuffer: 0,
     targets: createTargets(stage), attackId: 0, clock: 0, combo: 0, comboTime: 0, uppercutTime: 0,

@@ -362,6 +362,9 @@ const WALL_MATERIALS: Record<
   Stage["biome"],
   readonly [string, string, string, string, string]
 > = {
+  glade: ["#64796d", "#99a78a", "#7a8f7f", "#889b87", "#748575"],
+  dew: ["#809b94", "#b4c1aa", "#9aafa4", "#a7bcaa", "#91a79f"],
+  orrery: ["#746e83", "#b3a4ac", "#8e879b", "#a099a8", "#837c91"],
   grove: ["#819b83", "#a2bd86", "#90a48c", "#a2af93", "#879d87"],
   canyon: ["#b67a56", "#e8ba7e", "#c48c68", "#cf9871", "#b98968"],
   frost: ["#84a8b6", "#d1e9e6", "#95b4c0", "#a8c6cb", "#8baab9"],

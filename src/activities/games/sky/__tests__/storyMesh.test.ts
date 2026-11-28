@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { rgb, type Mesh } from "../geometry";
 import { storyCharactersAndMarks } from "../storyMesh";
+import { nightSignals, nightStation } from "../nightMesh";
 import { seedSignals } from "../seedMesh";
 import { drum } from "../voyageMesh";
 import { createWorld, type SkyWorld } from "../world";
@@ -137,6 +138,64 @@ describe("öykü adalarının çizimi", () => {
       world.routeCount = 1;
       seedSignals(after, world, 0);
       expect(after).not.toEqual(before);
+    },
+  );
+
+  it.each([12, 13, 14])(
+    "ada %i ilk seçimde bir hedefi parlatmaz ve doğru tekrarları kendi yerinde gösterir",
+    (index) => {
+      const world = createWorld(index);
+      const marks = world.stage.story!.marks;
+      const rims = (color: string) =>
+        marks.map((_, i) => markHasColor(world, i, color));
+      expect(rims("#ffe48f")).toEqual(marks.map(() => false));
+      expect(rims("#89efd1")).toEqual(marks.map(() => false));
+      world.routeCount = 1;
+      expect(rims("#89efd1")).toEqual(marks.map((_, i) => i === 0));
+      world.storyDone[0] = true;
+      world.routeCount = 0;
+      expect(rims("#89efd1")).toEqual(marks.map((_, i) => i === 0));
+    },
+  );
+
+  it("karma istasyonun sıradaki hareketi basma yüzeyinden yumruk tokmağına geçer", () => {
+    const world = createWorld(13);
+    const mark = world.stage.story!.marks[1];
+    const activeSurface = (filled: number) => {
+      const mesh: Mesh = [],
+        amber = rgb("#ffda85");
+      nightStation(mesh, mark, world.stage.biome, filled, false, 0);
+      let floor = false,
+        strike = false;
+      for (let i = 0; i < mesh.length; i += 6) {
+        if (!amber.every((v, j) => v === mesh[i + 3 + j])) continue;
+        const dz = mesh[i + 2] - mark.z,
+          dy = mesh[i + 1] - mark.y;
+        if (dz < -0.2 && dy < 0.6) floor = true;
+        if (dz > 0.2 && dy > 1.2) strike = true;
+      }
+      return { floor, strike };
+    };
+    expect(activeSurface(0)).toEqual({ floor: true, strike: false });
+    expect(activeSurface(1)).toEqual({ floor: false, strike: true });
+  });
+
+  it.each([12, 13, 14])(
+    "ada %i uzaktaki fener, mercek veya halkaları ilk hareketle değiştirir",
+    (index) => {
+      const world = createWorld(index);
+      const initial: Mesh = [],
+        partial: Mesh = [],
+        done: Mesh = [];
+      nightSignals(initial, world, 0);
+      world.routeCount = 1;
+      nightSignals(partial, world, 0);
+      world.storyDone.fill(true);
+      world.routeCount = 0;
+      nightSignals(done, world, 0);
+      expect(initial).not.toEqual(partial);
+      expect(partial).not.toEqual(done);
+      expect(done.every(Number.isFinite)).toBe(true);
     },
   );
 

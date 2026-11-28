@@ -1,4 +1,13 @@
 import {
+  firefly,
+  treeFrog,
+  bat,
+  nightStation,
+  nightLandmark,
+  nightSignals,
+  isNightVoyage,
+} from "./nightMesh";
+import {
   heron,
   deltaMooring,
   firstBed,
@@ -208,7 +217,10 @@ function friend(
   else if (name === "poyraz") polarFox(mesh, time);
   else if (name === "mavi") heron(mesh, time);
   else if (name === "talas") beaver(mesh, time);
-  else bee(mesh, time);
+  else if (name === "polen") bee(mesh, time);
+  else if (name === "kivil") firefly(mesh, time);
+  else if (name === "damla") treeFrog(mesh, time);
+  else bat(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -356,8 +368,18 @@ function instrument(
   time: number,
 ) {
   const { x, y, z, symbol } = mark;
-  markBase(mesh, mark, done, ready);
-  if (mark.route) {
+  const night = isNightVoyage(biome);
+  markBase(mesh, mark, done, ready && (!night || routeCount > 0));
+  if (mark.route && night) {
+    nightStation(
+      mesh,
+      mark,
+      biome,
+      done ? mark.route.count : ready ? routeCount : 0,
+      done,
+      time,
+    );
+  } else if (mark.route) {
     routeStation(
       mesh,
       mark,
@@ -538,6 +560,18 @@ export function storyCharactersAndMarks(
       world.player,
       time,
     );
+  } else if (
+    active === story.marks.length &&
+    isNightVoyage(world.stage.biome)
+  ) {
+    const { x, y, z } = world.stage.beacon;
+    friend(
+      mesh,
+      story.friend,
+      { x: x - 2.5, y, z: z - 0.3 },
+      world.player,
+      time,
+    );
   } else friend(mesh, story.friend, story.friendAt, world.player, time);
   story.marks.forEach((mark, i) =>
     instrument(
@@ -608,7 +642,8 @@ export function storyCharactersAndMarks(
         );
       }
     }
-  } else if (story.marks[0]?.route) seedSignals(mesh, world, time);
+  } else if (isNightVoyage(world.stage.biome)) nightSignals(mesh, world, time);
+  else if (story.marks[0]?.route) seedSignals(mesh, world, time);
   else voyageSignals(mesh, world, active, time);
 }
 
@@ -728,6 +763,7 @@ export function storyLandmark(mesh: Mesh, stage: Stage) {
           "#aa916c",
         );
     }
-  } else if (stage.story.marks[0]?.route) seedLandmark(mesh, stage);
+  } else if (isNightVoyage(stage.biome)) nightLandmark(mesh, stage);
+  else if (stage.story.marks[0]?.route) seedLandmark(mesh, stage);
   else voyageLandmark(mesh, stage);
 }

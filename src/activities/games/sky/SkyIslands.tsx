@@ -15,7 +15,7 @@ import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
-import { FIRST_VOYAGE_STAGE, friendDialogue, HARBOR_ARRIVAL, islandMessage, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
+import { FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME } from "./dialogue";
 import { createSkyRenderer } from "./render";
 import { SkyStageSelection } from "./stageSelection";
 import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, STARTING_LIVES, STAGES, stepWorld, type SkyEvent, type SkyWorld } from "./world";
@@ -95,6 +95,12 @@ function aimAt(w: SkyWorld, goal: ReturnType<typeof destination>) {
   const marks = w.stage.story?.marks;
   if (goal === "story" && marks) {
     const ready = marks.filter((_, index) => isStoryMarkReady(w, index));
+    if (w.stageIndex >= MOON_VOYAGE_STAGE && ready[0]) {
+      // Guide the crossing. On this bank the player reads the arrows and dots.
+      const mark = ready[0];
+      return w.stage.platforms.find(p => p.kind === "island" && p.y === mark.y &&
+        Math.abs(mark.x - p.x) <= p.w / 2 && Math.abs(mark.z - p.z) <= p.d / 2) ?? mark;
+    }
     return ready.reduce((best, m) => distance(m.x, m.z) < distance(best.x, best.z) ? m : best, ready[0] ?? w.stage.station);
   }
   let nearest = Infinity;
@@ -134,6 +140,7 @@ function nextButton(index: number) {
   if (index === FIRST_VOYAGE_STAGE - 1) return "Pera ile uç";
   if (index === NORTH_VOYAGE_STAGE - 1) return "Lila ile yola çık";
   if (index === SEED_VOYAGE_STAGE - 1) return "Mavi ile deltaya git";
+  if (index === MOON_VOYAGE_STAGE - 1) return "Kıvıl ile koruya git";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -304,7 +311,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       if (counted) {
         sounds.combo(w.routeCount);
         haptic("tick");
-        speak(`${numberWord(w.routeCount)}!`);
+        speak(mark?.route?.pattern ? `${numberWord(w.routeCount)}! ${storyLine}.` : `${numberWord(w.routeCount)}!`);
       } else if (learned) {
         const lastBeat = mark?.route ? `${numberWord(mark.route.count)}! ` : "";
         speak(`${lastBeat}${storyLine} ${dialogue?.hint ?? ""}`);
@@ -323,7 +330,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       sounds.levelUp();
       haptic("win");
       const last = w.stageIndex === STAGES.length - 1;
-      const milestone = { [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL }[w.stageIndex];
+      const milestone = { [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL, [MOON_VOYAGE_STAGE - 1]: GARDEN_ARRIVAL }[w.stageIndex];
       const line = last ? VOYAGE_ENDING : milestone ?? `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;
       const detail = [gotGem ? "Fener elmasını aldın!" : "",
@@ -423,6 +430,11 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
                 </span>}
               </b>)}
             </span>
+            {currentRoute?.pattern && <span className="gf-sky-pattern" aria-hidden="true">
+              {currentRoute.pattern.map((action, i) => <i key={i} data-done={i < hud.routeCount} data-next={i === hud.routeCount}>
+                {action === "step" ? "👣" : "👊"}
+              </i>)}
+            </span>}
           </button>
         </div>}
         {feedback && <output className="gf-sky-feedback" aria-live="off">{feedback}</output>}

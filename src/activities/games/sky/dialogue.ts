@@ -1,13 +1,15 @@
 import { numberWord } from "@/activities/engine/numbers";
-import type { IslandStory } from "./story";
+import { routeActionAt, type IslandStory } from "./story";
 
 export const HARBOR_ARRIVAL = "Yıldız vapuru eve döndü!";
 export const POLAR_ARRIVAL = "Kutup Feneri yeniden yandı!";
-export const VOYAGE_ENDING = "Şafak Bahçesi çiçek açtı!";
-export const VOYAGE_HOME = "Polen ilk çiçeğe kondu. Mavi'nin kayıkla getirdiği, Talaş'ın balonla taşıdığı tohumlar artık rengârenk bir bahçe!";
+export const GARDEN_ARRIVAL = "Şafak Bahçesi çiçek açtı!";
+export const VOYAGE_ENDING = "Ay Atlası ışıldadı!";
+export const VOYAGE_HOME = "Ay ışığı çiy merceğinden geçti. Şafak Bahçesi'nde beyaz tomurcuk açıldı! Kıvıl, ay çiçeğinin yaprağına konup ışığını söndürdü.";
 export const FIRST_VOYAGE_STAGE = 3;
 export const NORTH_VOYAGE_STAGE = 6;
 export const SEED_VOYAGE_STAGE = 9;
+export const MOON_VOYAGE_STAGE = 12;
 
 const FRIENDS = {
   pera: {
@@ -82,19 +84,53 @@ const FRIENDS = {
     steps: ["Tohumlar toprağa girdi!", "Yağmur çanı çaldı!", "Filizler başını kaldırdı!"],
     done: "Suyu içtiler. Son feneri yak, çiçekler ışığa açılsın!",
   },
+  kivil: {
+    name: "Kıvıl", portrait: "✨",
+    intro: "Ben ateş böceği Kıvıl. Arkadaşlarım çiçek fenerlerinde uyuyor. Onları uyandırırsak bize çiyin yolunu gösterirler.",
+    goals: ["İki noktalı sola vur", "Üç noktalı sola bas", "Sağa iki kez vur"],
+    hints: ["İki ok da sola bakıyor. İki noktası olan feneri bul. Ona iki kez vur.", "Şimdi üç noktalı sol basamağa git. Üstünde zıplayıp inerek üç basışı tamamla.", "Sağa bakan feneri bul. İki kez vur."],
+    steps: ["İlk fenerden bir ışık yükseldi!", "İkinci sürü de uyandı!", "Koru ışıl ışıl!"],
+    done: "Ateş böcekleri çiyin yolunu çizdi. Köprüyü kurup onların peşinden gidelim!",
+  },
+  damla: {
+    name: "Damla", portrait: "🐸",
+    intro: "Ben ağaç kurbağası Damla. Ay ışığını bahçeye çevirmek için merceğimi çiyle doldurmalıyız.",
+    goals: ["Sağa üç kez vur", "Solda önce bas", "Sağa dört kez bas"],
+    hints: ["Sağa bakan üç noktalı kapağa üç kez vur.", "İki noktalı sol işareti bul. Önce üstüne bas, sonra orada durup bir yumruk vur.", "Sağdaki dört noktalı basamağa dört kez bas. Her inişinde bir damla akacak."],
+    steps: ["İlk oluk açıldı!", "Çiy kemerden geçti!", "Mercek çiyle doldu!"],
+    done: "Mercekte ayın resmini görüyorum! Feneri yakıp merceği gözlemevine götürelim.",
+  },
+  hilal: {
+    name: "Hilal", portrait: "🦇",
+    intro: "Ben yarasa Hilal. Ay Atlası'nın halkalarını sırayla çevirelim. Çiy merceği ışığı doğru çiçeğe düşürsün.",
+    goals: ["Solda önce vur", "Üç noktalı sağa bas", "İki noktalı sağa vur", "Solda önce bas"],
+    hints: ["İki noktalı sol işarete vur. Sonra üstüne bas. Üstündeysen zıplayıp yeniden in.", "İki sağ ok var. Üç noktalı olanı seç. Sırasıyla bas, vur, bas.", "İki noktalı sağ işareti bul. Ona iki kez vur.", "Dört noktalı sol işarette önce iki kez bas. Ardından iki kez vur."],
+    steps: ["İlk halka döndü!", "İkinci halka yerine oturdu!", "Üçüncü halka da hizalandı!", "Atlas ay çiçeğini gösteriyor!"],
+    done: "Bütün halkalar yerinde! Son fenerde merceğe ışık verelim.",
+  },
 } as const;
 
 export function friendDialogue(story: IslandStory, count: number, routeCount: number) {
   const script = FRIENDS[story.friend];
   const mark = story.marks[count];
-  const remaining = mark?.route && routeCount > 0
-    ? `${mark.symbol === "left" ? "Sola" : "Sağa"} ${numberWord(mark.route.count - routeCount)} kez daha ${mark.route.action === "step" ? "bas" : "vur"}`
-    : null;
+  const route = mark?.route;
+  let goal: string | undefined = script.goals[count];
+  let hint: string = script.hints[count] ?? script.done;
+  if (route && routeCount > 0) {
+    const move = routeActionAt(route, routeCount) === "step" ? "bas" : "vur";
+    const marker = `${numberWord(route.count)} noktalı ${mark.symbol === "left" ? "sol" : "sağ"} işaret`;
+    if (route.pattern) {
+      goal = `Şimdi ${move}`;
+      const order = route.pattern.slice(routeCount).map(action => action === "step" ? "Bas" : "Vur");
+      hint = `${marker}te kalan hareketleri yap. ${order.join(", ")}.${move === "bas" ? " Üstündeysen zıplayıp in." : ""}`;
+    } else {
+      goal = `${mark.symbol === "left" ? "Sola" : "Sağa"} ${numberWord(route.count - routeCount)} kez daha ${move}`;
+      hint = story.actionHints ? `${marker}i bul. ${goal}.` : `${goal}.`;
+    }
+  }
   return {
     name: script.name, portrait: script.portrait, intro: script.intro,
-    goal: remaining ?? script.goals[count],
-    hint: remaining ? `${remaining}.` : script.hints[count] ?? script.done,
-    step: script.steps[count - 1], done: script.done,
+    goal, hint, step: script.steps[count - 1], done: script.done,
   };
 }
 
@@ -110,6 +146,9 @@ export function islandMessage(index: number) {
     case 8: return "Üç kayık, Poyraz'ın ışığını izleyip kıyıya döndü. Birinden balıkçıl Mavi seslendi. “Şafak Bahçesi'nin tohumları bende! Sazların arasından geçmeme yardım eder misin?”";
     case 9: return "Kayık son kapağı da geçti. Kunduz Talaş, iskeleye bir balon bağlamış. “Tohumları bulutların üstüne çıkarabilirim. Ama sepetim gevşek!”";
     case 10: return "Balon tohum sepetiyle havalandı. Bulutların üstünde bir arı kanat çırpıyor. “Ben Polen! Bahçe burada!”";
+    case 11: return "Polen ilk çiçeğe kondu. Bir tek beyaz tomurcuk kapalı kaldı. Yanında minicik bir ışık yandı. “Ben Kıvıl. Bu bir ay çiçeği! Gel, ona ay ışığını getirelim.”";
+    case 12: return "Ateş böceklerinin ışığı yapraklardaki çiyde parladı. Kemerin üstünden Damla seslendi. “Ay ışığını toplayabilirim. Bana biraz çiy getirir misin?”";
+    case 13: return "Damla merceği Hilal'e uzattı. Yarasa, kubbenin kapısını kanadıyla açtı. “Bahçeyi bulmak için Ay Atlası'nı çevirelim!”";
     default: return "";
   }
 }

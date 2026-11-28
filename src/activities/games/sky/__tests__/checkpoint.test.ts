@@ -1,6 +1,7 @@
 import { beforeEach, expect, it } from "vitest";
 import { progressKey, readJSON, removeKey, skyCheckpointKey, writeJSON } from "@/lib/storage";
 import { loadCheckpoint, saveCheckpoint } from "../checkpoint";
+import { friendDialogue } from "../dialogue";
 import { createWorld } from "../world";
 
 beforeEach(() => {
@@ -104,9 +105,11 @@ it.each([
   { level: 6, score: 17, next: "Mercan Geçidi", source: "puan" },
   { level: 9, score: 27, next: "Sazlık Deltası", source: "seviye" },
   { level: 9, score: 27, next: "Sazlık Deltası", source: "puan" },
+  { level: 12, score: 37, next: "Ateş Böceği Korusu", source: "seviye" },
+  { level: 12, score: 37, next: "Ateş Böceği Korusu", source: "puan" },
 ])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
-  const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level === 9 && { islandCount: 9 }) };
+  const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level >= 9 && { islandCount: level }) };
   writeJSON(key, reset);
   if (source === "seviye") {
     writeJSON(progressKey("serkan"), { v: 1, activities: { "gok-adalari": { bestLevel: level } } });
@@ -135,6 +138,16 @@ it("aynı yöne bakan durakların sırasını ve yalnız geçerli durağın tekr
   world.routeCount = 1;
   saveCheckpoint("dogukan", world);
   expect(loadCheckpoint("dogukan")).toMatchObject({ storyDone: [false, false, false], routeCount: 0 });
+});
+
+it("dört hareketli son halkada iki basıştan sonra kaydı açınca Hilal vuruşu tarif eder", () => {
+  const world = createWorld(14, 2);
+  world.storyDone = [true, true, true, false];
+  world.routeCount = 2;
+  saveCheckpoint("dogukan", world);
+  const restored = loadCheckpoint("dogukan");
+  expect(restored).toMatchObject({ storyDone: world.storyDone, stageIndex: 14, routeCount: 2, lives: 2 });
+  expect(friendDialogue(restored.stage.story!, 3, restored.routeCount)).toMatchObject({ goal: "Şimdi vur" });
 });
 
 it.each([6, 7, 8])("yeni adada %i için görev sırası ve canlar kayıttan sürer", index => {
