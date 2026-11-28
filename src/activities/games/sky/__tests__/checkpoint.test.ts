@@ -109,6 +109,8 @@ it.each([
   { level: 12, score: 37, next: "Ateş Böceği Korusu", source: "puan" },
   { level: 15, score: 47, next: "Gelgit İskelesi", source: "seviye" },
   { level: 15, score: 47, next: "Gelgit İskelesi", source: "puan" },
+  { level: 18, score: 57, next: "Uçurtma Çayırı", source: "seviye" },
+  { level: 18, score: 57, next: "Uçurtma Çayırı", source: "puan" },
 ])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
   const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level >= 9 && { islandCount: level }) };
@@ -170,6 +172,16 @@ it("dört hareketli geri oku ve son çandaki beşinci hareketi kayıttan doğru 
     goal: "Şimdi bas", hint: expect.stringContaining("beş noktalı sol okta"),
   });
   expect(loadCheckpoint("serkan").stageIndex).toBe(0);
+});
+
+it("son mandalda beş hareket tamamlanmışsa kalan tek yumruğu hatırlar", () => {
+  const world = createWorld(20, 2);
+  world.storyDone = [true, true, true, false];
+  world.routeCount = 5;
+  saveCheckpoint("dogukan", world);
+  const restored = loadCheckpoint("dogukan");
+  expect(restored).toMatchObject({ stageIndex: 20, storyDone: world.storyDone, routeCount: 5, lives: 2 });
+  expect(friendDialogue(restored.stage.story!, 3, restored.routeCount).goal).toBe("Şimdi vur");
 });
 
 it.each([6, 7, 8])("yeni adada %i için görev sırası ve canlar kayıttan sürer", index => {

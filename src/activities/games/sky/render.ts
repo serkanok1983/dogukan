@@ -260,7 +260,7 @@ export function createSkyRenderer(
     return null;
   }
 
-  let rescueStartedAt: number | undefined;
+  let finaleStartedAt: number | undefined;
   let currentStage: Stage | undefined,
     built = -1,
     lastTime = -1,
@@ -296,10 +296,14 @@ export function createSkyRenderer(
         spare.height = canvas.height;
       }
       const stageChanged = currentStage !== world.stage;
-      if (world.stage.biome === "chime" && world.storyDone.every(Boolean)) {
-        // A restored completed route already has its turtles at sea.
-        rescueStartedAt ??= stageChanged || time < lastTime ? time - 30 : time;
-      } else rescueStartedAt = undefined;
+      if (
+        (world.stage.biome === "chime" || world.stage.biome === "post") &&
+        world.storyDone.every(Boolean)
+      ) {
+        // Keep a restored journey's animals or kites in their final positions.
+        if (stageChanged || time < lastTime) finaleStartedAt = time - 30;
+        else finaleStartedAt ??= time;
+      } else finaleStartedAt = undefined;
       if (stageChanged) {
         currentStage = world.stage;
         terrain = new Float32Array(scenery(world.stage));
@@ -332,7 +336,31 @@ export function createSkyRenderer(
       flightFrame = stageChanged
         ? airFrame
         : flightFrame + (airFrame - flightFrame) * (1 - Math.exp(-dt * 6));
-      const requested = (w < h ? 6.25 : 5.95) + flightFrame * 1.2;
+      let kiteView = 0;
+      if (world.stage.biome === "post" && finaleStartedAt !== undefined) {
+        const beacon = world.stage.beacon;
+        const dx = beacon.x - p.x,
+          dz = beacon.z - p.z;
+        const towardsKites = dz + 8.1;
+        const alignment =
+          (sine * dx + cosine * towardsKites) /
+          (Math.hypot(dx, towardsKites) || 1);
+        const facing = Math.min(1, Math.max(0, (alignment - 0.67) / 0.27));
+        const approach = Math.min(
+          1,
+          Math.max(0, (21 - Math.hypot(dx, dz)) / 12),
+        );
+        const airborneMail = Math.min(
+          1,
+          Math.max(0, (time - finaleStartedAt - 3) / 5),
+        );
+        kiteView = approach * facing * airborneMail;
+      }
+      // Pull back while the camera tilts so the player and all three letters stay in view.
+      const requested =
+        (w < h ? 6.25 : 5.95) +
+        flightFrame * 1.2 +
+        kiteView * (w > h ? 4.25 : 1.55);
       const eyeHeight = 3.7 + flightFrame * 0.72;
       let clear = requested;
       // When orbiting a climb, shorten the camera arm before it enters the wall.
@@ -365,7 +393,11 @@ export function createSkyRenderer(
         z: p.z - cosine * behind,
         sine,
         cosine,
-        pitch: 0.31 + 0.07 * flightFrame + retracted * 1.08,
+        pitch:
+          0.31 +
+          0.07 * flightFrame +
+          retracted * 1.08 -
+          kiteView * (w > h ? 0.405 : 0.235),
         focal: Math.min(h * 0.88, w * 1.14),
         w,
         h,
@@ -380,7 +412,7 @@ export function createSkyRenderer(
             world,
             time,
             yaw,
-            rescueStartedAt === undefined ? 0 : time - rescueStartedAt,
+            finaleStartedAt === undefined ? 0 : time - finaleStartedAt,
           ),
         ),
       );

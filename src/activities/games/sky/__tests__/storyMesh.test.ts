@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { rgb, type Mesh } from "../geometry";
 import { storyCharactersAndMarks } from "../storyMesh";
 import { routeArrow, stationPlate } from "../routeFaces";
+import { mailSignals, postSequence } from "../postMesh";
 import { shoreSignals } from "../tideMesh";
 import { nightSignals, nightStation } from "../nightMesh";
 import { seedSignals } from "../seedMesh";
@@ -143,7 +144,7 @@ describe("öykü adalarının çizimi", () => {
     },
   );
 
-  it.each([12, 13, 14, 15, 16, 17])(
+  it.each([12, 13, 14, 15, 16, 17, 18, 19, 20])(
     "ada %i ilk seçimde bir hedefi parlatmaz ve doğru tekrarları kendi yerinde gösterir",
     (index) => {
       const world = createWorld(index);
@@ -282,6 +283,135 @@ describe("öykü adalarının çizimi", () => {
     expect(school(0)).toEqual(nest);
     expect(school(3).x).toBeGreaterThan(nest.x + 2);
     expect(school(25).z).toBeGreaterThan(w.stage.beacon.z);
+  });
+
+  it.each([18, 19, 20])(
+    "ada %i üzerindeki eş işaretler iki yüzden de kendi hareket sırasını gösterir",
+    (idx) => {
+      const world = createWorld(idx),
+        marks = world.stage.story!.marks;
+      const pair = idx === 18 ? [0, 1] : idx === 19 ? [0, 2] : [1, 2];
+      const expected = pair.map((i) => marks[i].route!.pattern);
+      expect(expected[0]).not.toEqual(expected[1]);
+      for (const side of [-1, 1]) {
+        const read = pair.map((i) => {
+          const mesh: Mesh = [],
+            mark = marks[i],
+            count = mark.route!.count;
+          const foot = rgb("#def9eb"),
+            fist = rgb("#fff0cb");
+          const actions = Array<string>(count);
+          postSequence(mesh, (u, v) => [-side * u, v, 0], side, mark, 0, false);
+          for (let v = 0; v < mesh.length; v += 6) {
+            const x = -side * mesh[v],
+              column = Math.round(x / 0.5 + (count - 1) / 2);
+            if (foot.every((c, j) => mesh[v + 3 + j] === c))
+              actions[column] = "step";
+            if (fist.every((c, j) => mesh[v + 3 + j] === c))
+              actions[column] = "punch";
+          }
+          return actions;
+        });
+        expect(read).toEqual(expected);
+      }
+    },
+  );
+
+  it("son mandalın altı hareketi, beşincisi tamamlandığında da iki okunur üçlü halinde kalır", () => {
+    const mark = createWorld(20).stage.story!.marks[3];
+    const mesh: Mesh = [];
+    postSequence(mesh, (u, v) => [u, v, 0], -1, mark, 5, false);
+    const bright = rgb("#ffda85"),
+      mint = rgb("#89efd1"),
+      foot = rgb("#def9eb"),
+      fist = rgb("#fff0cb");
+    const slots = Array.from({ length: 6 }, () => ({
+      step: false,
+      punch: false,
+      done: false,
+      next: false,
+    }));
+    for (let i = 0; i < mesh.length; i += 6) {
+      const x = mesh[i],
+        y = mesh[i + 1];
+      const j = Math.round((x + 0.25) / 0.515) + (y < 0 ? 3 : 0);
+      if (j < 0 || j > 5) continue;
+      const matches = (c: number[]) => c.every((v, k) => v === mesh[i + 3 + k]);
+      if (matches(foot)) slots[j].step = true;
+      if (matches(fist)) slots[j].punch = true;
+      if (matches(mint)) slots[j].done = true;
+      if (matches(bright)) slots[j].next = true;
+    }
+    expect(
+      slots.map((x) => (x.step ? "A" : x.punch ? "B" : "?")).join(""),
+    ).toBe("ABBABB");
+    expect(slots.map((x) => x.done)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(slots.map((x) => x.next)).toEqual([
+      false,
+      false,
+      false,
+      false,
+      false,
+      true,
+    ]);
+  });
+
+  it.each([18, 19, 20])(
+    "ada %i her doğru hareketin karşılığını posta düzeninde gösterir",
+    (idx) => {
+      const w = createWorld(idx);
+      const draw = () => {
+        const mesh: Mesh = [];
+        mailSignals(mesh, w, 0);
+        return mesh;
+      };
+      const first = draw();
+      w.routeCount = 1;
+      expect(draw()).not.toEqual(first);
+      const last = w.storyDone.length - 1;
+      w.storyDone.fill(true, 0, last);
+      w.routeCount = 0;
+      const beforeLast = draw();
+      w.routeCount = 1;
+      expect(draw()).not.toEqual(beforeLast);
+    },
+  );
+
+  it("üç mektup yavaşça yükselir ve üç ayrı uçurtmada fenerin üstünde kalır", () => {
+    const w = createWorld(20);
+    const paper = rgb("#fff0c7");
+    function letters(elapsed: number) {
+      const mesh: Mesh = [];
+      mailSignals(mesh, w, 1, elapsed);
+      const vertices: number[][] = [];
+      for (let i = 0; i < mesh.length; i += 6)
+        if (paper.every((v, j) => v === mesh[i + 3 + j]))
+          vertices.push(mesh.slice(i, i + 3));
+      // Each folded envelope face contributes two triangles.
+      return vertices.filter((_, i) => i % 6 === 0);
+    }
+    expect(letters(0)).toHaveLength(0);
+    w.storyDone[0] = true;
+    expect(letters(0)).toHaveLength(1);
+    w.storyDone.fill(true);
+    const rack = letters(0),
+      ascending = letters(3),
+      sky = letters(20);
+    expect(sky).toHaveLength(3);
+    sky.forEach(([x, y, z], i) => {
+      expect(ascending[i][1]).toBeGreaterThan(rack[i][1] + 0.6);
+      expect(y).toBeGreaterThan(w.stage.beacon.y + 1.8);
+      expect(z).toBeGreaterThan(w.stage.beacon.z);
+      if (i > 0) expect(x - sky[i - 1][0]).toBeGreaterThan(2);
+    });
+    expect(letters(40)).toEqual(sky);
   });
 
   it("eski adaların oyun alanına öykü nesnesi eklemez", () => {

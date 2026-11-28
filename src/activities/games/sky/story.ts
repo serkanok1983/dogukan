@@ -2,7 +2,7 @@ import type { SkyEvent, SkyWorld, Vec3 } from "./world";
 
 export type RouteAction = "step" | "punch";
 export type StoryRoute = {
-  count: 1 | 2 | 3 | 4 | 5;
+  count: 1 | 2 | 3 | 4 | 5 | 6;
   action: RouteAction;
   pattern?: readonly RouteAction[];
 };
@@ -12,7 +12,8 @@ export type StoryMark = Vec3 & {
   route?: StoryRoute;
 };
 export type IslandStory = {
-  friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen" | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel";
+  friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen"
+    | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel" | "puskul" | "seksek" | "zarf";
   friendAt: Vec3;
   marks: readonly StoryMark[];
   actionHints?: boolean;

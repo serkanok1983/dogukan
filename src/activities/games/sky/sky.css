@@ -58,6 +58,9 @@
 .gf-sky-beats i[data-lit="true"] { background: currentColor; }
 .gf-sky-pattern { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
 .gf-sky-pattern i { display: grid; place-items: center; width: 26px; height: 23px; border-radius: 5px; background: #325453; font: normal 18px/1 sans-serif; }
+.gf-sky-pattern i[data-action="step"] { border-radius: 50%; background: #6cbeb4; }
+.gf-sky-pattern i[data-action="punch"] { border-radius: 3px; background: #d8a655; }
+.gf-sky-pattern[data-six] i:nth-child(4) { margin-inline-start: 6px; }
 .gf-sky-pattern i[data-done="true"] { background: #9bc8ad; }
 .gf-sky-pattern i[data-next="true"] { background: #ffe09b; outline: 2px solid #fff3cb; }
 .gf-sky-shade {

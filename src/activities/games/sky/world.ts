@@ -19,7 +19,7 @@ export type Platform = Vec3 & {
 export type Stage = {
   name: string;
   biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora"
-    | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery" | "tide" | "nacre" | "chime";
+    | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery" | "tide" | "nacre" | "chime" | "meadow" | "terraces" | "post";
   story?: IslandStory;
   platforms: Platform[];
   walls: Platform[];
@@ -342,6 +342,58 @@ export const STAGES: readonly Stage[] = [
       { x: -1.25, y: 0.55, z: 14.35, symbol: "forward", route: { count: 4, action: "punch", pattern: ["punch", "step", "punch", "step"] } },
       { x: -4.95, y: 0.55, z: 10.65, symbol: "back", route: { count: 4, action: "step", pattern: ["step", "punch", "punch", "step"] } },
       { x: -0.9, y: 1.1, z: 20.5, symbol: "left", route: { count: 5, action: "step", pattern: ["step", "punch", "step", "punch", "step"] } },
+    ],
+  }),
+  expedition("Uçurtma Çayırı", "meadow", [
+    island(0, 0, 1.9, 14.4, 13.8),
+    island(-1.45, 0.55, 12.4, 8.8, 6.5),
+    island(2.8, 1.15, 20.6, 8.6, 7.3),
+    rock(5.1, 0.85, 9.45, 2.8, 2.7),
+    rock(6.95, 1.55, 12.6, 3.1, 2.9),
+  ], [
+    point(0, 0.95, 3.8), point(-1.45, 1.5, 12.4), point(2.8, 2.1, 20.6), point(6.95, 2.5, 12.6),
+  ], point(2.8, 1.15, 22.95), 3, {
+    friend: "puskul", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -2.6, y: 0, z: 5.75, symbol: "right", route: { count: 3, action: "punch", pattern: ["punch", "step", "punch"] } },
+      { x: 3.3, y: 0, z: 5.75, symbol: "right", route: { count: 3, action: "step", pattern: ["step", "punch", "step"] } },
+      { x: 1.05, y: 0.55, z: 13.85, symbol: "forward", route: { count: 4, action: "step", pattern: ["step", "step", "punch", "punch"] } },
+    ],
+  }),
+  expedition("Rüzgâr Terasları", "terraces", [
+    island(0, 0, 1.5, 14, 13),
+    island(2.25, 0.8, 12.1, 9.2, 6.8),
+    island(-1.5, 1.5, 20.8, 9.2, 7.5),
+    rock(-4.4, 0.8, 9.35, 2.8, 2.9),
+    rock(-6.3, 1.6, 12.4, 3, 3.1),
+  ], [
+    point(0, 0.95, 3.8), point(2.25, 1.75, 12.1), point(-1.5, 2.45, 20.8), point(-6.3, 2.55, 12.4),
+  ], point(-1.5, 1.5, 23.25), 3, {
+    friend: "seksek", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -2.7, y: 0, z: 5.85, symbol: "back", route: { count: 4, action: "step", pattern: ["step", "punch", "step", "step"] } },
+      { x: -0.4, y: 0.8, z: 13.2, symbol: "left", route: { count: 5, action: "punch", pattern: ["punch", "step", "punch", "punch", "step"] } },
+      { x: 3.25, y: 0, z: 5.5, symbol: "back", route: { count: 4, action: "step", pattern: ["step", "step", "punch", "step"] } },
+      { x: 1.25, y: 1.5, z: 21.15, symbol: "forward", route: { count: 4, action: "punch", pattern: ["punch", "step", "punch", "step"] } },
+    ],
+  }),
+  expedition("Bulut Postanesi", "post", [
+    island(0, 0, 1.6, 14.4, 13.6),
+    island(-1.1, 0.55, 12.4, 10.2, 7.5),
+    island(2.15, 1.2, 20.75, 9.5, 7.4),
+    island(-1.4, 1.85, 28.4, 9.2, 7.6),
+    rock(5.7, 0.75, 9.3, 3, 2.8),
+    rock(7.45, 1.55, 12.45, 3, 3),
+  ], [
+    point(0, 0.95, 3.8), point(-1.1, 1.5, 12.4), point(2.15, 2.15, 20.75),
+    point(-1.4, 2.8, 28.4), point(7.45, 2.5, 12.45),
+  ], point(-1.4, 1.85, 30.9), 4, {
+    friend: "zarf", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -2.65, y: 0, z: 5.1, symbol: "forward", route: { count: 3, action: "step", pattern: ["step", "step", "punch"] } },
+      { x: -3.55, y: 0.55, z: 13.2, symbol: "left", route: { count: 4, action: "step", pattern: ["step", "punch", "punch", "step"] } },
+      { x: 2.15, y: 0.55, z: 14, symbol: "left", route: { count: 4, action: "step", pattern: ["step", "punch", "step", "punch"] } },
+      { x: -0.5, y: 1.2, z: 21.4, symbol: "right", route: { count: 6, action: "step", pattern: ["step", "punch", "punch", "step", "punch", "punch"] } },
     ],
   }),
 ];

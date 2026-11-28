@@ -1,4 +1,13 @@
 import {
+  fieldMouse,
+  hare,
+  stork,
+  isPostVoyage,
+  postStation,
+  mailLandmark,
+  mailSignals,
+} from "./postMesh";
+import {
   crab,
   pearlDiverKit,
   puffin,
@@ -236,7 +245,10 @@ function friend(
   else if (name === "hilal") bat(mesh, time);
   else if (name === "kiskac") crab(mesh, time);
   else if (name === "inci") otter(mesh, time, waving, true);
-  else puffin(mesh, time);
+  else if (name === "yel") puffin(mesh, time);
+  else if (name === "puskul") fieldMouse(mesh, time);
+  else if (name === "seksek") hare(mesh, time);
+  else stork(mesh, time);
   const s = Math.sin(yaw),
     c = Math.cos(yaw);
   for (let i = start; i < mesh.length; i += 6) {
@@ -385,18 +397,26 @@ function instrument(
 ) {
   const { x, y, z, symbol } = mark;
   const night = isNightVoyage(biome),
-    coast = isTideVoyage(biome);
-  markBase(mesh, mark, done, ready && ((!night && !coast) || routeCount > 0));
-  if (mark.route && (night || coast)) {
-    const drawStation = coast ? tideStation : nightStation;
-    drawStation(
-      mesh,
-      mark,
-      biome,
-      done ? mark.route.count : ready ? routeCount : 0,
-      done,
-      time,
-    );
+    coast = isTideVoyage(biome),
+    mail = isPostVoyage(biome);
+  markBase(
+    mesh,
+    mark,
+    done,
+    ready && ((!night && !coast && !mail) || routeCount > 0),
+  );
+  if (mark.route && (night || coast || mail)) {
+    const completed = done ? mark.route.count : ready ? routeCount : 0;
+    if (mail) postStation(mesh, mark, biome, completed, done, time, index);
+    else
+      (coast ? tideStation : nightStation)(
+        mesh,
+        mark,
+        biome,
+        completed,
+        done,
+        time,
+      );
   } else if (mark.route) {
     routeStation(
       mesh,
@@ -530,7 +550,7 @@ export function storyCharactersAndMarks(
   mesh: Mesh,
   world: SkyWorld,
   time: number,
-  rescueElapsed = 30,
+  finaleElapsed = 30,
 ) {
   const story = world.stage.story;
   if (!story) return;
@@ -581,7 +601,9 @@ export function storyCharactersAndMarks(
     );
   } else if (
     active === story.marks.length &&
-    (isNightVoyage(world.stage.biome) || isTideVoyage(world.stage.biome))
+    (isNightVoyage(world.stage.biome) ||
+      isTideVoyage(world.stage.biome) ||
+      isPostVoyage(world.stage.biome))
   ) {
     const { x, y, z } = world.stage.beacon;
     friend(
@@ -661,8 +683,10 @@ export function storyCharactersAndMarks(
         );
       }
     }
-  } else if (isTideVoyage(world.stage.biome))
-    shoreSignals(mesh, world, time, rescueElapsed);
+  } else if (isPostVoyage(world.stage.biome))
+    mailSignals(mesh, world, time, finaleElapsed);
+  else if (isTideVoyage(world.stage.biome))
+    shoreSignals(mesh, world, time, finaleElapsed);
   else if (isNightVoyage(world.stage.biome)) nightSignals(mesh, world, time);
   else if (story.marks[0]?.route) seedSignals(mesh, world, time);
   else voyageSignals(mesh, world, active, time);
@@ -784,7 +808,8 @@ export function storyLandmark(mesh: Mesh, stage: Stage) {
           "#aa916c",
         );
     }
-  } else if (isTideVoyage(stage.biome)) shoreLandmark(mesh, stage);
+  } else if (isPostVoyage(stage.biome)) mailLandmark(mesh, stage);
+  else if (isTideVoyage(stage.biome)) shoreLandmark(mesh, stage);
   else if (isNightVoyage(stage.biome)) nightLandmark(mesh, stage);
   else if (stage.story.marks[0]?.route) seedLandmark(mesh, stage);
   else voyageLandmark(mesh, stage);

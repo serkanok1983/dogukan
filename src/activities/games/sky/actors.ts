@@ -362,6 +362,9 @@ const WALL_MATERIALS: Record<
   Stage["biome"],
   readonly [string, string, string, string, string]
 > = {
+  meadow: ["#889678", "#c2bc8e", "#99a181", "#a9b18b", "#959b7f"],
+  terraces: ["#948774", "#c3b18a", "#ab9880", "#b3a488", "#9e8f7c"],
+  post: ["#80918b", "#babc9d", "#94a49b", "#a7afa1", "#8a9b92"],
   tide: ["#77918b", "#bcb79a", "#88a099", "#a6aba0", "#849b92"],
   nacre: ["#817f94", "#c3b2be", "#9290a6", "#a9a0b2", "#8b899e"],
   chime: ["#7f828b", "#baa99a", "#97969c", "#a6a29c", "#8a8a92"],

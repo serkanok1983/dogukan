@@ -17,8 +17,8 @@ import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
 import {
   compareArrows, FIRST_VOYAGE_STAGE, friendDialogue, GARDEN_ARRIVAL, HARBOR_ARRIVAL, islandMessage,
-  MOON_ARRIVAL, MOON_VOYAGE_STAGE, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE,
-  TIDE_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME,
+  KITE_VOYAGE_STAGE, MOON_ARRIVAL, MOON_VOYAGE_STAGE, nearbySign, NORTH_VOYAGE_STAGE, POLAR_ARRIVAL, SEED_VOYAGE_STAGE,
+  TIDE_ARRIVAL, TIDE_VOYAGE_STAGE, VOYAGE_ENDING, VOYAGE_HOME,
 } from "./dialogue";
 import { createSkyRenderer } from "./render";
 import { SkyStageSelection } from "./stageSelection";
@@ -146,6 +146,7 @@ function nextButton(index: number) {
   if (index === SEED_VOYAGE_STAGE - 1) return "Mavi ile deltaya git";
   if (index === MOON_VOYAGE_STAGE - 1) return "Kıvıl ile koruya git";
   if (index === TIDE_VOYAGE_STAGE - 1) return "Kıskaç ile iskeleye git";
+  if (index === KITE_VOYAGE_STAGE - 1) return "Püskül ile çayıra git";
   return index === STAGES.length - 1 ? "Yeniden oyna" : "Sıradaki adaya uç";
 }
 
@@ -342,6 +343,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       const milestone = {
         [NORTH_VOYAGE_STAGE - 1]: HARBOR_ARRIVAL, [SEED_VOYAGE_STAGE - 1]: POLAR_ARRIVAL,
         [MOON_VOYAGE_STAGE - 1]: GARDEN_ARRIVAL, [TIDE_VOYAGE_STAGE - 1]: MOON_ARRIVAL,
+        [KITE_VOYAGE_STAGE - 1]: TIDE_ARRIVAL,
       }[w.stageIndex];
       const line = last ? VOYAGE_ENDING : milestone ?? `${w.stage.name} feneri yanıyor!`;
       const builtNow = w.built - builtBefore;
@@ -380,6 +382,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
   const stage = STAGES[hud.index];
   const friend = stage.story && friendDialogue(stage.story, hud.storyCount, hud.routeCount);
   const currentRoute = stage.story?.marks[hud.storyCount]?.route;
+  const mailTaskDone = hud.index >= KITE_VOYAGE_STAGE && hud.storyCount === stage.story?.marks.length;
   const last = hud.index === STAGES.length - 1;
   const discovery = last ? VOYAGE_HOME : islandMessage(hud.index);
   const canBuild = hud.near && hud.inventory > 0;
@@ -431,11 +434,16 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       </div>}
       {active && <>
         {stage.story && friend && <div className="gf-sky-friend" role="group" aria-label="Arkadaş görevi">
-          <button type="button" aria-label="Arkadaşını dinle" onClick={() => speak(`${friend.intro} ${friend.hint}`)}>
+          <button type="button" aria-label="Arkadaşını dinle" onClick={() => {
+            const w = world.current;
+            const sign = w.stageIndex >= KITE_VOYAGE_STAGE && w.stage.story && currentRoute
+              ? nearbySign(w.stage.story, w.player) : undefined;
+            speak(sign ? `${sign} Görevimizi hatırlayalım. ${friend.hint}` : `${friend.intro} ${friend.hint}`);
+          }}>
             <span className="gf-sky-portrait" aria-hidden>{friend.portrait}</span>
             <span>{friend.name}<span className="gf-sky-ear" aria-hidden> 🔊</span></span>
             <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}${currentRoute ? `. Bu işarette ${hud.routeCount}/${currentRoute.count} hareket` : ""}`}>
-              {stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined}
+              {mailTaskDone ? <span aria-hidden>✓</span> : stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined}
                 data-current={hud.index >= TIDE_VOYAGE_STAGE && i === hud.storyCount || undefined} data-lit={i < hud.storyCount}>
                 {{ left: "←", right: "→", forward: "↑", back: "↓", bell: "♪", moon: "☾", sun: "☀", one: "⚀", two: "⚁", three: "⚂", star: "★" }[mark.symbol]}
                 {mark.route && <span className="gf-sky-beats">
@@ -443,8 +451,9 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
                 </span>}
               </b>)}
             </span>
-            {currentRoute?.pattern && <span className="gf-sky-pattern" aria-hidden="true">
-              {currentRoute.pattern.map((action, i) => <i key={i} data-done={i < hud.routeCount} data-next={i === hud.routeCount}>
+            {currentRoute?.pattern && <span className="gf-sky-pattern" data-six={currentRoute.count === 6 || undefined} aria-hidden="true">
+              {currentRoute.pattern.map((action, i) => <i key={i} data-action={hud.index >= KITE_VOYAGE_STAGE ? action : undefined}
+                data-done={i < hud.routeCount} data-next={i === hud.routeCount}>
                 {action === "step" ? "👣" : "👊"}
               </i>)}
             </span>}

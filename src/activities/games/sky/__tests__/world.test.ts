@@ -9,6 +9,7 @@ const mainRouteJumps = [
   [7.1, 14.45], [7.1, 14, 21], [7.1, 14.2],
   [7.55, 14.15], [7.1, 14.4], [7.1, 15.25, 22.85],
   [8.25, 15.55], [7.1, 14.7], [7.7, 14.6, 22.55],
+  [7.9, 14.8], [7.1, 14.65], [7.5, 15.3, 23.65],
 ];
 
 function walkTo(world: SkyWorld, target: Vec3, jumpAtZ?: number) {
@@ -30,11 +31,11 @@ function helpFriendOnBank(world: SkyWorld, index: number) {
   if (!story) return;
   for (const [i, mark] of story.marks.entries()) {
     if (world.storyDone[i] || (mark.route && i !== world.storyDone.indexOf(false))) continue;
-    // İnci sends the bear back over the first gap to the four-dot shell.
-    const returnToFirstBank = story.friend === "inci" && index === 1 && i === 2;
+    // The next mark can send the bear back over a gap it already crossed.
+    const returnToFirstBank = index === 1 && i > 0 && mark.y === world.stage.platforms[0].y;
     if (returnToFirstBank) {
       walkTo(world, world.stage.crystals[1]);
-      walkTo(world, { x: 1.6, y: 0.7, z: 10 });
+      walkTo(world, { x: 1.6, y: world.stage.platforms[1].y, z: 10 });
       expect(walkTo(world, { x: 0, y: 0, z: 6 }, -Infinity)).not.toContain("respawn");
     } else if (mark.y !== world.stage.platforms[index].y) continue;
     walkTo(world, mark);
@@ -429,7 +430,7 @@ describe("Gök Adaları arkadaş görevleri", () => {
     expect(w.storyDone).toEqual([true, true, true]);
   });
 
-  it.each([6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17])("%i adasında köprü ve fener tamam olsa bile arkadaşın görevi beklenir", index => {
+  it.each(STAGES.flatMap((_, index) => index >= 6 ? [index] : []))("%i adasında köprü ve fener tamam olsa bile arkadaşın görevi beklenir", index => {
     const w = createWorld(index);
     const launches = mainRouteJumps[index];
     for (let i = 0; i < w.stage.bridge.length; i++) {
@@ -631,6 +632,9 @@ describe("Gök Adaları yön ve tekrar görevleri", () => {
     [15, ["forward:BA", "forward:ABA", "right:BBA"]],
     [16, ["back:ABA", "left:BAAB", "back:AABB", "forward:BAB"]],
     [17, ["right:ABA", "forward:BABA", "back:ABBA", "left:ABABA"]],
+    [18, ["right:BAB", "right:ABA", "forward:AABB"]],
+    [19, ["back:ABAA", "left:BABBA", "back:AABA", "forward:BABA"]],
+    [20, ["forward:AAB", "left:ABBA", "left:ABAB", "right:ABBABB"]],
   ] as const)("%i adasının her okunda nokta sayısı ve hareket sırası eşleşir", (index, expected) => {
     const { marks } = STAGES[index].story!;
     const actual = marks.map(({ symbol, route }) => {
@@ -689,6 +693,85 @@ describe("Gök Adaları yön ve tekrar görevleri", () => {
     expect(walkTo(w, lastMark).slice(-2)).toEqual(["storyStep", "win"]);
     expect(w.storyDone).toEqual([true, true, true, true]);
     expect(w.routeCount).toBe(0);
+  });
+
+  it("Püskül'de iki sağ üçlüden diğerine basmak doğru hareket olsa da makarayı ilerletmez", () => {
+    const w = createWorld(18);
+    const [first, other] = w.stage.story!.marks;
+    walkTo(w, first);
+    expect(punch(w)).toContain("routeBeat");
+    expect(walkTo(w, other)).toContain("storyMiss");
+    expect(w.routeCount).toBe(1);
+    expect(walkTo(w, first)).toContain("routeBeat");
+    expect(w.routeCount).toBe(2);
+    expect(punch(w)).toContain("storyStep");
+    expect(w.storyDone).toEqual([true, false, false]);
+  });
+
+  it("Seksek'in eş sayıdaki geri okları ilk basışla başlar ama doğru ikinci eylem yalnız kendi işaretinde sayılır", () => {
+    const w = createWorld(19);
+    const [first, , twin] = w.stage.story!.marks;
+    expect(walkTo(w, twin)).toContain("storyMiss");
+    expect(walkTo(w, first)).toContain("routeBeat");
+    expect(walkTo(w, twin)).toContain("storyMiss");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(1);
+    expect(walkTo(w, first)).toContain("storyMiss");
+    expect(punch(w)).toContain("routeBeat");
+    expect(w.routeCount).toBe(2);
+    expect(w.storyDone).toEqual([false, false, false, false]);
+  });
+
+  it("Zarf'ın sol dörtlüleri ilk iki harekette aynı kalır; son ABB ritmini iki defa çalınca fener tamamlanır", () => {
+    const w = createWorld(20, 2);
+    const [first, middle, high, far] = w.stage.crystals;
+    const [, left, otherLeft, six] = w.stage.story!.marks;
+    walkTo(w, first);
+    helpFriendOnBank(w, 0);
+    walkTo(w, middle, 7.5);
+    expect(walkTo(w, left)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(walkTo(w, otherLeft)).toContain("storyMiss");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(2);
+    walkTo(w, left);
+    expect(punch(w)).toContain("routeBeat");
+    walkTo(w, middle);
+    expect(walkTo(w, left)).toContain("storyStep");
+    expect(walkTo(w, otherLeft)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    walkTo(w, middle);
+    expect(walkTo(w, otherLeft)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyStep");
+    expect(w.storyDone).toEqual([true, true, true, false]);
+    walkTo(w, middle);
+    walkTo(w, high, 15.3);
+    expect(walkTo(w, six)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(stepWorld(w, idle, 0.1)).not.toContain("routeBeat");
+    expect(w.routeCount).toBe(2);
+    expect(punch(w)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(3);
+    walkTo(w, high);
+    expect(walkTo(w, six)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(stepWorld(w, idle, 0.1)).not.toContain("storyStep");
+    expect(w.routeCount).toBe(5);
+    walkTo(w, high);
+    walkTo(w, far, 23.65);
+    walkTo(w, w.stage.station);
+    for (let span = 0; span < w.stage.bridge.length; span++) stepWorld(w, { ...idle, build: true }, frame);
+    expect(walkTo(w, w.stage.beacon)).toContain("beaconCollect");
+    expect(w).toMatchObject({ routeCount: 5, built: 4, won: false, lives: 2 });
+    walkTo(w, w.stage.station);
+    walkTo(w, { x: 0, y: 1.85, z: 25.65 });
+    expect(walkTo(w, { x: 1.6, y: 1.2, z: 23 }, -Infinity)).toContain("jump");
+    expect(walkTo(w, six)).toContain("storyMiss");
+    expect(w.routeCount).toBe(5);
+    expect(punch(w).slice(-2)).toEqual(["storyStep", "win"]);
+    expect(w.routeCount).toBe(0);
+    expect(stepWorld(w, idle, frame)).toEqual([]);
   });
 });
 

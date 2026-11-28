@@ -39,6 +39,48 @@ type Palette = {
   skyStyle?: "dusk" | "stars" | "aurora";
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  meadow: {
+    turf: "#a9ba7c",
+    grass: "#c5ca8a",
+    tuft: "#8fa677",
+    lip: "#89986c",
+    stone: "#ae9c7f",
+    dark: "#748675",
+    vein: "#cab58c",
+    leaf: "#78946a",
+    tip: "#b4bd81",
+    flower: "#efc88a",
+    sky: "#80b9bf",
+    horizon: "#eee1b9",
+  },
+  terraces: {
+    turf: "#ada67d",
+    grass: "#c5b98a",
+    tuft: "#9a9977",
+    lip: "#93886e",
+    stone: "#a78a75",
+    dark: "#786f73",
+    vein: "#c8aa8b",
+    leaf: "#889278",
+    tip: "#b8aa83",
+    flower: "#e4c58f",
+    sky: "#99a5bb",
+    horizon: "#e7c6a5",
+  },
+  post: {
+    turf: "#9eafa2",
+    grass: "#b6c1aa",
+    tuft: "#899c95",
+    lip: "#7d938a",
+    stone: "#929494",
+    dark: "#677a83",
+    vein: "#c0a493",
+    leaf: "#698b80",
+    tip: "#acc0a5",
+    flower: "#dbb58c",
+    sky: "#8da6c1",
+    horizon: "#f0d0b2",
+  },
   tide: {
     turf: "#b5b38f",
     grass: "#cac39a",
@@ -475,7 +517,48 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "tide") {
+    if (stage.biome === "meadow") {
+      for (let j = 0; j < 3; j++) {
+        const h = 0.3 + height * 0.13 + j * 0.06;
+        prism(
+          mesh,
+          px + j * 0.17,
+          y,
+          pz + (j % 2) * 0.2,
+          0.029,
+          h,
+          0.022,
+          p.leaf,
+          5,
+        );
+        prism(
+          mesh,
+          px + j * 0.17,
+          y + h,
+          pz + (j % 2) * 0.2,
+          0.12,
+          0.08,
+          0.105,
+          j % 2 ? "#f0d4a1" : "#e6a494",
+          6,
+        );
+      }
+    } else if (stage.biome === "terraces") {
+      for (let j = 0; j < 3; j++)
+        box(
+          mesh,
+          px,
+          y + j * 0.15,
+          pz,
+          0.8 - j * 0.16,
+          0.15,
+          0.72 - j * 0.15,
+          j % 2 ? p.stone : p.vein,
+        );
+    } else if (stage.biome === "post") {
+      box(mesh, px, y, pz, 0.14, 0.68, 0.14, "#8e7968");
+      box(mesh, px, y + 0.68, pz, 0.31, 0.09, 0.27, "#b89b79");
+    } else if (stage.biome === "tide") {
       reeds(mesh, px, y, pz, height * 0.31);
     } else if (stage.biome === "nacre") {
       for (let j = 0; j < 3; j++) {
@@ -952,7 +1035,7 @@ export function movingWorld(
   world: SkyWorld,
   time: number,
   cameraYaw: number,
-  rescueElapsed = 30,
+  finaleElapsed = 30,
 ): Mesh {
   const mesh: Mesh = [];
   const s = world.stage,
@@ -1032,7 +1115,7 @@ export function movingWorld(
       world.won ? "#fff3a4" : world.beaconCollected ? "#e7b979" : "#6eaea2",
       8,
     );
-  storyCharactersAndMarks(mesh, world, time, rescueElapsed);
+  storyCharactersAndMarks(mesh, world, time, finaleElapsed);
   healingHeart(mesh, world, time, cameraYaw);
   expeditionTargets(mesh, world, time, cameraYaw);
   bear(mesh, world, time);

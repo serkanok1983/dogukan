@@ -1,28 +1,65 @@
 import { numberWord } from "@/activities/engine/numbers";
-import { routeActionAt, type IslandStory, type StoryMark } from "./story";
+import { routeActionAt, type IslandStory, type RouteAction, type StoryMark, type StoryRoute } from "./story";
+import type { Vec3 } from "./world";
 
 export const HARBOR_ARRIVAL = "Yıldız vapuru eve döndü!";
 export const POLAR_ARRIVAL = "Kutup Feneri yeniden yandı!";
 export const GARDEN_ARRIVAL = "Şafak Bahçesi çiçek açtı!";
 export const MOON_ARRIVAL = "Ay Atlası ışıldadı!";
-export const VOYAGE_ENDING = "Yavrular denize ulaştı!";
-export const VOYAGE_HOME = "Kumda üç küçük iz kaldı. Üç yavru da köpükleri aştı, şimdi yan yana yüzüyorlar. Lila suyun içinden sana el sallıyor!";
+export const TIDE_ARRIVAL = "Yavrular denize ulaştı!";
+export const VOYAGE_ENDING = "Mektuplar havalandı!";
+export const VOYAGE_HOME = "Gökte üç uçurtma, her birinin altında bir mektup! Biri Kıskaç'a, biri İnci'ye, biri de Hilal'e gidiyor. Lila'nın resmini açınca üç yavruyu yan yana yüzerken görecekler.";
 export const FIRST_VOYAGE_STAGE = 3;
 export const NORTH_VOYAGE_STAGE = 6;
 export const SEED_VOYAGE_STAGE = 9;
 export const MOON_VOYAGE_STAGE = 12;
 export const TIDE_VOYAGE_STAGE = 15;
+export const KITE_VOYAGE_STAGE = 18;
 
 const arrows: Partial<Record<StoryMark["symbol"], { name: string; toward: string }>> = {
   left: { name: "sol", toward: "Sola" }, right: { name: "sağ", toward: "Sağa" },
   forward: { name: "ileri", toward: "İleri" }, back: { name: "geri", toward: "Geri" },
 };
 
+const ordinals = ["İlk", "İkinci", "Üçüncü", "Dördüncü", "Beşinci", "Altıncı"];
+const picture = (action: RouteAction) => action === "step" ? "ayak izi" : "yumruk";
+
+function firstDifference(first: StoryRoute, second: StoryRoute) {
+  for (let i = 0; i < first.count; i++) {
+    if (routeActionAt(first, i) !== routeActionAt(second, i)) return i;
+  }
+  return -1;
+}
+
+/** Read the physical sign the child approached, including its full left-to-right sequence. */
+export function nearbySign(story: IslandStory, player: Vec3) {
+  let nearest: StoryMark | undefined;
+  let reach = 2.45;
+  for (const mark of story.marks) {
+    const distance = Math.hypot(player.x - mark.x, player.z - mark.z);
+    if (Math.abs(player.y - mark.y) < 0.7 && distance <= reach) {
+      nearest = mark;
+      reach = distance;
+    }
+  }
+  if (!nearest?.route?.pattern) return;
+  const direction = arrows[nearest.symbol];
+  if (!direction) return;
+  const pictures = nearest.route.pattern.map(picture);
+  return `Yanındaki ${direction.name} okta ${numberWord(nearest.route.count)} nokta var. Soldan sağa ${pictures.join(", ")} görünüyor.`;
+}
+
 export function compareArrows(touched?: StoryMark, wanted?: StoryMark): string | undefined {
   if (!touched?.route || !wanted?.route || touched === wanted) return;
   const here = arrows[touched.symbol]?.name, next = arrows[wanted.symbol]?.name;
   if (!here || !next) return;
   const dots = numberWord(touched.route.count);
+  if (here === next && touched.route.count === wanted.route.count) {
+    const beat = firstDifference(wanted.route, touched.route);
+    if (beat < 0) return;
+    const seen = picture(routeActionAt(touched.route, beat)), needed = picture(routeActionAt(wanted.route, beat));
+    return `İki okta da ${dots} nokta var. ${ordinals[beat]} resme bak. Burada ${seen} var. Aradığın resim ${needed}.`;
+  }
   if (here === next) return `İkisi de ${here} ok. Bu okta ${dots} nokta var. Aradığın okta ${numberWord(wanted.route.count)} nokta var.`;
   if (touched.route.count === wanted.route.count) return `İkisinde de ${dots} nokta var. Bu ${here} ok. Şimdi ${next} oku bul.`;
   return `Bu ${dots} noktalı ${here} ok. Sıradaki ${numberWord(wanted.route.count)} noktalı ${next} ok.`;
@@ -163,6 +200,44 @@ const FRIENDS = {
     steps: ["İlk çanın sesi kumsala ulaştı!", "İkinci çan da çınladı!", "Üçüncü çana dalgalar eşlik ediyor!", "Son çan çaldı! Yavrular kıyıda!"],
     done: "Kumlardaki minik izleri görüyor musun? Son fenere gel, kıyıya birlikte bakalım.",
   },
+  puskul: {
+    name: "Püskül", portrait: "🐭",
+    intro: "Ben tarla faresi Püskül. Lila üç mektup çizmiş. Gel, her mektup için bir uçurtma hazırlayalım!",
+    goals: ["Sağda önce vur", "Sağda önce bas", "Dört noktalı ileri ok"],
+    hints: [
+      "İki sağ okta da üç nokta var. İlk resmi yumruk olanı seç. Vur, bas, vur. Tabelaya yaklaşıp bana dokunursan resimlerini okurum.",
+      "Öteki sağ oka git. İlk resmi ayak izi. Bas, vur, bas.",
+      "Dört noktalı ileri oku bul. Önce iki kez bas, sonra iki kez vur.",
+    ],
+    steps: ["İlk uçurtmanın ipi açıldı!", "İkinci uçurtmanın kuyruğu hazır!", "Üç uçurtmanın da ipi hazır!"],
+    done: "İpleri çözdük ama uçurtmalar çimenlerde yatıyor. Şu teraslarda rüzgâr var. Oraya gidelim!",
+  },
+  seksek: {
+    name: "Seksek", portrait: "🐇",
+    intro: "Ben dağ tavşanı Seksek. Kulaklarımda rüzgârın sesini duyuyorum. Şu dört kanadı çevirirsek uçurtmalar yükselir!",
+    goals: ["İkinci resim yumruk", "Beş noktalı sol ok", "İki ayak iziyle başla", "Dört noktalı ileri ok"],
+    hints: [
+      "İki geri ok da dört noktalı. İkisi de ayak iziyle başlıyor. İkinci resmi yumruk olanı bul. Bas, vur, bas, bas.",
+      "Bir sonraki terasa çık. Beş noktalı sol okta vur, bas, vur, vur, bas.",
+      "İlk terasa geri dön. Bu kez iki ayak iziyle başlayan geri oku bul. Bas, bas, vur, bas.",
+      "Yukarıdaki dört noktalı ileri oku bul. Vur, bas. Bir kez daha vur, bas.",
+    ],
+    steps: ["İlk kanat rüzgârı yakaladı!", "İkinci kanat dönüyor!", "Üçüncü kanat da döndü!", "Rüzgâr postaneye ulaştı!"],
+    done: "Bak, postanenin bayrağı dalgalanıyor! Mektupları leylek Zarf'a götürelim.",
+  },
+  zarf: {
+    name: "Zarf", portrait: "✉️",
+    intro: "Ben leylek Zarf. Üç mektubu uçurtmalarına taktım. Mandalları sırayla aç, haber gökten gitsin!",
+    goals: ["Üç noktalı ileri ok", "Üçüncü resim yumruk", "Üçüncü resim ayak izi", "Altı noktalı sağ ok"],
+    hints: [
+      "Üç noktalı ileri oku bul. İki kez bas, bir kez vur.",
+      "İki sol okta da dört nokta var. Üçüncü resmi yumruk olanı bul. Bas, vur, vur, bas.",
+      "Öteki sol oka geç. Üçüncü resmi ayak izi. Bas, vur, bas, vur.",
+      "Altı noktalı sağ oku bul. Üç hareketi iki kez yapacağız. Bas, vur, vur. Bas, vur, vur!",
+    ],
+    steps: ["İlk mandal açıldı!", "İkinci mandal da açık!", "Mektuplar rüzgârı bekliyor!", "Uçurtmalar göğe yükseldi!"],
+    done: "Fenerde buluşalım. Oradan üç mektubun da uçuşunu görebiliriz!",
+  },
 } as const;
 
 export function friendDialogue(story: IslandStory, count: number, routeCount: number) {
@@ -178,6 +253,11 @@ export function friendDialogue(story: IslandStory, count: number, routeCount: nu
       goal = `Şimdi ${move}`;
       const order = route.pattern.slice(routeCount).map(action => action === "step" ? "Bas" : "Vur");
       hint = `${numberWord(route.count)} noktalı ${arrow ? `${arrow.name} okta` : "işarette"} kalan hareketleri yap. ${order.join(", ")}.${move === "bas" ? " Üstündeysen zıplayıp in." : ""}`;
+      const twin = story.marks.find(other => other !== mark && other.symbol === mark.symbol && other.route?.count === route.count);
+      if (twin?.route) {
+        const beat = firstDifference(route, twin.route);
+        if (beat >= 0) hint = `${ordinals[beat]} resmi ${picture(routeActionAt(route, beat))} olan oku bul. ${hint}`;
+      }
     } else {
       goal = `${arrow?.toward ?? "Burada"} ${numberWord(route.count - routeCount)} kez daha ${move}`;
       hint = story.actionHints ? `${numberWord(route.count)} noktalı ${arrow ? `${arrow.name} oku` : "işareti"} bul. ${goal}.` : `${goal}.`;
@@ -207,6 +287,9 @@ export function islandMessage(index: number) {
     case 14: return "Ay ışığı bahçedeki beyaz tomurcuğu açtı. Atlas'ta şimdi bir kumsal görünüyor. Yengeç Kıskaç cama tık tık vurdu. “Lila'nın yavruları yumurtadan çıkıyor. Gel, sana kıyıyı göstereyim!”";
     case 15: return "Su yükselince üç şamandıra da yüzmeye başladı. Kıskaç seni kuru yoldan bir mağaraya götürdü. İçeride su samuru İnci, avucundaki sedefi aya tutuyor.";
     case 16: return "Ay ışığı son aynadan sekip kayalığa düştü. Deniz papağanı Yel gagasındaki çanı bıraktı. “Kumsalda bir kabuk çatladı! Gel, öbür çanları da hazırlayalım.”";
+    case 17: return "Üç yavru köpükleri aştı. Lila, onları yan yana yüzerken çizip sana üç mektup uzattı. Çimenlerden iki küçük kulak göründü. “Ben Püskül! Mektupları uçurtmayla yollayalım mı?”";
+    case 18: return "Püskül ipleri topladı. Uçurtmanın kuyruğu, taş teraslara doğru uzandı. Dağ tavşanı Seksek bir kayanın üstüne sıçradı. “İpler sizde, rüzgâr bende!”";
+    case 19: return "Dört kanat birden dönünce bulutun içinden kırmızı bir posta kutusu göründü. Leylek Zarf kapağını gagasıyla kaldırdı. “Üç uçurtmaya üç mektup! Tam vaktinde geldiniz.”";
     default: return "";
   }
 }
