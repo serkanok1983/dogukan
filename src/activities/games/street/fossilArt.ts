@@ -286,6 +286,16 @@ function dinosaur(c: Brush, s: Street, e: Dino) {
     );
     c.stroke();
   }
+  if (e.windup > 0 && e.windup <= 0.32) {
+    c.fillStyle = "#ffdf76";
+    c.beginPath();
+    c.moveTo(x, y - 94 * scale);
+    c.lineTo(x + 7 * scale, y - 83 * scale);
+    c.lineTo(x, y - 72 * scale);
+    c.lineTo(x - 7 * scale, y - 83 * scale);
+    c.closePath();
+    c.fill();
+  }
   c.save();
   c.translate(x, y);
   c.scale(scale * e.direction, scale);

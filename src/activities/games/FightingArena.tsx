@@ -6,7 +6,7 @@ import { createGameJuice } from "@/lib/gameJuice";
 import { useGameActive, useGameBoot } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { playActionCue } from "./actionAudio";
 import { getPlayerId } from "@/lib/auth";
 import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
@@ -30,6 +30,8 @@ import {
   makeFighter,
   overlap,
   startAttack,
+  readGuard,
+  takePerfectGuard,
   startThrow,
   type AttackId,
   type CharacterId,
@@ -137,7 +139,6 @@ export function FightingArena() {
       koCinematic.current = { active: false, t: 0, maxT: 110, victimId: "cpu", zoom: 1 };
       comboDisplay.current = 0;
       announceRef.current = roundAnnounce(r);
-      speak(`${r}. raunt. Başla!`);
       announceTRef.current = 90;
       roundActiveRef.current = false;
       if (!keepScore) {
@@ -229,11 +230,26 @@ export function FightingArena() {
 
   const applyHit = (atk: AttackId, attacker: Fighter, defender: Fighter, blocked: boolean) => {
     const a = ATTACKS[atk];
+    if (blocked && takePerfectGuard(defender, attacker)) {
+      if (atk !== "fireball") {
+        attacker.hitstun = 18;
+        attacker.state = "hitstun";
+        attacker.attack = null;
+      }
+      defender.vx = 0;
+      scoreRef.current += 35;
+      setScore(scoreRef.current);
+      spawnFloat(defender.x + defender.w / 2, defender.y - 35, "TAM BLOK +35", "#c0fff4");
+      spawnImpactRing(defender.x + defender.w / 2, defender.y + defender.h / 2, "#9cffe7", 48, 18);
+      playActionCue("riposte");
+      comboDisplay.current = 0;
+      return;
+    }
     if (blocked) {
       defender.hitstun = a.blockstun;
       defender.state = "block";
       defender.vx = -attacker.facing * 2.5;
-      sounds.wrong();
+      playActionCue("guard");
       juiceRef.current.burst(defender.x + defender.w / 2, defender.y - 30, "#94a3b8", 8);
       spawnFloat(defender.x, defender.y - 50, "BLOK", "#94a3b8");
       comboDisplay.current = 0;
@@ -245,8 +261,8 @@ export function FightingArena() {
       defender.vx = attacker.facing * a.knockback;
       defender.vy = atk === "hk" ? -4 : -2;
       attacker.comboCount++;
-      comboDisplay.current++;
-      comboShow.current = 40;
+      comboDisplay.current = attacker.isPlayer ? (comboShow.current > 0 ? comboDisplay.current + 1 : 1) : 0;
+      comboShow.current = attacker.isPlayer ? 48 : 0;
       hitStopRef.current = atk === "hk" || atk === "throw" ? 7 : atk === "hp" ? 5 : 3;
       triggerShake(atk === "hk" ? 7.5 : atk === "hp" ? 5.5 : 3.5, atk === "hk" ? 10 : 7);
       juiceRef.current.shakeScreen(atk === "hk" ? 12 : atk === "throw" ? 10 : 6);
@@ -267,7 +283,7 @@ export function FightingArena() {
         spawnFloat(STAGE_W / 2, 80, `${comboDisplay.current} VURUŞ SERİSİ!`, "#f472b6", 1.3);
         juiceRef.current.flashScreen(0.15);
       }
-      sounds.pop();
+      playActionCue("arenaStrike", atk === "hp" || atk === "hk" ? .78 : 1.12);
     }
     if (defender.hp <= 0 && !koCinematic.current.active) {
       triggerKoCinematic(defender, attacker);
@@ -294,7 +310,7 @@ export function FightingArena() {
       "#fff",
     ]);
     spawnImpactRing(defender.x + defender.w / 2, defender.y + defender.h * 0.46, "#a78bfa", 95, 18);
-    sounds.success();
+    playActionCue("arenaStrike", .67);
     attacker.state = "idle";
     attacker.attack = null;
     attacker.throwPartner = null;
@@ -306,7 +322,7 @@ export function FightingArena() {
 
   const tryAttack = useCallback((f: Fighter, atk: AttackId) => {
     if (!startAttack(f, atk)) return;
-    sounds.shoot();
+    playActionCue(atk === "fireball" ? "plasma" : "swing");
   }, []);
 
   const tryThrow = useCallback((f: Fighter, other: Fighter) => {
@@ -383,7 +399,7 @@ export function FightingArena() {
     if (!isCpu) {
       const k = keys.current;
       const awayFrom = (other.x > f.x && k.left) || (other.x < f.x && k.right);
-      f.blockHeld = awayFrom;
+      readGuard(f, awayFrom);
       if (f.blockHeld && f.onGround) {
         f.state = "block";
         f.vx = 0;
@@ -527,7 +543,6 @@ export function FightingArena() {
         setOver(true);
         announceRef.current = "KAZANDIN!";
         setEndText(announceRef.current);
-        speak("Kazandın! Üç raunt bitti.");
       } else {
         roundRef.current++;
         setRound(roundRef.current);
@@ -538,7 +553,6 @@ export function FightingArena() {
       setOver(true);
       announceRef.current = "MAÇ BİTTİ";
       setEndText(announceRef.current);
-      speak("Maç bitti. Bir daha deneyelim mi?");
     }
     koCinematic.current.active = false;
   };
@@ -609,7 +623,10 @@ export function FightingArena() {
             }
           } else if (announceTRef.current > 0) {
             announceTRef.current--;
-            if (announceTRef.current === 0) roundActiveRef.current = true;
+            if (announceTRef.current === 0) {
+              roundActiveRef.current = true;
+              playActionCue("bumper", 1.35);
+            }
           } else {
             timerRef.current = Math.max(0, timerRef.current - 1 / FPS);
             updateFighterEvent(p1.current, cpu.current, false);

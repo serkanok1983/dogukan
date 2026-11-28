@@ -7,7 +7,6 @@ import {
   type RefObject,
   type PointerEventHandler,
 } from "react";
-import { SayButton } from "@/components/SayButton";
 import "./frontiers.css";
 
 export function useMotionPreference() {
@@ -58,7 +57,6 @@ export function FrontierPanel({
           <h2>{name}</h2>
           <p>{status}</p>
         </div>
-        <SayButton size={72} text={`${name}. ${status}. ${hint}. ${help}`} />
       </header>
       <div className="gf-frontier-view">
         <canvas

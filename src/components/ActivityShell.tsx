@@ -43,11 +43,13 @@ const SkyStagePicker = dynamic(() => import("@/activities/games/sky/SkyStagePick
 function JarGate({
   title,
   refill,
+  narrate,
   onStart,
   onMap,
 }: {
   title: string;
   refill: boolean;
+  narrate: boolean;
   onStart: () => void;
   onMap: () => void;
 }) {
@@ -65,6 +67,7 @@ function JarGate({
   if (mode === "map") {
     return (
       <StartCard
+        narrate={narrate}
         emoji="🍯"
         line={JAR_MAP_LINE}
         title={title}
@@ -74,7 +77,7 @@ function JarGate({
     );
   }
   return (
-    <StartCard emoji="🍯" line={VOICE.jarEmpty} title={title} onMap={onMap}>
+    <StartCard narrate={narrate} emoji="🍯" line={VOICE.jarEmpty} title={title} onMap={onMap}>
       <HoneyGate
         onFilled={() => (canStartArcadeNow() ? onStart() : setMode("map"))}
         onMap={onMap}
@@ -118,7 +121,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
   const goMap = () => router.push("/");
 
   const start = () => {
-    unlockAudio();
+    if (!cover) unlockAudio();
     sounds.unlock();
     setStarted(true);
   };
@@ -154,6 +157,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
     if (arcadeClosed && wellbeing.evening) {
       gate = (
         <StartCard
+          narrate={!cover}
           emoji="😴"
           line={VOICE.eveningTile}
           title={title}
@@ -164,6 +168,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
     } else if (arcadeClosed && wellbeing.jarEmpty) {
       gate = (
         <JarGate
+          narrate={!cover}
           title={title}
           refill={wellbeing.honeyRefill}
           onStart={start}
@@ -173,6 +178,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
     } else {
       gate = (
         <StartCard
+          narrate={!cover}
           emoji={emoji}
           line={guide.short ?? guide.intro}
           title={title}
@@ -191,7 +197,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
       inert={wellbeing.blocking || picking}
     >
       <div className="sky-gradient" aria-hidden />
-      <CelebrationProvider>
+      <CelebrationProvider narrate={!cover}>
         <GameSessionProvider
           key={trial.id}
           active={started && !wellbeing.blocking && !sheetOpen}
@@ -217,7 +223,7 @@ export function ActivityShell({ slug, title, children, learning, player }: Props
         <RewardSheet slug={slug} result={result} onRestart={restart} onMap={goMap} />
       )}
       {gate}
-      <NoticeToaster rewardSlug={sheetOpen && slug === "gok-adalari" ? slug : undefined} />
+      <NoticeToaster narrate={!cover} rewardSlug={sheetOpen && slug === "gok-adalari" ? slug : undefined} />
     </div>
     {picking && canPickStage && !wellbeing.blocking && <SkyStagePicker onBack={closePicker} onSelect={playStage} />}
   </>);

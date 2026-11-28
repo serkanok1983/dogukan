@@ -26,6 +26,7 @@ import { useQuests } from "@/lib/quests";
 import { canStartArcadeNow, notifyNaturalPause } from "@/lib/sessionClock";
 import type { WellbeingState } from "@/lib/sessionClock";
 import { getActivityInfo } from "@/lib/worlds";
+import { cabinetCover } from "@/lib/arcade";
 import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { HoneyGate } from "./HoneyGate";
@@ -94,6 +95,7 @@ export function RewardSheet(props: {
   onMap: () => void;
 }) {
   const { slug, result, onRestart, onMap } = props;
+  const narrated = !cabinetCover(slug);
   const wb = useWellbeing();
   const { items } = useQuests();
   const arcade = getActivityInfo(slug)?.kind === "arcade";
@@ -120,10 +122,10 @@ export function RewardSheet(props: {
       if (suggest) markIslandSuggested();
     }
     notifyNaturalPause("run_end");
-    speak(narration);
+    if (narrated) speak(narration);
     const jarLine = variantLine(initialVariant);
-    if (jarLine) speak(jarLine, { interrupt: false });
-    if (suggest) speak(SUGGEST_LINE, { interrupt: false });
+    if (narrated && jarLine) speak(jarLine, { interrupt: false });
+    if (narrated && suggest) speak(SUGGEST_LINE, { interrupt: false });
     if (newStar) {
       sounds.star();
       haptic("win");
@@ -131,7 +133,7 @@ export function RewardSheet(props: {
     const t = setTimeout(() => setCanSkip(true), SKIP_AFTER_MS);
     return () => clearTimeout(t);
     // Bağımlılıkların hepsi açılışta sabitlenir → yalnızca bir kez çalışır.
-  }, [narration, initialVariant, suggest, newStar]);
+  }, [narrated, narration, initialVariant, suggest, newStar]);
 
   /** Sayfa açıkken akşam başladıysa / kavanoz bittiyse düğmeler yeniden seçilir. */
   const switchTo = (next: Variant) => {
@@ -139,7 +141,7 @@ export function RewardSheet(props: {
     setLateVariant(next);
     setGateOpen(false);
     const say = variantLine(next);
-    if (say) speak(say);
+    if (narrated && say) speak(say);
   };
 
   const again = () => {
@@ -184,7 +186,7 @@ export function RewardSheet(props: {
           type="button"
           className="pr-sheet-stage"
           onClick={() => {
-            if (skipped) speak(narration);
+            if (skipped && narrated) speak(narration);
             else if (canSkip) setSkipped(true);
           }}
           aria-label={narration}
@@ -238,7 +240,7 @@ export function RewardSheet(props: {
           <Link
             href={suggestHref}
             className="pr-btn pr-btn--suggest"
-            onClick={() => speak(SUGGEST_LINE)}
+            onClick={narrated ? () => speak(SUGGEST_LINE) : undefined}
           >
             <span aria-hidden>{nextQuest?.emoji ?? "🏝️"}</span> {SUGGEST_LINE}
           </Link>

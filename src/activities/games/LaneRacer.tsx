@@ -7,7 +7,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { playActionCue } from "./actionAudio";
 import { Action, Cabinet, useStreetKeys } from "./street/Cabinet";
 import {
   CIRCUITS,
@@ -21,7 +21,7 @@ import { drawRace } from "./street/rallyArt";
 
 const KEYS = ["ArrowLeft", "ArrowRight", "Space", "KeyA", "KeyD"] as const;
 const INSTRUCTION =
-  "Sol ve sağ düğmeleriyle şerit değiştir. Ekranı yana kaydırarak da dönebilirsin. Rakipleri solla. Yıldızları ve kalkanları topla. Nitro doluyken nitroya ya da boşluk tuşuna bas.";
+  "Sol ve sağ düğmeleriyle şerit değiştir. Ekranı yana kaydırarak da dönebilirsin. Rakibin arkasında kalıp nitro kazan, sonra solla. Yıldızları ve kalkanları topla. Nitro doluyken nitroya ya da boşluk tuşuna bas.";
 
 function instruments(s: Race) {
   return {
@@ -32,7 +32,8 @@ function instruments(s: Race) {
     health: s.body,
     shield: s.shield,
     score: s.score,
-    overtakes: s.passed,
+    draft: s.draft,
+    draftFlash: s.draftFlash,
   };
 }
 
@@ -66,12 +67,12 @@ export function LaneRacer() {
     if (running && !race.current.done) {
       const lane = race.current.lane;
       steer(race.current, dir);
-      if (lane !== race.current.lane) sounds.tap();
+      if (lane !== race.current.lane) playActionCue("gear");
     }
   };
   const turbo = () => {
     if (running && boostRace(race.current)) {
-      sounds.boost();
+      playActionCue("nitro");
       haptic("tick");
       setHud(instruments(race.current));
     }
@@ -92,15 +93,19 @@ export function LaneRacer() {
       events = stepRace(s, frame / 60);
     for (const event of events) {
       switch (event) {
+        case "draft":
+          playActionCue("slipstream");
+          haptic("tick");
+          break;
         case "pass":
-          sounds.coin();
+          playActionCue("overtake");
           break;
         case "hit":
-          sounds.drum(1);
+          playActionCue("skid");
           haptic("hit");
           break;
         case "save":
-          sounds.softWrong();
+          playActionCue("guard");
           break;
         case "star":
           sounds.star();
@@ -114,7 +119,6 @@ export function LaneRacer() {
         case "stage":
           scores.reportLevel(s.stage);
           sounds.levelUp();
-          speak(CIRCUITS[s.stage]);
           break;
         case "win":
         case "out": {
@@ -130,7 +134,6 @@ export function LaneRacer() {
               : "Süre doldu.";
           const message = `${finish} ${s.passed} sollama, ${s.score} puan.`;
           setResult(message);
-          speak(message + " Tekrar oyna.");
           void scores.submitFinal(s.score, { level: won ? 3 : s.stage });
           break;
         }
@@ -143,15 +146,18 @@ export function LaneRacer() {
       void scores.checkMilestone(s.score);
     }
   });
-  const readout = `${hud.stage + 1}/3 · ${CIRCUITS[hud.stage]}`;
-  const details = `${hud.stage + 1}. etap. ${CIRCUITS[hud.stage]}. Hız saatte ${hud.speed} kilometre. ${hud.clock} saniyen var. ${hud.health} can. ${hud.cells} nitro. ${hud.shield ? "Kalkan açık." : ""} ${hud.score} puan. ${hud.overtakes} sollama.`;
+  const readout =
+    hud.draftFlash > 0
+      ? "ϟ İz bonusu +90"
+      : hud.draft > 0
+        ? `Hava koridoru · %${Math.round(hud.draft * 100)}`
+        : `${hud.stage + 1}/3 · ${CIRCUITS[hud.stage]}`;
   return (
     <Cabinet
       canvas={canvas}
       title="Şerit Yarışı"
       readout={readout}
       instruction={INSTRUCTION}
-      details={details}
       records={
         scores.rivalName
           ? `Rekorun ${scores.selfHigh} · ${scores.rivalName} ${scores.rivalHigh}`

@@ -2,17 +2,16 @@
 
 import { useContext, useEffect, useRef, useState } from "react";
 import { numberWord } from "@/activities/engine/numbers";
-import { SayButton } from "@/components/SayButton";
+import { SkyFieldMap } from "./SkyFieldMap";
+import { skySound } from "./skySounds";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
 import { getPlayerId } from "@/lib/auth";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
-import { praise } from "@/lib/praise";
 import { notifyNaturalPause } from "@/lib/sessionClock";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
 import { loadCheckpoint, saveCheckpoint } from "./checkpoint";
 import { freshControls, readSkyInput, SkyActionPad, SkyStick, useCameraDrag, useSkyKeyboard } from "./controls";
 import {
@@ -27,10 +26,10 @@ import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, STARTING
 import "./sky.css";
 
 const NEARBY_HINTS = {
-  crate: { text: "Sandığı aç", say: "Sandığa yaklaş. Yumruk atınca kristal ortaya çıkar." },
-  wall: { text: "Tutamaklara yürü", say: "Tutamaklara doğru yürü. Ayın tırmanacak." },
-  spring: { text: "Yana kaç!", say: "Yana kaç!" },
-  guardian: { text: "Zıpla!", say: "Zıpla!" },
+  crate: { text: "Sandığı aç" },
+  wall: { text: "Tutamaklara yürü" },
+  spring: { text: "Yana kaç!" },
+  guardian: { text: "Zıpla!" },
 };
 
 function isAttackHint(hint: keyof typeof NEARBY_HINTS | null) {
@@ -121,7 +120,7 @@ function aimAt(w: SkyWorld, goal: ReturnType<typeof destination>) {
 }
 
 const TOUCH_HELP = "Çubukla yürü. Sarı düğme zıplatır. Basılı tutarsan uçarsın. Turkuaz düğmeyle yumruk at.";
-const KEY_HELP = "Yön tuşlarıyla yürü. A ile zıpla, basılı tutarak uç. Be tuşuyla yumruk at. Köprüyü E tuşuyla kur.";
+const KEY_HELP = "Yön tuşlarıyla yürü. A ile zıpla, basılı tutarak uç. B tuşuyla yumruk at. Köprüyü E tuşuyla kur.";
 const GLIDE_TIP = "Havadayken bir kez daha bas, kanadını aç!";
 const ICE_TIP = "Buzda ayakların kayar. Kenara yaklaşırken yavaşla!";
 const RETRY_TITLE = "Canların bitti";
@@ -132,13 +131,6 @@ function stageTip(index: number) {
   if (index === 2) return ICE_TIP;
   if (index === 1) return GLIDE_TIP;
   return window.matchMedia("(pointer: coarse)").matches ? TOUCH_HELP : KEY_HELP;
-}
-
-function stageGreeting(w: SkyWorld) {
-  const story = w.stage.story;
-  if (!story) return `${instruction(w)} ${stageTip(w.stageIndex)}`;
-  const friend = friendDialogue(story, w.storyDone.filter(Boolean).length, w.routeCount);
-  return `${w.stage.name}. ${friend.intro} ${friend.hint}`;
 }
 
 function nextButton(index: number) {
@@ -168,12 +160,12 @@ function moveFeedback(events: SkyEvent[], w: SkyWorld): string {
   return "";
 }
 
-function combatFeedback(events: SkyEvent[], w: SkyWorld) {
-  if (events.includes("gameOver")) return { text: RETRY_TITLE, say: `${RETRY_TITLE}. ${RETRY_TIP} ${RETRY_BUTTON}.`, sound: sounds.gameOver };
-  if (events.includes("lifeLost")) return { text: "Bir can kaybettin", say: `Güvenli adaya döndün. Kalan canın ${numberWord(w.lives)}.`, sound: sounds.softWrong };
-  if (events.includes("hurt")) return { text: "Bir kalp eksildi", say: `Bir kalp eksildi. Ayının ${numberWord(w.health)} kalbi kaldı.`, sound: sounds.softWrong };
-  if (events.includes("heal")) return { text: "Bir kalp doldu!", say: `Bir kalp doldu. Şimdi ${numberWord(w.health)} kalbin var.`, sound: sounds.honey };
-  if (events.includes("defeat")) return { text: "Yaratığı yendin!", say: "Yaratığı yendin!", sound: sounds.star };
+function combatFeedback(events: SkyEvent[]) {
+  if (events.includes("gameOver")) return { text: RETRY_TITLE, sound: sounds.gameOver };
+  if (events.includes("lifeLost")) return { text: "Bir can kaybettin", sound: sounds.softWrong };
+  if (events.includes("hurt")) return { text: "Bir kalp eksildi", sound: sounds.softWrong };
+  if (events.includes("heal")) return { text: "Bir kalp doldu!", sound: sounds.honey };
+  if (events.includes("defeat")) return { text: "Yaratığı yendin!", sound: sounds.star };
   return null;
 }
 
@@ -199,13 +191,14 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
   const [moveLine, setMoveLine] = useState("");
   const moveUntil = useRef(0);
   const priorityUntil = useRef(0);
-  const heard = useRef(new Set<string>());
+  const [field, setField] = useState<{ title: string; details: string[]; world: SkyWorld; target: {x: number; z: number} } | null>(null);
+  const [lastClue, setLastClue] = useState("");
   const canvas = useRef<HTMLCanvasElement>(null);
   const compass = useRef<HTMLSpanElement>(null);
   const renderer = useRef<ReturnType<typeof createSkyRenderer>>(null);
   const input = useRef(freshControls());
   const time = useRef(0);
-  const active = running && !hud.won && !hud.gameOver;
+  const active = running && !hud.won && !hud.gameOver && !field;
   useSkyKeyboard(input, active);
   const drag = useCameraDrag(input, active);
 
@@ -239,12 +232,12 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     setHud(readHud(next));
     setArrival({ title: "", detail: "" });
     if (score) saveCheckpoint(score.player, next);
-    speak(stageGreeting(next));
+    setLastClue("");
+    setField(null);
   };
   useGameBoot(() => {
     score?.resetMilestones();
-    speak(world.current.gameOver ? `${RETRY_TITLE}. ${RETRY_TIP} ${RETRY_BUTTON}.` :
-      stageGreeting(world.current));
+
   });
   useRegisterRestart(() => { beginStage(createWorld(startStage)); score?.resetMilestones(); });
 
@@ -253,13 +246,12 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     const pad = input.current;
     const sec = dt / 60;
     time.current += sec;
-    const wasNear = w.nearBuild;
     const lastSafe = w.checkpoint;
     const builtBefore = w.built;
     const events = stepWorld(w, readSkyInput(pad, sec), sec);
     const gotGem = events.includes("beaconCollect");
     const won = events.includes("win");
-    const combat = combatFeedback(events, w);
+    const combat = combatFeedback(events);
     const learned = events.includes("storyStep");
     const counted = events.includes("routeBeat");
     const misstep = events.includes("storyMiss");
@@ -274,11 +266,6 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       if (gotGem && !won) {
         sounds.coin();
         haptic("tick");
-        const missing = w.stage.bridge.length - w.built - w.inventory;
-        speak(`${line} ${missing > 0 ? `Köprü için ${numberWord(missing)} kristal daha topla.` : objective(readHud(w))}`);
-      } else if (!gotGem && !combat && !storyLine && !heard.current.has(line)) {
-        heard.current.add(line);
-        speak(line);
       }
     } else if (moveUntil.current && time.current >= moveUntil.current) {
       setMoveLine("");
@@ -286,28 +273,22 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     }
     if (events.includes("hit") || events.includes("slam")) {
       haptic("hit");
-      sounds.pop();
-    } else if (events.includes("punch") || events.includes("dash")) sounds.tap();
+      skySound(events.includes("slam") ? "heavy" : "impact");
+    } else if (events.includes("punch") || events.includes("dash")) skySound("swipe");
     if (events.includes("uppercut") || events.includes("wallJump")) sounds.spring();
-    if (events.includes("fly")) sounds.boost();
+    if (events.includes("fly")) skySound("wing");
     if (events.includes("jump")) sounds.jump();
     if (events.includes("glide")) sounds.boost();
-    if (events.includes("respawn") && !combat) speak("Güvenli adadasın. Yoluna devam et.");
+    if (events.includes("respawn") && !combat) sounds.spring();
     if (events.includes("collect")) {
       sounds.coin();
       haptic("tick");
-      const count = numberWord(w.inventory);
-      const spansLeft = w.stage.bridge.length - w.built;
-      const bridgeHint = spansLeft > 0 && w.inventory >= spansLeft ? " Köprü için yeterli!" : "";
-      speak(`Çantanda ${count} kristal var.${bridgeHint}`);
     }
     if (events.includes("build") && !won) {
       sounds.combo(w.built);
       haptic("hit");
-      speak(w.built === w.stage.bridge.length ? "Köprü tamam! Karşıya geçip fener elmasını al." :
-        `Bir parça kurdun. Köprüye ${numberWord(w.stage.bridge.length - w.built)} parça daha gerek.`);
+      skySound("plank");
     }
-    if (!wasNear && w.nearBuild && w.inventory > 0) speak("Köprü başındasın. Kur düğmesine dokun.");
     if (storyLine && !won && !combat) {
       const mark = story?.marks[w.storyContact];
       if (learned) {
@@ -319,20 +300,20 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       if (counted) {
         sounds.combo(w.routeCount);
         haptic("tick");
-        speak(mark?.route?.pattern ? `${numberWord(w.routeCount)}! ${storyLine}.` : `${numberWord(w.routeCount)}!`);
+        setLastClue(`${numberWord(w.routeCount)}! ${storyLine}.`);
       } else if (learned) {
         const lastBeat = mark?.route ? `${numberWord(mark.route.count)}! ` : "";
-        speak(`${lastBeat}${storyLine} ${dialogue?.hint ?? ""}`);
+        setLastClue(`${lastBeat}${storyLine} ${dialogue?.hint ?? ""}`);
       } else {
         const comparison = w.stageIndex >= TIDE_VOYAGE_STAGE && story
           ? compareArrows(mark, story.marks[w.storyDone.filter(Boolean).length]) : undefined;
-        speak(comparison ?? dialogue?.hint ?? storyLine);
+        setLastClue(comparison ?? dialogue?.hint ?? storyLine);
+        sounds.softWrong();
       }
     }
     if (combat && !won) {
       combat.sound();
       haptic(events.includes("hurt") ? "fail" : "tick");
-      speak(combat.say);
       if (score && w.gameOver) notifyNaturalPause("card_end");
     }
     if (score && !won && (learned || counted || combat || gotGem || events.includes("collect") || events.includes("build") || events.includes("hit") || lastSafe !== w.checkpoint)) {
@@ -353,8 +334,6 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       const detail = [gotGem ? "Fener elmasını aldın!" : "",
         builtNow ? `Köprüye ${numberWord(builtNow)} kristal koydun.` : ""].filter(Boolean).join(" ");
       setArrival({ title: line, detail });
-      const discovery = last ? VOYAGE_HOME : islandMessage(w.stageIndex);
-      speak(`${detail} ${line} ${discovery} ${praise("run_end")} ${nextButton(w.stageIndex)}.`);
       if (score) {
         score.reportLevel(w.stageIndex + 1);
         saveCheckpoint(score.player, last ? createWorld() : createWorld(w.stageIndex + 1, w.lives));
@@ -363,13 +342,7 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       }
     }
     const nextHud = readHud(w);
-    if (nextHud.hint && nextHud.hint !== hud.hint) {
-      if (isAttackHint(nextHud.hint)) speak(NEARBY_HINTS[nextHud.hint].say);
-      else if (!heard.current.has(nextHud.hint)) {
-        heard.current.add(nextHud.hint);
-        speak(NEARBY_HINTS[nextHud.hint].say, { interrupt: false });
-      }
-    }
+    if (nextHud.hint !== hud.hint && isAttackHint(nextHud.hint)) skySound("warning");
     if (nextHud.inventory !== hud.inventory || nextHud.built !== hud.built || nextHud.near !== hud.near ||
       nextHud.motion !== hud.motion || nextHud.fuel !== hud.fuel || nextHud.hint !== hud.hint ||
       nextHud.destination !== hud.destination || nextHud.health !== hud.health ||
@@ -395,15 +368,22 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
     : hud.motion === "climb" ? "Sıçra" : airborne ? (hud.index > 0 ? "Süzül" : "Uç") : "Zıpla";
   const hintText = hud.hint && NEARBY_HINTS[hud.hint].text;
   const feedback = isAttackHint(hud.hint) ? hintText : moveLine || hintText;
-  const help = () => {
-    const touch = window.matchMedia("(pointer: coarse)").matches;
-    speak(`${instruction(world.current)} ${touch ? TOUCH_HELP : KEY_HELP} Duraklatıp hareketleri dinleyebilirsin.`);
-  };
+  function showMap(friendCard: boolean) {
+    const w = world.current;
+    const sign = friendCard && w.stageIndex >= KITE_VOYAGE_STAGE && w.stage.story && currentRoute
+      ? nearbySign(w.stage.story, w.player) : undefined;
+    const details = friendCard && friend
+      ? [friend.intro, sign || "", friend.hint, lastClue]
+      : [instruction(w), stageTip(w.stageIndex)];
+    input.current = freshControls();
+    sounds.tap();
+    setField({world: w, target: aimAt(w, hud.destination), title: friendCard && friend ? friend.name : w.stage.name, details: [...new Set(details.filter(Boolean))]});
+  }
   return (
     <section className="gf-sky" aria-label="Gök Adaları">
       <canvas className="gf-sky-view" ref={canvas} aria-label="Gök Adaları oyun alanı" {...drag} />
       <div className="gf-sky-shade" aria-hidden />
-      <button className="gf-sky-mission" type="button" disabled={!active} onClick={help} aria-label="Görevi ve kontrolleri dinle">
+      <button className="gf-sky-mission" type="button" disabled={!active} onClick={() => showMap(false)} aria-label="Görev haritasını aç">
         <span ref={compass} className="gf-sky-compass" aria-hidden>➤</span>
         <span><strong>{stage.name}</strong><span className="gf-sky-task">{objective(hud)}</span></span>
       </button>
@@ -438,14 +418,9 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       </div>}
       {active && <>
         {stage.story && friend && <div className="gf-sky-friend" role="group" aria-label="Arkadaş görevi">
-          <button type="button" aria-label="Arkadaşını dinle" onClick={() => {
-            const w = world.current;
-            const sign = w.stageIndex >= KITE_VOYAGE_STAGE && w.stage.story && currentRoute
-              ? nearbySign(w.stage.story, w.player) : undefined;
-            speak(sign ? `${sign} Görevimizi hatırlayalım. ${friend.hint}` : `${friend.intro} ${friend.hint}`);
-          }}>
+          <button type="button" aria-label="Arkadaşının görev kartını aç" onClick={() => showMap(true)}>
             <span className="gf-sky-portrait" aria-hidden>{friend.portrait}</span>
-            <span>{friend.name}<span className="gf-sky-ear" aria-hidden> 🔊</span></span>
+            <span>{friend.name}<span className="gf-sky-ear" aria-hidden> ▤</span></span>
             <span className="gf-sky-signs" role="img" aria-label={`Görev ilerlemesi: ${hud.storyCount}/${stage.story.marks.length}${currentRoute ? `. Bu işarette ${hud.routeCount}/${currentRoute.count} hareket` : ""}`}>
               {mailTaskDone ? <span aria-hidden>✓</span> : stage.story.marks.map((mark, i) => <b key={i} aria-hidden data-route={mark.route ? true : undefined}
                 data-current={hud.index >= TIDE_VOYAGE_STAGE && i === hud.storyCount || undefined} data-lit={i < hud.storyCount}>
@@ -468,6 +443,8 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
         <SkyStick input={input} />
         <SkyActionPad input={input} canBuild={canBuild} jumpLabel={jumpLabel} attackLabel={airborne ? "Dal" : "Vur"} />
       </>}
+      {field && running && <SkyFieldMap {...field}
+        onClose={() => { sounds.tap(); setField(null); }} />}
       {hud.won && <div className="gf-sky-arrival" role="dialog" aria-label={arrival.title}>
         <div className="gf-sky-arrival-card">
           <span aria-hidden className="gf-sky-lantern">{hud.index === FIRST_VOYAGE_STAGE - 1 ? "🦉" : hud.index === NORTH_VOYAGE_STAGE - 1 ? "⛴" : "✦"}</span>
@@ -475,8 +452,6 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
           {arrival.detail && <p>{arrival.detail}</p>}
           {discovery && <p>{discovery}</p>}
           <div className="gf-sky-arrival-actions">
-            {hud.index >= FIRST_VOYAGE_STAGE - 1 && <SayButton size={72} label="Hikâyeyi dinle" disabled={!running}
-              text={`${arrival.title} ${discovery} ${nextButton(hud.index)}.`}/>}
             <button type="button" disabled={!running} onClick={() => {
               beginStage(last ? createWorld(startStage) : createWorld(hud.index + 1, hud.lives));
               if (last) score?.resetMilestones();

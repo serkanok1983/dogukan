@@ -162,3 +162,33 @@ describe("Fosil Sokağı", () => {
     expect(stepStreet(s, 1, 1, 0)).toEqual([]);
   });
 });
+
+it("rakibin arkasında kalmak tek nitro kazandırır, başka şeritte iz dolmaz", () => {
+  for (const lane of [0, 1]) {
+    const race = newRace();
+    race.lane = lane;
+    race.lateral = lane;
+    race.nextAt = FINISH + 10;
+    race.traffic = [{ at: 55, lane: 0, kind: "rival", speed: 13, paint: 0 }];
+    const log: RaceEvent[] = [];
+    for (let i = 0; i < 65; i++) log.push(...stepRace(race, 1 / 60));
+    expect(log.filter((e) => e === "draft")).toHaveLength(lane === 0 ? 1 : 0);
+    expect(race.cells).toBe(lane === 0 ? 2 : 1);
+  }
+});
+
+it("dinozorun altın karşı vuruş penceresi erken yumruktan ayrılır", () => {
+  for (const windup of [0.5, 0.2]) {
+    const s = newStreet();
+    const d = s.enemies[0];
+    s.enemies = [d];
+    d.health = 5;
+    d.x = s.x + 50;
+    d.y = s.y;
+    d.windup = windup;
+    const events = streetPunch(s);
+    expect(events.includes("counter")).toBe(windup === 0.2);
+    expect(d.health).toBe(windup === 0.2 ? 3 : 4);
+    expect(streetPunch(s)).toEqual([]);
+  }
+});

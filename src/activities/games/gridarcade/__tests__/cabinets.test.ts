@@ -131,3 +131,34 @@ describe("Neon Bölge", () => {
     expect(steerSector(g, "up")).toBe("quiet");
   });
 });
+
+it("kar tanesini alan içine kapatınca gözcü üç saniye durur ve sonra hareket eder", () => {
+  const s = createSector(1);
+  for (let i = 1; i < ROWS - 1; i++) steerSector(s, "up");
+  expect(steerSector(s, "up")).toBe("freeze");
+  expect(s.frostCell).toBeNull();
+  expect(s.freeze).toBe(3);
+  const x = s.enemies[0].x;
+  for (let i = 0; i < 175; i++) tickSector(s, 1 / 60);
+  expect(s.enemies[0].x).toBe(x);
+  for (let i = 0; i < 20; i++) tickSector(s, 1 / 60);
+  expect(s.enemies[0].x).not.toBe(x);
+});
+
+it("hareketteki bir kayadan yana sıyrılmak aynı düşüşte bir kere puan kazandırır", () => {
+  const g = createCave(1),
+    place = CAVE_COLS * 4 + 5;
+  g.player = place;
+  g.cells[place] = " ";
+  g.cells[place + 1] = " ";
+  const rock = place - CAVE_COLS;
+  g.cells[rock] = "O";
+  g.falling.add(rock);
+  expect(moveCave(g, "right")).toBe("dodge");
+  expect(g.score).toBe(45);
+  moveCave(g, "left");
+  expect(moveCave(g, "right")).toBe("quiet");
+  expect(g.score).toBe(45);
+  gravityStep(g);
+  expect(g.dodged.has(place)).toBe(true);
+});

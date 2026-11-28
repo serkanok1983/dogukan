@@ -120,8 +120,36 @@ function chart(g: Sector): HTMLCanvasElement {
   return art;
 }
 
-export function drawSector(c: CanvasRenderingContext2D, g: Sector) {
+export function drawSector(
+  c: CanvasRenderingContext2D,
+  g: Sector,
+  reduced = false,
+) {
   c.drawImage(chart(g), 0, 0);
+  if (g.frostCell !== null) {
+    const x = X + ((g.frostCell % COLS) + 0.5) * TILE,
+      y = Y + (Math.floor(g.frostCell / COLS) + 0.5) * TILE;
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = "#193849";
+    c.strokeStyle = "#afeaff";
+    c.lineWidth = 1.5;
+    c.beginPath();
+    c.arc(0, 0, TILE * 0.59, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    for (let j = 0; j < 6; j++) {
+      c.beginPath();
+      c.moveTo(0, 0);
+      c.lineTo(0, -6);
+      c.moveTo(-2, -4);
+      c.lineTo(0, -3);
+      c.lineTo(2, -4);
+      c.stroke();
+      c.rotate(Math.PI / 3);
+    }
+    c.restore();
+  }
   if (g.trail.length) {
     c.lineJoin = "round";
     c.lineCap = "round";
@@ -152,9 +180,18 @@ export function drawSector(c: CanvasRenderingContext2D, g: Sector) {
     aura.addColorStop(1, "#fb3f8100");
     c.fillStyle = aura;
     c.fillRect(-22, -22, 44, 44);
-    c.rotate(g.clock * (n % 2 ? -1.8 : 1.6));
+    if (g.freeze > 0) {
+      c.strokeStyle = "#c8ffff";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(0, 0, 15, 0, Math.PI * 2);
+      c.stroke();
+    }
+    c.rotate(
+      reduced || g.freeze > 0 ? Math.PI / 4 : g.clock * (n % 2 ? -1.8 : 1.6),
+    );
     for (let j = 0; j < 3; j++) {
-      polygon(c, "#ef648d", [
+      polygon(c, g.freeze > 0 ? "#90d6f5" : "#ef648d", [
         [3, -4],
         [14, -9],
         [12, 0],
@@ -193,7 +230,7 @@ export function drawSector(c: CanvasRenderingContext2D, g: Sector) {
   ]);
   polygon(c, "#ffcc73", [
     [-4, 4],
-    [0, 12 + 2 * Math.sin(g.clock * 22)],
+    [0, 12 + 2 * (reduced ? 0 : Math.sin(g.clock * 22))],
     [4, 4],
   ]);
   polygon(c, "#d6fff3", [

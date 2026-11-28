@@ -14,7 +14,7 @@ Static export (`output: "export"`, basePath `/dogukan` in production, GitHub Pag
 
 The user is a 6-year-old who is just learning to read. On every child-facing screen:
 
-- Every child-facing string has a spoken form (`speak()` / `<SayButton>`); child copy is Turkish.
+- Child copy is Turkish. The Atari Salonu cabinets use visual instructions, music and game effects. Other child-facing activities keep a spoken form (`speak()` / `<SayButton>`).
 - Text is ≥ 18 px; tap targets are ≥ 56 px, answer choices ≥ 96 px and game touch buttons ≥ 72 px.
 - No `window.location.reload()`, no `alert()`, no external `href`, no `target=`.
   (`scripts/verify-out.mjs` fails the gate on external links/`target=` outside `out/bilgi/`.)

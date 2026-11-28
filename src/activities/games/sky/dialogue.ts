@@ -227,7 +227,7 @@ const FRIENDS = {
     intro: "Ben tarla faresi Püskül. Lila üç mektup çizmiş. Gel, her mektup için bir uçurtma hazırlayalım!",
     goals: ["Sağda önce vur", "Sağda önce bas", "Dört noktalı ileri ok"],
     hints: [
-      "İki sağ okta da üç nokta var. İlk resmi yumruk olanı seç. Vur, bas, vur. Tabelaya yaklaşıp bana dokunursan resimlerini okurum.",
+      "İki sağ okta da üç nokta var. İlk resmi yumruk olanı seç. Vur, bas, vur. Tabelaya yaklaş. Görev kartımda resimlerin sırasını görebilirsin.",
       "Öteki sağ oka git. İlk resmi ayak izi. Bas, vur, bas.",
       "Dört noktalı ileri oku bul. Önce iki kez bas, sonra iki kez vur.",
     ],

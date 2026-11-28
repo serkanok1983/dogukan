@@ -303,3 +303,21 @@
   .gf-sky-stick, .gf-sky-actions { bottom: max(12px, var(--safe-bottom)); }
   .gf-sky-friend { bottom: calc(max(12px, var(--safe-bottom)) + clamp(106px, 20vmin, 142px) + 6px); }
 }
+
+.gf-sky-field {
+  width: min(488px,calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto;
+  margin: auto; padding: 12px; box-sizing: border-box; color: #fff5db; background: #183b42;
+  border: 2px solid #d4b57c; border-radius: 16px; font-size: 18px;
+}
+.gf-sky-field::backdrop { background: #071b25ad; }
+.gf-sky-field header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.gf-sky-field h2 { font-size: clamp(20px, 5vw, 30px); line-height: 1.1; margin: 0; }
+.gf-sky-field button { min-height: 72px; min-width: 72px; padding: 4px 12px; color: #273a37; background: #f9d38c; border: 2px solid #ffebb6; border-radius: 12px; font: inherit; font-weight: 800; }
+.gf-sky-atlas { margin-top: 8px; color: #f7ffff; text-align: center; background: repeating-linear-gradient(0deg,transparent 0 15px,#7cb8ac15 15px 16px),#142e37; padding-bottom: 5px; }
+.gf-sky-atlas svg { display: block; width: 100%; height: clamp(95px,22vh,140px); }
+.gf-sky-atlas b { color: #ffcf6e; }
+.gf-sky-map-notes p { margin: 8px 0 0; line-height: 1.3; }
+@media (orientation: landscape) and (max-height: 450px) {
+  .gf-sky-field { width: min(650px,95vw); }
+  .gf-sky-map-body { display: grid; grid-template-columns: 38% 1fr; gap: 12px; }
+}

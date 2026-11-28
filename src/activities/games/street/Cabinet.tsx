@@ -9,7 +9,6 @@ import {
   type ReactNode,
   type RefObject,
 } from "react";
-import { SayButton } from "@/components/SayButton";
 import { VIEW_H, VIEW_W } from "./art";
 import "./street.css";
 
@@ -17,7 +16,6 @@ type ScreenProps = {
   canvas: RefObject<HTMLCanvasElement | null>;
   title: string;
   readout: string;
-  details: string;
   records?: string;
   stats: ReactNode;
   instruction: string;
@@ -31,7 +29,6 @@ export function Cabinet({
   canvas,
   title,
   readout,
-  details,
   records,
   stats,
   instruction,
@@ -48,10 +45,6 @@ export function Cabinet({
           <h2>{title}</h2>
           <p>{readout}</p>
         </div>
-        <SayButton
-          text={`${title}. ${details}. ${records ?? ""} ${instruction}`}
-          label="Oyun durumunu ve kontrolleri dinle"
-        />
       </header>
       <div className="gf-street-display">
         <canvas
@@ -59,7 +52,7 @@ export function Cabinet({
           ref={canvas}
           width={VIEW_W}
           height={VIEW_H}
-          aria-label={title}
+          aria-label={`${title}. ${instruction}`}
           onPointerDown={(e) => {
             if (!onSwipe) return;
             swipe.current = { x: e.clientX, id: e.pointerId };

@@ -2,9 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArithmeticGate } from "@/components/auth/ParentGate";
-import { sayOnly, useSpokenNav } from "@/components/home/spokenNav";
-import { SayButton } from "@/components/SayButton";
+import { sounds } from "@/lib/sounds";
+
 import { SHELL } from "@/content/shell";
 import { useWellbeing } from "@/hooks/useWellbeing";
 import { CABINETS, cabinetCover, type Cabinet } from "@/lib/arcade";
@@ -19,7 +20,7 @@ import "./salon.css";
 const hallTitle = "Atari Salonu";
 const back = "Haritaya dön";
 export function ArcadeHall() {
-  const go = useSpokenNav(),
+  const router = useRouter(),
     { coplay } = useWellbeing(),
     parent = useParentMode();
   const baba = useSettings((s) => s.babaIleEnabled);
@@ -28,18 +29,17 @@ export function ArcadeHall() {
   useEffect(() => {
     setClockContext({ slug: null, kind: "map", running: true });
   }, []);
-  const open = (cab: Cabinet) =>
-    go(
-      findActivity(cab.slug)?.label ?? cab.slug,
-      `/aktivite/${cab.slug}/?salon=1`,
-    );
+  function enter() { sounds.unlock(); sounds.coin(); }
+  function open(cab: Cabinet) {
+    enter();
+    router.push(`/aktivite/${cab.slug}/?salon=1`);
+  }
   const cards = CABINETS.map((cab, i) => {
     const title = findActivity(cab.slug)?.label ?? cab.slug,
       cover = cabinetCover(cab.slug)!;
     const guarded = getActivityInfo(cab.slug)?.world === "baba";
     if (guarded && !baba && player !== "serkan") return null;
     const locked = guarded && player !== "serkan" && !parent && !coplay;
-    const read = `${title}. ${cab.genre}. ${cab.action}${locked ? " Babanla birlikte oyna." : ""}`;
     const body = (
       <>
         <span
@@ -67,7 +67,7 @@ export function ArcadeHall() {
             className="home-cab-link"
             aria-label={title + " · Babanla oyna"}
             onClick={() => {
-              sayOnly(read);
+              sounds.tap();
               setGate(cab);
             }}
           >
@@ -79,19 +79,11 @@ export function ArcadeHall() {
             prefetch={false}
             href={`/aktivite/${cab.slug}/?salon=1`}
             aria-label={title + " oyna"}
-            onClick={(e) => {
-              e.preventDefault();
-              open(cab);
-            }}
+            onClick={enter}
           >
             {body}
           </Link>
         )}
-        <SayButton
-          className="home-cab-listen"
-          label={title + " oyununu dinle"}
-          text={read}
-        />
       </li>
     );
   });
@@ -101,10 +93,7 @@ export function ArcadeHall() {
         <Link
           href="/"
           aria-label={back}
-          onClick={(e) => {
-            e.preventDefault();
-            go(back, "/");
-          }}
+          onClick={() => sounds.tap()}
         >
           ‹ <span>Harita</span>
         </Link>
@@ -112,10 +101,7 @@ export function ArcadeHall() {
           <span className="home-salon-stripes" aria-hidden />
           <h1>{hallTitle}</h1>
         </div>
-        <SayButton
-          text="Atari Salonu. Oynamak istediğin oyuna dokun."
-          label="Salonu dinle"
-        />
+        <span className="home-salon-end" aria-hidden />
       </header>
       <ul className="home-cabinets">{cards}</ul>
       {gate && (

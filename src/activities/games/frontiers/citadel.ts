@@ -84,6 +84,8 @@ export function makeCitadel(level = 0, score = 0, health = 4) {
     time: 0,
     stride: 0,
     pulse: 0,
+    ward: false,
+    wardFlash: 0,
     cooldown: 0,
     invulnerable: 1.2,
     flash: 0,
@@ -93,7 +95,7 @@ export function makeCitadel(level = 0, score = 0, health = 4) {
 export type Citadel = ReturnType<typeof makeCitadel>;
 export type PrismInput = { forward: number; turn: number; fire: boolean };
 export type PrismEvent =
-  "pulse" | "dispel" | "gem" | "hurt" | "gate" | "finish";
+  "pulse" | "dispel" | "gem" | "ward" | "hurt" | "gate" | "finish";
 export const distance = (a: Point, b: Point) =>
   Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -159,6 +161,7 @@ export function stepCitadel(
   const events: PrismEvent[] = [];
   if (world.done) return events;
   world.time += dt;
+  world.wardFlash = Math.max(0, world.wardFlash - dt);
   world.pulse = Math.max(0, world.pulse - dt);
   world.cooldown = Math.max(0, world.cooldown - dt);
   world.invulnerable = Math.max(0, world.invulnerable - dt);
@@ -196,12 +199,18 @@ export function stepCitadel(
     if (visible && d < 3.9 && d > 0.42)
       move(world, w, (dx / d) * dt * 0.48, (dy / d) * dt * 0.48);
     if (visible && d < 0.62 && !world.invulnerable) {
-      world.health--;
-      world.flash = 0.32;
+      if (world.ward) {
+        world.ward = false;
+        world.wardFlash = 0.5;
+        events.push("ward");
+      } else {
+        world.health--;
+        world.flash = 0.32;
+        events.push("hurt");
+      }
       world.invulnerable = 2.4;
       w.stunned = 3.5;
       Object.assign(w, w.home);
-      events.push("hurt");
       if (world.health <= 0) {
         world.done = true;
         events.push("finish");
@@ -213,6 +222,7 @@ export function stepCitadel(
   if (index >= 0) {
     world.crystals.splice(index, 1);
     world.score += 35;
+    world.ward = true;
     events.push("gem");
   }
   if (!world.crystals.length && distance(p, world.exit) < 0.53) {

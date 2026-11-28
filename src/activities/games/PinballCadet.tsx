@@ -8,10 +8,9 @@ import { sounds } from "@/lib/sounds";
 import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
 import { GameTouchBar } from "@/components/GameTouchBar";
-import { SayButton } from "@/components/SayButton";
-import { speak } from "@/lib/speech";
+import { playActionCue } from "./actionAudio";
 import "./pinball/table.css";
-import { GUIDES, reflectGuide, tableArt, launcher, bumper, paddle, chromeBall } from "./pinball/table";
+import { launchShot, rideShooter, type Shot, newConstellation, strikeSatellite, targetStar, GUIDES, reflectGuide, tableArt, launcher, bumper, paddle, chromeBall } from "./pinball/table";
 
 
 const GAME_SLUG = "pinball-space-cadet";
@@ -39,8 +38,10 @@ export function PinballCadet() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const juiceRef = useRef(createGameJuice());
   const scoreGame = useGameScore(GAME_SLUG);
+  const { checkMilestone, resetMilestones, submitFinal } = scoreGame;
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [lit, setLit] = useState(0);
   const [over, setOver] = useState(false);
   const submitted = useRef(false);
   const scoreRef = useRef(0);
@@ -51,6 +52,8 @@ export function PinballCadet() {
   const rightHeld = useRef(false);
   const launchHeld = useRef(false);
   const launchPower = useRef(0);
+  const shot = useRef<Shot | null>(null);
+  const mission = useRef(newConstellation());
   const lamps = useRef(new Map<Bumper,number>());
   const trail = useRef<{x:number;y:number}[]>([]);
   const ballRef = useRef<Ball>({ x: W - 42, y: H - 54, vx: 0, vy: 0, r: 9, active: false });
@@ -59,6 +62,7 @@ export function PinballCadet() {
     ballRef.current = { x: W - 42, y: H - 54, vx: 0, vy: 0, r: 9, active: false };
     launchPower.current = 0;
     trail.current = [];
+    shot.current = null;
   };
 
   const reset = useCallback(() => {
@@ -69,34 +73,40 @@ export function PinballCadet() {
     overRef.current = false;
     setOver(false);
     submitted.current = false;
+    mission.current = newConstellation();
+    setLit(0);
     lamps.current.clear();
     resetBall();
-    scoreGame.resetMilestones();
-  }, [scoreGame]);
+    resetMilestones();
+  }, [resetMilestones]);
 
   useGameBoot(reset);
 
   useEffect(() => {
     if (over && !submitted.current) {
       submitted.current = true;
-      speak(`Oyun bitti. Puan ${score}. Yeniden başla.`);
-      void scoreGame.submitFinal(score);
+      void submitFinal(score);
     }
-  }, [over, score, scoreGame]);
+  }, [over, score, submitFinal]);
 
   useEffect(() => {
     if (!running) return;
     const onKey = (e: KeyboardEvent, down: boolean) => {
-      if (e.code === "ArrowLeft" || e.code === "KeyZ") leftHeld.current = down;
-      if (e.code === "ArrowRight" || e.code === "KeyX") rightHeld.current = down;
+      if (e.code === "ArrowLeft" || e.code === "KeyZ") {
+        if (down && !leftHeld.current && !overRef.current) playActionCue("flipper", .92);
+        leftHeld.current = down;
+      }
+      if (e.code === "ArrowRight" || e.code === "KeyX") {
+        if (down && !rightHeld.current && !overRef.current) playActionCue("flipper", 1.08);
+        rightHeld.current = down;
+      }
       const wasCharging = launchHeld.current;
       if (e.code === "Space") launchHeld.current = down;
       if (!down && wasCharging && e.code === "Space" && !ballRef.current.active && !overRef.current) {
-        const p = 0.35 + Math.min(1, launchPower.current);
+        const power = launchPower.current;
         ballRef.current.active = true;
-        ballRef.current.vx = -160 - p * 120;
-        ballRef.current.vy = -620 - p * 260;
-        sounds.shoot();
+        shot.current = launchShot(power);
+        playActionCue("launch", 0.97 + power * 0.35);
         juiceRef.current.shakeScreen(4);
         launchPower.current = 0;
       }
@@ -125,7 +135,7 @@ export function PinballCadet() {
       scoreRef.current += v;
       setScore(scoreRef.current);
       fx.popScore(x, y, `+${v}`);
-      if (scoreRef.current % 200 === 0) void scoreGame.checkMilestone(scoreRef.current);
+      void checkMilestone(scoreRef.current);
     };
 
     let raf = 0;
@@ -139,6 +149,11 @@ export function PinballCadet() {
           b.y = H - 54;
           if (launchHeld.current) launchPower.current = Math.min(1, launchPower.current + dt * 1.6);
           else launchPower.current = Math.max(0, launchPower.current - dt * 2.4);
+        } else if (shot.current) {
+          if (rideShooter(b, shot.current, dt)) {
+            shot.current = null;
+            playActionCue("rail", 1.25);
+          }
         } else {
           b.vy += GRAVITY * dt;
           b.x += b.vx * dt;
@@ -148,21 +163,21 @@ export function PinballCadet() {
           if (b.x < b.r) {
             b.x = b.r;
             b.vx = Math.abs(b.vx) * 0.98;
-            sounds.tap();
+            playActionCue("rail");
           }
           if (b.x > W - 64 - b.r) {
             b.x = W - 64 - b.r;
             b.vx = -Math.abs(b.vx) * 0.98;
-            sounds.tap();
+            playActionCue("rail");
           }
           if (b.y < b.r) {
             b.y = b.r;
             b.vy = Math.abs(b.vy) * 0.97;
-            sounds.tap();
+            playActionCue("rail");
           }
 
-          for (const guide of GUIDES) { if (reflectGuide(b, guide)) sounds.tap(); }
-          for (const bp of BUMPERS) {
+          for (const guide of GUIDES) { if (reflectGuide(b, guide)) playActionCue("rail"); }
+          for (const [i, bp] of BUMPERS.entries()) {
             const dx = b.x - bp.x;
             const dy = b.y - bp.y;
             const d = Math.hypot(dx, dy);
@@ -174,10 +189,16 @@ export function PinballCadet() {
               b.y = bp.y + ny * (b.r + bp.r + 0.2);
               b.vx = nx * speed + (Math.random() - 0.5) * 44;
               b.vy = ny * speed;
-              addScore(bp.score, bp.x, bp.y - bp.r - 8);
+              const award = strikeSatellite(mission.current, i);
+              if (award) setLit(mission.current.lit);
+              addScore(bp.score + award, bp.x, bp.y - bp.r - 8);
+              if (award === 360) {
+                playActionCue("jackpot");
+                fx.popScore(W / 2, H * .66, "TAKIMYILDIZ +360");
+              }
               fx.burst(bp.x, bp.y, bp.color, 16);
               fx.flashScreen(0.08);
-              sounds.pop();
+              playActionCue("bumper", [1,1.122,1.26,1.5,1.68][i]);
               lamps.current.set(bp,1);
             }
           }
@@ -205,7 +226,7 @@ export function PinballCadet() {
               b.y = cy + ny * (b.r + 11.5);
               addScore(15, cx, cy - 8);
               fx.burst(cx, cy, "#fef08a", 8);
-              sounds.tap();
+              playActionCue("rail");
             }
           };
           flipperHit(leftPivot, leftAngle);
@@ -229,9 +250,10 @@ export function PinballCadet() {
 
       ctx.drawImage(plate,0,0);
       launcher(ctx, launchPower.current);
-      for (const bp of BUMPERS) {
+      for (const [i, bp] of BUMPERS.entries()) {
         const heat = lamps.current.get(bp) ?? 0;
         bumper(ctx,bp,heat);
+        if (mission.current.lamps & (1 << i)) targetStar(ctx, bp);
         if (heat && running) lamps.current.set(bp,Math.max(0,heat-dt*3));
       }
       paddle(ctx,LEFT_FLIPPER_X,FLIPPER_Y,leftHeld.current?-.62:-.22,"#e4a55b",leftHeld.current);
@@ -253,7 +275,7 @@ export function PinballCadet() {
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [running, scoreGame]);
+  }, [running, checkMilestone]);
 
   return (
     <div className="game-panel canvas-game acelya-game fullscreen-game gf-cadet">
@@ -262,8 +284,7 @@ export function PinballCadet() {
         rivalHigh={scoreGame.rivalHigh}
         rivalName={scoreGame.rivalName}
         playerName={scoreGame.playerName} />
-        <div className="gf-cadet-dash"><p className="round-label">Yörünge masası · {lives} can</p>
-          <SayButton size={72} text={`Yörünge masası. ${lives} can. Puan ${score}. Yayı basılı tut ve bırak. Sol ve sağ paletlerle topu çevir. Klavyede boşluk ve okları kullan.`} /></div>
+        <div className="gf-cadet-dash"><p className="round-label">♥ {lives} · ✦ {lit}/3</p><span>Yıldızlı hedefleri vur</span></div>
         {!active && <p className="game-waiting">ℹ️ Başla&apos;ya basınca masa aktif olur</p>}
       </div>
       <div className="acelya-game-stage">

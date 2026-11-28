@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { assetPath } from "@/lib/asset";
-import { useSpokenNav } from "@/components/home/spokenNav";
-import { SayButton } from "@/components/SayButton";
+import { sounds } from "@/lib/sounds";
 import "./arcade-launch.css";
 
 const title = "Atari Salonu";
 export function ArcadeLaunch() {
-  const go = useSpokenNav();
   return (
     <section
       className="home-arcade-launch"
@@ -18,10 +16,7 @@ export function ArcadeLaunch() {
     >
       <Link
         href="/atari/"
-        onClick={(e) => {
-          e.preventDefault();
-          go(title, "/atari/");
-        }}
+        onClick={() => { sounds.unlock(); sounds.tap(); }}
       >
         <span className="home-arcade-stripes" aria-hidden />
         <strong>{title}</strong>
@@ -29,10 +24,6 @@ export function ArcadeLaunch() {
           Salona gir <b aria-hidden>↗</b>
         </span>
       </Link>
-      <SayButton
-        label="Atari salonunu dinle"
-        text="Atari Salonu. Yarış, keşif, dövüş ve uzay oyunlarını burada seç."
-      />
     </section>
   );
 }

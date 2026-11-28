@@ -301,6 +301,17 @@ export function drawRace(c: Brush, s: Race) {
       z,
       draw: () => {
         if (obj.kind === "rival") {
+          if (z < 60) {
+            c.strokeStyle =
+              obj.wake === 1 ? "#ffe388" : obj.wake ? "#82ffed" : "#76d6e390";
+            c.lineWidth = 2.5;
+            for (const side of [-1, 1]) {
+              c.beginPath();
+              c.moveTo(x + side * at.w * 0.12, at.y + 4);
+              c.lineTo(x + side * at.w * 0.19, at.y + 19);
+              c.stroke();
+            }
+          }
           coupe(c, x, at.y, at.p, PAINT[obj.paint]);
           return;
         }

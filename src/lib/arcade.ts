@@ -3,52 +3,52 @@ export const CABINETS: readonly Cabinet[] = [
   {
     slug: "serit-yarisi",
     genre: "Yarış",
-    action: "Virajı al, nitroyu aç ve rakipleri solla.",
+    action: "Rakibin izine gir, nitroyu doldur ve viraj çıkışında solla.",
   },
   {
     slug: "kup-vadisi",
     genre: "İnşa",
-    action: "Kristali kaz, bloğu koy ve kendi köpründen geç.",
+    action: "Ağaçtan kereste çıkar, köprünü döşe ve kristale ulaş.",
   },
   {
     slug: "prizma-kalesi",
     genre: "Birinci şahıs macera",
-    action: "Koridorlarda iz sür ve kristal geçidini bul.",
+    action: "Kristalle kalkanını doldur, gözcüleri geç ve çıkışı bul.",
   },
   {
     slug: "fosil-sokagi",
     genre: "Sokak dövüşü",
-    action: "Mekanik dinozorların arasından vuruş ve sıçrayışlarla geç.",
+    action: "Dinozorun altın işaretini yakala, zıplayıp karşı vuruş yap.",
   },
   {
     slug: "yorunge-kirici",
     genre: "Uzay uçuşu",
-    action: "Kayayı parçala, kristallerin arasından uç.",
+    action: "Kayaları parçala, yaklaşan parçayı kalkanla geri yansıt.",
   },
   {
     slug: "ada-komutani",
     genre: "Gerçek zamanlı strateji",
-    action: "Filonu kur, limanı koru ve kulelere yelken aç.",
+    action: "Filonu kur, kuleleri ele geçir ve limana destek sağla.",
   },
   {
     slug: "neon-bolge",
     genre: "Alan kapma",
-    action: "Nöbetçiyi atlat, çizgiyi kapat ve alan kazan.",
+    action: "Kar tanesini çevrele, nöbetçileri dondur ve alan kazan.",
   },
   {
     slug: "cekirdek-kuryesi",
     genre: "Yerçekimi bulmacası",
-    action: "Kayaların altından sıyrıl, çekirdekleri asansöre taşı.",
+    action: "Düşen kayadan son anda sıyrıl ve çekirdekleri asansöre taşı.",
   },
   {
     slug: "dovus-arenasi",
     genre: "Bire bir dövüş",
-    action: "Rakibinin hamlesini oku ve karşılık ver.",
+    action: "Rakibinin hamlesini oku, son anda gard al ve karşılık ver.",
   },
   {
     slug: "pinball-space-cadet",
     genre: "Uzay pinbolu",
-    action: "Yayı ger, topu fırlat ve kanatlarla oyunda tut.",
+    action: "Topu kanatlarla yönlendir, üç yıldızı yakıp bonusu al.",
   },
   {
     slug: "gok-adalari",

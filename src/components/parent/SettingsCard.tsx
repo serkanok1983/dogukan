@@ -30,6 +30,7 @@ type NumKey =
 type BoolKey =
   | "voiceOn"
   | "soundOn"
+  | "arcadeMusicOn"
   | "hapticsOn"
   | "babaIleEnabled"
   | "rivalVisible"
@@ -342,7 +343,8 @@ export function SettingsCard({
         />
       </Field>
       <Toggle s={s} field="voiceOn" label="Sesli okuma" />
-      <Toggle s={s} field="soundOn" label="Ses efektleri" />
+      <Toggle s={s} field="soundOn" label="Oyun sesleri" />
+      <Toggle s={s} field="arcadeMusicOn" label="Atari müziği" hint="Oyun sesleri açıkken çalar." />
       <Toggle s={s} field="hapticsOn" label="Titreşim" />
 
       <h3 className="parent-sub">Aile</h3>

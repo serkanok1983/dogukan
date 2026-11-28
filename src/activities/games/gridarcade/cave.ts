@@ -70,6 +70,8 @@ export type Cave = GridState & {
   needed: number;
   cores: number;
   falling: Set<number>;
+  dodged: Set<number>;
+  dodgeUntil: number;
   gravity: number;
   facing: Direction;
   name: string;
@@ -91,6 +93,8 @@ export function createCave(level: number): Cave {
     phase: "playing",
     cells,
     falling: new Set(),
+    dodged: new Set(),
+    dodgeUntil: 0,
     gravity: 0,
     facing: "right",
     name: layout.name,
@@ -122,6 +126,13 @@ export function moveCave(game: Cave, dir: Direction): Signal {
     game.score += 100;
     sound = "core";
   } else if (tile === ".") sound = "dig";
+  const rockAbove = game.player - CAVE_COLS;
+  if (dx && game.falling.has(rockAbove) && !game.dodged.has(rockAbove)) {
+    game.dodged.add(rockAbove);
+    game.score += 45;
+    game.dodgeUntil = game.clock + 0.75;
+    if (sound === "quiet" || sound === "dig") sound = "dodge";
+  }
   if (tile !== "E") game.cells[next] = " ";
   game.player = next;
   game.moves++;
@@ -131,6 +142,7 @@ export function moveCave(game: Cave, dir: Direction): Signal {
 export function gravityStep(game: Cave): Signal {
   if (game.phase !== "playing") return "quiet";
   const moving = new Set<number>();
+  const dodgedMoving = new Set<number>();
   const free = (index: number) =>
     game.cells[index] === " " && index !== game.player;
   let sound: Signal = "quiet";
@@ -156,9 +168,11 @@ export function gravityStep(game: Cave): Signal {
       game.cells[i] = " ";
       game.cells[destination] = "O";
       moving.add(destination);
+      if (game.dodged.has(i)) dodgedMoving.add(destination);
     } else if (game.falling.has(i)) sound = "fall";
   }
   game.falling = moving;
+  game.dodged = dodgedMoving;
   return sound;
 }
 

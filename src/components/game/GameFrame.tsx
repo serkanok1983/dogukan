@@ -2,6 +2,8 @@
 
 import { useEffect, useEffectEvent, useRef, useState, type MouseEventHandler } from "react";
 import dynamic from "next/dynamic";
+import { ArcadeMusic, ArcadeSoundButton, ArcadeMusicButton } from "@/components/arcade/ArcadeAudio";
+import { cabinetCover } from "@/lib/arcade";
 import { SayButton } from "@/components/SayButton";
 import { VOICE } from "@/content/voice";
 import { useGameActive, useGamePauseControl } from "@/lib/gameSession";
@@ -59,6 +61,7 @@ export function GameFrame({
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const heldByOverlay = useRef(false);
   const running = started && active;
+  const cabinet = Boolean(cabinetCover(slug));
 
   useEffect(() => {
     setClockContext({ slug, kind, running });
@@ -95,13 +98,13 @@ export function GameFrame({
     setCount(null);
     setShowMoves(false);
     pause();
-    speak(slug === "gok-adalari" ? `${VOICE.exitAsk} Hareketleri de dinleyebilirsin.${onPickStage ? " Bölüm seç." : ""}` : VOICE.exitAsk);
+    if (!cabinet) speak(VOICE.exitAsk);
   };
 
   const tick = (n: number) => {
     setCount(n);
     sounds.countdown();
-    speak(COUNT_WORDS[n] ?? String(n));
+    if (!cabinet) speak(COUNT_WORDS[n] ?? String(n));
   };
 
   const countdown = () => {
@@ -120,7 +123,7 @@ export function GameFrame({
 
   const onContinue = () => {
     if (count !== null) return;
-    unlockAudio();
+    if (!cabinet) unlockAudio();
     sounds.unlock();
     countdown();
   };
@@ -168,9 +171,11 @@ export function GameFrame({
         >
           <span aria-hidden>⏸</span>
         </button>
+        {cabinet && <ArcadeMusic slug={slug} />}
         <span className="gf-topbar-emoji" aria-hidden>
           {emoji}
         </span>
+        {cabinet && slug !== "gok-adalari" && <ArcadeSoundButton />}
       </header>
       <main className="activity-main">{children}</main>
       {started && paused && (
@@ -185,7 +190,7 @@ export function GameFrame({
               {count}
             </div>
           ) : showMoves ? (
-            <SkyMoveGuide onClose={() => { setShowMoves(false); speak(VOICE.exitAsk); }} />
+            <SkyMoveGuide onClose={() => setShowMoves(false)} />
           ) : (
             <div className="gf-pause-card">
               <div className="gf-pause-icon" aria-hidden>
@@ -193,7 +198,7 @@ export function GameFrame({
               </div>
               <div className="gf-pause-ask">
                 <p>{VOICE.exitAsk}</p>
-                <SayButton text={VOICE.exitAsk} size={56} />
+                {!cabinet && <SayButton text={VOICE.exitAsk} size={56} />}
               </div>
               <div className="gf-pause-actions">
                 <button
@@ -211,6 +216,8 @@ export function GameFrame({
                   <span aria-hidden>▶</span> Devam
                 </button>
               </div>
+              {slug === "gok-adalari" && <ArcadeSoundButton showLabel />}
+              {cabinet && <ArcadeMusicButton />}
               {slug === "gok-adalari" && <button type="button" className="gf-btn gf-moves-button"
                 onClick={() => setShowMoves(true)}>Hareketler</button>}
               {onPickStage && <button type="button" className="gf-btn gf-pick-stage" onClick={onPickStage}>Bölüm seç</button>}

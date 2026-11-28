@@ -16,6 +16,8 @@ export type Sector = GridState & {
   claimed: number;
   goal: number;
   shield: number;
+  frostCell: number | null;
+  freeze: number;
   facing: Direction;
 };
 
@@ -56,6 +58,8 @@ export function createSector(level: number): Sector {
     claimed: 0,
     goal: Math.min(75, 55 + (level - 1) * 3),
     shield: 0,
+    frostCell: (5 + (level % 7)) * COLS + (level % 2 ? 18 : 6),
+    freeze: 0,
   };
 }
 
@@ -99,6 +103,13 @@ export function seal(game: Sector) {
   game.claimed = percent;
   game.trail.length = 0;
   if (percent >= game.goal) game.phase = "won";
+  if (game.frostCell !== null && game.cells[game.frostCell] === LAND) {
+    game.frostCell = null;
+    game.freeze = 3;
+    game.score += 75;
+    return "freeze";
+  }
+  return "seal";
 }
 
 export function steerSector(game: Sector, dir: Direction): Signal {
@@ -114,8 +125,7 @@ export function steerSector(game: Sector, dir: Direction): Signal {
     game.player = target;
     game.anchor = target;
     if (game.trail.length) {
-      seal(game);
-      return "seal";
+      return seal(game);
     }
     return "quiet";
   }
@@ -132,6 +142,10 @@ export function tickSector(game: Sector, seconds: number): Signal {
   if (game.phase !== "playing") return "quiet";
   game.clock += seconds;
   game.shield = Math.max(0, game.shield - seconds);
+  if (game.freeze > 0) {
+    game.freeze = Math.max(0, game.freeze - seconds);
+    return game.freeze === 0 ? "thaw" : "quiet";
+  }
   const at = (x: number, y: number) =>
     game.cells[Math.floor(y) * COLS + Math.floor(x)];
   let signal: Signal = "quiet";

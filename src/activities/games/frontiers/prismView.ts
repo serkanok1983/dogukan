@@ -312,6 +312,26 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
     c.arc(cx, cy, 6 + 13 * (1 - recoil), 0, Math.PI * 2);
     c.stroke();
   }
+  if (world.ward || world.wardFlash) {
+    const wardScale = reduced ? 1 : 1 + world.wardFlash * 0.12;
+    c.save();
+    c.translate(cx, cy);
+    c.scale(wardScale, wardScale);
+    c.strokeStyle = world.wardFlash ? "#c7fffd" : "#80ffcc";
+    c.lineWidth = world.wardFlash ? 5 : 2;
+    const radius = world.wardFlash ? 132 : 21;
+    c.beginPath();
+    for (let side = 0; side < 6; side++) {
+      const a = ((side + 0.5) * Math.PI) / 3,
+        x = radius * Math.cos(a),
+        y = radius * Math.sin(a);
+      if (side === 0) c.moveTo(x, y);
+      else c.lineTo(x, y);
+    }
+    c.closePath();
+    c.stroke();
+    c.restore();
+  }
   if (world.flash) {
     c.fillStyle = "#ff7b56";
     c.globalAlpha = world.flash * 0.44;

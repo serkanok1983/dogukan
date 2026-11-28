@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { SayButton } from "@/components/SayButton";
 import { useGameLoop, FRAME_MS } from "@/hooks/useGameLoop";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
@@ -14,7 +13,7 @@ import {
   type Particle,
 } from "@/lib/particles";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { expeditionEffect } from "../frontiers/expeditionAudio";
 import {
   HEIGHT,
   WIDTH,
@@ -55,6 +54,7 @@ export function GridCabinet<G extends GridState>({
   const lastLock = useRef(-Infinity);
   const motes = useRef<Particle[]>([]);
   const reduced = useRef(false);
+  const [score, setScore] = useState(initial.score);
   const [status, setStatus] = useState(() => spec.status(initial));
   const [objective, setObjective] = useState(() => spec.objective(initial));
   const [scene, setScene] = useState(() => ({
@@ -65,8 +65,6 @@ export function GridCabinet<G extends GridState>({
   const running = useGameRunning();
   const { resetMilestones, reportLevel, submitFinal } = useGameScore(spec.slug);
   const levelLine = `${scene.level}. bölüm, ${scene.name}`;
-  const directions = "Yön tuşları ile sola, yukarı, aşağı ve sağa git.";
-  const listen = `${levelLine}. ${status}. ${objective} ${spec.hint} ${directions}`;
   const result = scene.phase === "won" ? "Bölüm tamamlandı" : "Tekrar dene";
   const nextLabel = scene.phase === "won" ? "Sonraki bölüm" : "Yeniden başla";
 
@@ -75,11 +73,12 @@ export function GridCabinet<G extends GridState>({
     if (!c) return;
     c.setTransform(2, 0, 0, 2, 0, 0);
     c.save();
-    spec.draw(c, game.current);
+    spec.draw(c, game.current, reduced.current);
     c.restore();
     drawParticles(c, motes.current);
   };
   const refresh = () => {
+    setScore(game.current.score);
     setStatus(spec.status(game.current));
     setObjective(spec.objective(game.current));
   };
@@ -93,25 +92,34 @@ export function GridCabinet<G extends GridState>({
       };
       switch (signal) {
         case "dig":
-          sounds.pop();
+          expeditionEffect("soil");
           burst(3, ["#cb875a", "#daaa70"]);
           break;
         case "trace":
-          sounds.shoot();
+          expeditionEffect("etch");
           break;
         case "core":
-          sounds.coin();
+          expeditionEffect("crystal");
           haptic("tick");
           burst(15, ["#caffdf", "#5df8e0"]);
           break;
+        case "dodge":
+          expeditionEffect("dodge");
+          burst(8, ["#ffe491", "#c9eff0"]);
+          break;
+        case "freeze":
+          expeditionEffect("freeze");
+          haptic("win");
+          burst(18, ["#b5eaff", "#e2ffff"]);
+          break;
         case "seal":
-          sounds.boost();
+          expeditionEffect("circuit");
           haptic("win");
           burst(20, ["#9dffee", "#ffda77"]);
           break;
         case "push":
         case "fall":
-          sounds.drum(1);
+          expeditionEffect("rubble", signal === "fall" ? 0.85 : 1.25);
           break;
         case "hit":
           sounds.explode();
@@ -122,7 +130,6 @@ export function GridCabinet<G extends GridState>({
           if (g.clock - lastLock.current > 3) {
             lastLock.current = g.clock;
             sounds.softWrong();
-            speak("Önce bütün çekirdekleri topla.");
           }
           break;
       }
@@ -135,11 +142,6 @@ export function GridCabinet<G extends GridState>({
         sounds.levelUp();
       } else sounds.gameOver();
       void submitFinal(g.score, { level: g.level });
-      const prompt =
-        g.phase === "won"
-          ? "Bölüm tamamlandı. Sonraki bölüm."
-          : "Tekrar dene. Yeniden başla.";
-      speak(`${prompt} ${spec.status(g)}.`);
       setScene({ name: spec.name(g), level: g.level, phase: g.phase });
       refresh();
     }
@@ -195,7 +197,6 @@ export function GridCabinet<G extends GridState>({
   }, [running]);
   useGameBoot(() => {
     resetMilestones();
-    speak(`${levelLine}. ${spec.hint}`);
   });
   useGameLoop(running && scene.phase === "playing", (dt) => {
     const g = game.current;
@@ -223,7 +224,6 @@ export function GridCabinet<G extends GridState>({
     render();
     resetMilestones();
     sounds.spring();
-    speak(`${level}. bölüm, ${spec.name(g)}. ${spec.hint}`);
   };
   return (
     <section
@@ -235,20 +235,16 @@ export function GridCabinet<G extends GridState>({
           <strong>{scene.name}</strong>
           <span>{status}</span>
         </div>
-        <SayButton
-          text={
-            listen +
-            (scene.phase !== "playing" ? ` ${result}. ${nextLabel}.` : "")
-          }
-          size={72}
-        />
+        <span className="gf-grid-score" aria-label={`${score} puan`}>
+          {score} ✦
+        </span>
       </div>
       <div className="gf-grid-screen">
         <canvas
           ref={canvas}
           width={WIDTH * 2}
           height={HEIGHT * 2}
-          aria-label={`${spec.title}. ${levelLine}. ${status}`}
+          aria-label={`${spec.title}. ${levelLine}. ${status}. ${spec.hint}`}
           role="img"
         />
         {scene.phase !== "playing" && (

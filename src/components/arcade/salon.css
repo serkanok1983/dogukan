@@ -174,14 +174,7 @@
   color: #1e292d;
   font-size: 19px;
 }
-.home-cab .home-cab-listen {
-  position: absolute;
-  right: 7px;
-  top: 7px;
-  color: #fff;
-  background: #162530e8;
-  border: 1px solid #a2b8a6;
-}
+.home-salon-end { width: 56px; }
 @media (max-width: 780px) {
   .home-cabinets {
     grid-template-columns: repeat(2, minmax(0, 1fr));

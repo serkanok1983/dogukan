@@ -7,7 +7,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { expeditionEffect } from "./frontiers/expeditionAudio";
 import {
   makeCitadel,
   REALMS,
@@ -41,9 +41,11 @@ function view(w: Citadel) {
   const collected = 3 - w.crystals.length;
   return {
     name: w.realm.name,
-    status: `Kristal ${collected}/3 · Can ${w.health} · Puan ${w.score}`,
+    status: `Kristal ${collected}/3 · Can ${w.health}${w.ward ? " · ⬡ Kalkan" : ""} · Puan ${w.score}`,
     hint: w.crystals.length
-      ? "Üç kristali topla. Haritadaki ışıkları izle."
+      ? w.ward
+        ? "⬡ Kristal kalkanın bir darbeyi karşılar."
+        : "Üç kristali topla. Haritadaki ışıkları izle."
       : "Geçit açıldı. Haritadaki kareye ulaş.",
   };
 }
@@ -72,7 +74,6 @@ export default function PrismCitadel() {
     taps.current.clear();
     swipe.current = null;
     resetMilestones();
-    speak(`${world.current.realm.name}. Üç kristali topla, geçide ulaş.`);
   }
   useGameBoot(reset);
   useRegisterRestart(reset);
@@ -141,19 +142,18 @@ export default function PrismCitadel() {
       dt,
     );
     for (const ev of events) {
-      if (ev === "pulse") sounds.shoot();
+      if (ev === "pulse") expeditionEffect("prism");
+      if (ev === "ward") {
+        expeditionEffect("barrier");
+        haptic("hit");
+      }
       if (ev === "dispel") {
-        sounds.pop();
+        expeditionEffect("tower");
         haptic("hit");
       }
       if (ev === "gem") {
-        sounds.coin();
+        expeditionEffect("ward", 1 + 0.09 * (2 - s.crystals.length));
         haptic("tick");
-        speak(
-          s.crystals.length
-            ? `${3 - s.crystals.length} kristal.`
-            : "Üç kristal tamam. Geçide git.",
-        );
       }
       if (ev === "hurt") {
         sounds.softWrong();
@@ -172,18 +172,15 @@ export default function PrismCitadel() {
           input.current.clear();
           taps.current.clear();
           swipe.current = null;
-          speak(`${world.current.realm.name}. Üç kristali bul.`);
         } else {
           const message = "Üç diyarın geçitleri açıldı!";
           setEnd(message);
-          speak(message + " Tekrar oyna.");
           void submitFinal(s.score, { level: s.level + 1 });
         }
       }
       if (ev === "finish") {
         const message = "Prizmanın enerjisi bitti.";
         setEnd(message);
-        speak(message + " Tekrar oyna.");
         sounds.gameOver();
         void submitFinal(s.score, { level: s.level + 1 });
       }

@@ -12,6 +12,7 @@ type Props = {
   /** Erişilebilirlik başlığı (ebeveyn için; çocuğa okunmaz) */
   title: string;
   cover?: string;
+  narrate?: boolean;
   /** "sleep": akşam Macera Adası uyuyor (Başla yok); "map": yalnız 🗺️ Harita (ör. bal bitti) */
   variant?: "start" | "sleep" | "map";
   onStart?: () => void;
@@ -24,16 +25,16 @@ type Props = {
  * IntroModal'ın yerine (MASTER_PLAN §2.5): tek resim, tek sesli cümle,
  * dev bir Başla. Başla dokunuşu ses kilidini açar (çağıran tarafta).
  */
-export function StartCard({ emoji, line, title, cover, variant = "start", onStart, onPickStage, onMap, children }: Props) {
+export function StartCard({ emoji, line, title, cover, narrate = true, variant = "start", onStart, onPickStage, onMap, children }: Props) {
   const startRef = useRef<HTMLButtonElement>(null);
   const narration = cover ? `${title}. ${line} Başla.${onPickStage ? " İstersen bölüm seç." : ""}` : line;
 
   useEffect(() => {
     // İstemci içi gezinmede kullanıcı etkinliği sürer; konuşma çoğu cihazda başlar.
     // Başlamazsa 🔊 düğmesi aynı cümleyi tekrar okur.
-    speak(narration);
+    if (narrate) speak(narration);
     startRef.current?.focus();
-  }, [narration]);
+  }, [narrate, narration]);
 
   const sleeping = variant === "sleep";
   const mapOnly = sleeping || variant === "map";
@@ -58,7 +59,7 @@ export function StartCard({ emoji, line, title, cover, variant = "start", onStar
         {cover ? <h1>{title}</h1> : <div className="gf-start-emoji" aria-hidden>{emoji}</div>}
         <div className="gf-start-line">
           <p>{line}</p>
-          <SayButton text={narration} size={56} />
+          {narrate && <SayButton text={narration} size={56} />}
         </div>
         {children}
         {onPickStage && playButton ? (

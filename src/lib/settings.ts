@@ -20,6 +20,7 @@ export type Settings = {
   episodesPerDay: number;
   voiceOn: boolean;
   soundOn: boolean;
+  arcadeMusicOn: boolean;
   hapticsOn: boolean;
   babaIleEnabled: boolean;
   rivalVisible: boolean;
@@ -48,6 +49,7 @@ export const DEFAULT_SETTINGS: Settings = Object.freeze({
   episodesPerDay: 2,
   voiceOn: true,
   soundOn: true,
+  arcadeMusicOn: true,
   hapticsOn: true,
   babaIleEnabled: false,
   rivalVisible: false,
@@ -93,6 +95,7 @@ export const SETTING_RANGES: Readonly<
 const BOOL_KEYS = [
   "voiceOn",
   "soundOn",
+  "arcadeMusicOn",
   "hapticsOn",
   "babaIleEnabled",
   "rivalVisible",

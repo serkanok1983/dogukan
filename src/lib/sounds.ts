@@ -8,7 +8,7 @@
  * - Akorlar `setTimeout` yerine `currentTime` üzerinden zamanlanır.
  * - Tüm sesler `settings.soundOn`'a uyar.
  */
-import { getSettings } from "@/lib/settings";
+import { getSettings, subscribeSettings } from "@/lib/settings";
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -40,8 +40,9 @@ export function getMasterOutput(): { ac: AudioContext; out: AudioNode } | null {
   if (!master) {
     try {
       master = ac.createGain();
-      master.gain.value = masterValue;
+      master.gain.value = isSoundOn() ? masterValue : 0;
       master.connect(ac.destination);
+      subscribeSettings(() => setMasterGain(masterValue));
     } catch {
       master = null;
       return { ac, out: ac.destination };
@@ -103,10 +104,11 @@ function unlock() {
 function setMasterGain(v: number) {
   masterValue = Math.max(0, Math.min(1, Number.isFinite(v) ? v : 1));
   if (master && ctx) {
+    const effective = isSoundOn() ? masterValue : 0;
     try {
-      master.gain.setValueAtTime(masterValue, ctx.currentTime);
+      master.gain.setValueAtTime(effective, ctx.currentTime);
     } catch {
-      master.gain.value = masterValue;
+      master.gain.value = effective;
     }
   }
 }

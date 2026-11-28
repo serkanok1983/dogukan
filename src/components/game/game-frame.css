@@ -223,7 +223,10 @@
 }
 .gf-expedition .gf-topbar-emoji { display: none; }
 .gf-expedition .activity-main { padding: 0; max-width: none; }
-.gf-expedition .gf-pause-card { max-height: calc(100dvh - 36px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto; }
+.gf-expedition .gf-pause-card, .gf-cabinet .gf-pause-card {
+  max-height: calc(100dvh - 36px - var(--safe-top) - var(--safe-bottom)); overflow-y: auto;
+}
+.gf-expedition .gf-pause-card .gf-sound-toggle { margin: 0; padding-inline: 18px; font-size: 18px; }
 .gf-moves-button { width: 100%; color: #f9f3d8; background: #1c474b; }
 @media (max-height: 490px) {
   .gf-expedition .gf-pause-icon { display: none; }
@@ -590,3 +593,39 @@ body:has(.gf-toast-low) .gf-toast {
 .gf-cabinet > .sky-gradient { display: none; }
 .gf-cabinet .activity-main { max-width: none; padding: 0; }
 .gf-cabinet .gf-topbar { background: #17262f; color: #fff4da; border-color: #586769; }
+
+.gf-sound-toggle {
+  margin-inline-start: auto; min-width: 56px; min-height: 56px;
+  border: 2px solid #82948c; border-radius: 15px; background: #1d3339; color: #fff6d9;
+  font-size: 23px; cursor: pointer; touch-action: manipulation;
+}
+.gf-music-choice { min-height: 56px; font-size: 18px; }
+
+/* Salondaki duraklatma menüsü kısa yatay ekranda da bütünüyle açılır. */
+:is(.gf-expedition, .gf-cabinet) .gf-pause { z-index: calc(var(--z-toast) + 1); }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+  width: min(100%, 430px);
+  padding: 16px;
+  background: #16333b;
+  color: #fff3d1;
+  border: 2px solid #ac9b73;
+  border-radius: 18px;
+}
+:is(.gf-expedition, .gf-cabinet) .gf-pause-icon { display: none; }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-ask,
+:is(.gf-expedition, .gf-cabinet) .gf-pause-actions { grid-column: 1 / -1; }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-ask p { color: #ffe0a0; }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-card button {
+  min-width: 0; min-height: 56px; margin: 0; padding: 6px; font-size: 18px;
+  font-weight: 800; border-radius: 12px; box-shadow: none;
+}
+:is(.gf-expedition, .gf-cabinet) .gf-pause-actions { gap: 10px; }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-actions button { min-height: 72px; }
+:is(.gf-expedition, .gf-cabinet) .gf-pause-card > button {
+  background: #244750; color: #fff1cc; border: 2px solid #799794;
+}
+.gf-cabinet .gf-pause-card .gf-music-choice { grid-column: 1 / -1; }

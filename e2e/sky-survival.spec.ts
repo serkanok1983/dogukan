@@ -33,6 +33,15 @@ async function startAdventure(page: Page, save?: Save, legacy?: LegacyResult) {
   await page.clock.pauseAt(new Date(morning.getTime() + 60_000));
 }
 
+async function inspectFriendCard(page: Page, ...details: string[]) {
+  await page.getByRole("button", { name: "Arkadaşının görev kartını aç" }).tap();
+  const card = page.getByRole("dialog", { name: "Görev haritası" });
+  await expect(card.getByRole("img", { name: "Beyaz nokta ayının yerini, altın halka hedefi gösterir" })).toBeVisible();
+  for (const detail of details) await expect(card).toContainText(detail);
+  await card.getByRole("button", { name: "Oyuna dön" }).tap();
+  await expect(card).toBeHidden();
+}
+
 function checkpoint(page: Page, key = slot) {
   return page.evaluate(key => JSON.parse(localStorage.getItem(key) ?? "null"), key);
 }
@@ -288,7 +297,7 @@ test("yirmi dört adalık seferde parkurlar ve arkadaşların görevleri dokunma
   for (const [index, stage] of STAGES.entries()) {
     await test.step(stage.name, async () => {
       await expect(page.locator(".gf-sky-mission")).toContainText(stage.name);
-      if (stage.story) await page.getByRole("button", { name: "Arkadaşını dinle" }).tap();
+      if (stage.story) await inspectFriendCard(page);
       await buildBridgeAndLightBeacon(page, touch, stage);
       const last = index === STAGES.length - 1;
       if (last) {
@@ -431,7 +440,7 @@ test("eski üç fenerin dokuz puanlık bitiş kaydı Pera'nın adasında devam e
   await startAdventure(page, { stage: 0, island: -1, collected: [false, false, false], built: 0, health: 3, lives: 3 }, { score: 9 });
   await expect(page.locator(".gf-sky-mission")).toContainText("Yel Değirmenleri");
   await expect(questProgress(page, 0, 2)).toBeVisible();
-  await page.getByRole("button", { name: "Arkadaşını dinle" }).tap();
+  await inspectFriendCard(page, "Ben Pera.");
 });
 
 test("eski altı fenerin on yedi puanlık bitiş kaydı Lila ile devam eder", async ({ page }) => {
@@ -583,7 +592,7 @@ for (const trial of [
     await page.getByRole("button", { name: "Başla", exact: true }).tap();
     await page.clock.pauseAt(new Date(morning.getTime() + 180_000));
     await expect(routeProgress(page, 3, savedBeats, route.count, 4)).toBeVisible();
-    const pattern = page.getByRole("button", { name: "Arkadaşını dinle" }).locator(".gf-sky-pattern");
+    const pattern = page.getByRole("button", { name: "Arkadaşının görev kartını aç" }).locator(".gf-sky-pattern");
     await expect(pattern.locator("i")).toHaveText(trial.icons);
     await expect(pattern.locator("[data-done=true]")).toHaveCount(savedBeats);
     await expect(pattern.locator("[data-next=true]")).toHaveText("👊");
@@ -640,8 +649,10 @@ test("mağara fenerini çanlardan önce almak görev tamamlanana kadar adayı a�
   const stage = STAGES[4];
   const farBank = stage.platforms.findIndex(p => p.kind === "island" && p.z > stage.station.z);
   await startAdventure(page, { stage: 4, island: farBank, collected: [true, true, true, false], built: 3, health: 3, lives: 3 });
-  await page.clock.runFor(150);
-  await expect.poll(() => checkpoint(page)).toMatchObject({ stage: 4, beaconCollected: true, storyDone: [false, false, false] });
+  await expect.poll(async () => {
+    await page.clock.runFor(150);
+    return checkpoint(page);
+  }).toMatchObject({ stage: 4, beaconCollected: true, storyDone: [false, false, false] });
   await expect(questProgress(page, 0, 3)).toBeVisible();
   await expect(page.locator(".gf-sky-mission")).toContainText("Bir çana vur");
   await expect(page.getByRole("button", { name: "Sıradaki adaya uç" })).toBeHidden();
@@ -661,7 +672,7 @@ test("Kutup Feneri'nde ay ile güneş yanmadan yıldız gonguna vurmak sayılmaz
   await touch.detach();
 });
 
-const spokenMissions = [
+const mapMissions = [
   { index: 3, name: "Pera", hint: "Önce soldaki çarka dokun.", result: "Sol çark dönüyor!", next: "Şimdi sağdaki çarka dokun." },
   { index: 4, name: "Tıkır", hint: "Turkuaz yumruk düğmesiyle vur.", result: "Bir çan çaldı!", next: "Sesi çıkmayan iki çan kaldı." },
   { index: 5, name: "Köpük", hint: "Yerdeki iki aydan birine bas.", result: "Ay yandı!", next: "Şimdi güneşin üstüne bas." },
@@ -694,32 +705,35 @@ const spokenMissions = [
   { index: 23, name: "Çakıl", introduction: "Ben fok Çakıl.", hint: "Sağdaki yıldızdan sola doğru git. Bas, bas, vur.", result: "üç! Kabuk penceresi parladı!", next: "Yıldızın yanında yumruk olanı seç." },
 ];
 
-for (const mission of spokenMissions) {
-  test(`${mission.name} dinleme düğmesinde ve görev adımında Türkçe konuşur`, async ({ page, context }) => {
+for (const mission of mapMissions) {
+  test(`${mission.name} yönü ve hareketi konuşmadan görev kartında gösterir`, async ({ page, context }) => {
     const stage = STAGES[mission.index], story = stage.story!;
+    await page.addInitScript(keys => {
+      if (!location.pathname.includes("/aktivite/gok-adalari/")) return;
+      // Keep musical accompaniment out of the bell/drum frequency counts.
+      const settings = JSON.parse(localStorage.getItem(keys.settings) ?? "{}");
+      localStorage.setItem(keys.settings, JSON.stringify({ ...settings, arcadeMusicOn: false }));
+      const spoken: string[] = [];
+      (window as Window & { adventureSpeech?: string[] }).adventureSpeech = spoken;
+      const original = speechSynthesis.speak.bind(speechSynthesis);
+      speechSynthesis.speak = utterance => {
+        if (utterance.text.trim()) spoken.push(utterance.text);
+        original(utterance);
+      };
+    }, KEYS);
     await startAdventure(page, {
       stage: mission.index, island: -1, collected: stage.crystals.map(() => false), built: 0, health: 3, lives: 3,
     });
-    // Observe the browser APIs after starting. Preserve native synthesis and playback.
     const output = await page.evaluateHandle(() => {
-      const lines: string[] = [], notes: number[] = [];
-      const say = speechSynthesis.speak.bind(speechSynthesis);
-      speechSynthesis.speak = utterance => {
-        if (utterance.lang === "tr-TR") lines.push(utterance.text);
-        say(utterance);
-      };
+      const notes: number[] = [];
       const start = OscillatorNode.prototype.start;
       OscillatorNode.prototype.start = function (when) {
         if (this.type === "sine") notes.push(Math.round(this.frequency.value));
         start.call(this, when);
       };
-      return { lines, notes };
+      return { notes };
     });
-    const heard = () => output.evaluate(o => o.lines.join(" "));
-    await page.getByRole("button", { name: "Arkadaşını dinle" }).tap();
-    await expect.poll(heard).toContain(mission.introduction ?? `Ben ${mission.name}.`);
-    await expect.poll(heard).toContain(mission.hint);
-    await output.evaluate(o => { o.lines.length = 0; });
+    await inspectFriendCard(page, mission.introduction ?? `Ben ${mission.name}.`, mission.hint);
 
     const touch = await context.newCDPSession(page);
     let from: Position = stage.spawn;
@@ -728,28 +742,24 @@ for (const mission of spokenMissions) {
       await walk(page, touch, from, other);
       if (story.friend === "puskul" || story.friend === "ipek") await punch(page);
       await expect(routeProgress(page, 0, 0, story.marks[0].route!.count, story.marks.length)).toBeVisible();
-      await expect.poll(heard).toContain(mission.wrong.explanation);
-      if (mission.wrong.reading) {
-        await output.evaluate(o => { o.lines.length = 0; });
-        await page.getByRole("button", { name: "Arkadaşını dinle" }).tap();
-        await expect.poll(heard).toContain(mission.wrong.reading);
-        await expect.poll(heard).toContain(mission.hint);
-      }
+      await inspectFriendCard(page, mission.wrong.explanation, ...(mission.wrong.reading ? [mission.wrong.reading] : []), mission.hint);
       from = other;
-      await output.evaluate(o => { o.lines.length = 0; });
     }
     await walk(page, touch, from, story.marks[0]);
     const route = story.marks[0].route;
     if (route) {
-      await playRouteMark(page, 0, route, story.marks.length);
-      for (let beat = 1; beat < route.count; beat++) {
-        const number = ["bir", "iki", "üç", "dört"][beat - 1];
-        const cue = route.pattern ? ` Şimdi ${touchSequence(route)[beat] === "step" ? "bas" : "vur"}.` : "";
-        await expect.poll(() => output.evaluate(o => o.lines)).toContain(`${number}!${cue}`);
+      const actions = touchSequence(route);
+      const cardButton = page.getByRole("button", { name: "Arkadaşının görev kartını aç" });
+      const dots = cardButton.locator(".gf-sky-signs b").first().locator(".gf-sky-beats i[data-lit=true]");
+      for (let beat = actions[0] === "step" ? 1 : 0; beat < route.count; beat++) {
+        await expect(dots).toHaveCount(beat);
+        if (route.pattern) {
+          await expect(cardButton.locator(".gf-sky-pattern i[data-next=true]")).toHaveText(actions[beat] === "step" ? "👣" : "👊");
+        }
+        await playRouteMark(page, 0, route, story.marks.length, beat, beat + 1);
       }
     } else if (story.friend === "tikir" || story.friend === "gumbur") await punch(page);
-    await expect.poll(heard).toContain(mission.result);
-    await expect.poll(heard).toContain(mission.next);
+    await inspectFriendCard(page, mission.result, mission.next);
 
     if (story.friend === "zarf" || story.friend === "cakil") {
       const fromStar = story.friend === "cakil";
@@ -760,11 +770,9 @@ for (const mission of spokenMissions) {
       await walk(page, touch, stage.crystals[1], story.marks[2]);
       await punch(page);
       await expect(routeProgress(page, 1, 0, count, 4)).toBeVisible();
-      await expect.poll(heard).toContain(fromStar
+      await inspectFriendCard(page, fromStar
         ? "İki okta da beş nokta var. Yıldızdan başla. İlk resme bak. Burada ayak izi var. Aradığın resim yumruk."
-        : "İki okta da dört nokta var. Üçüncü resme bak. Burada ayak izi var. Aradığın resim yumruk.");
-      await page.getByRole("button", { name: "Arkadaşını dinle" }).tap();
-      await expect.poll(heard).toContain(fromStar
+        : "İki okta da dört nokta var. Üçüncü resme bak. Burada ayak izi var. Aradığın resim yumruk.", fromStar
         ? "Yanındaki sol okta beş nokta var. Yıldız sağda. Yıldızdan başlayınca ayak izi, yumruk, yumruk, ayak izi, ayak izi görünüyor."
         : "Yanındaki sol okta dört nokta var. Soldan sağa ayak izi, yumruk, ayak izi, yumruk görünüyor.");
       await walk(page, touch, story.marks[2], story.marks[1]);
@@ -800,8 +808,11 @@ for (const mission of spokenMissions) {
       await page.getByRole("button", { name: "Vur", exact: true }).tap();
       await page.clock.runFor(80);
       await hearBell(587);
-      await expect.poll(heard).toContain("Üç çan çaldı!");
+      await inspectFriendCard(page, "Üç çan çaldı!");
     }
+    expect(await page.evaluate(() =>
+      (window as Window & { adventureSpeech?: string[] }).adventureSpeech
+    )).toEqual([]);
     await touch.detach();
     await output.dispose();
   });

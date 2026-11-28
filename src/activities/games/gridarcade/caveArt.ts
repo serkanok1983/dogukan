@@ -234,7 +234,11 @@ function atlas(symbol: string, variant: number): HTMLCanvasElement {
   return art;
 }
 
-export function drawCave(c: CanvasRenderingContext2D, g: Cave) {
+export function drawCave(
+  c: CanvasRenderingContext2D,
+  g: Cave,
+  reduced = false,
+) {
   c.fillStyle = "#20272d";
   c.fillRect(0, 0, WIDTH, HEIGHT);
   c.fillStyle = "#0a141c";
@@ -248,7 +252,18 @@ export function drawCave(c: CanvasRenderingContext2D, g: Cave) {
       px,
       py,
     );
-    if (tile === "C" && (g.clock + i) % 2.6 < 0.45) {
+    if (g.falling.has(i - CAVE_COLS) && (tile === " " || i === g.player)) {
+      c.fillStyle = "#d6794055";
+      c.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+      c.strokeStyle = "#ffe5a3";
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(px + 8, py + 9);
+      c.lineTo(px + TILE * 0.5, py + 17);
+      c.lineTo(px + TILE - 8, py + 9);
+      c.stroke();
+    }
+    if (!reduced && tile === "C" && (g.clock + i) % 2.6 < 0.45) {
       const pulse = Math.sin((Math.PI * ((g.clock + i) % 2.6)) / 0.45);
       c.strokeStyle = "#eefff4";
       c.beginPath();
@@ -260,6 +275,13 @@ export function drawCave(c: CanvasRenderingContext2D, g: Cave) {
     }
   }
   const [px, py] = cavePoint(g);
+  if (g.dodgeUntil > g.clock) {
+    c.strokeStyle = "#ffdd75";
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(px, py + 4, 17, 13, 0, 0, 2 * Math.PI);
+    c.stroke();
+  }
   c.save();
   c.translate(px, py);
   const facing = {

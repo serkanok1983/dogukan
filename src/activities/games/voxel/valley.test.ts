@@ -109,3 +109,20 @@ describe("İzometrik yüz seçimi", () => {
     expect(pickCell(shapes, 20, 12)).toBe(32);
   });
 });
+
+it("yakındaki ağaç iki yapı bloğu verir, suya inşa edilen köprü kayıttan geri gelir", () => {
+  const s = valley(1),
+    tree = s.pilot + 1,
+    water = tree + 1;
+  s.cells[tree] = { h: 2, cap: "tree" };
+  s.cells[water] = { h: 0, cap: "sand" };
+  const cut = act(s, "dig", tree).world;
+  expect(cut.pack).toBe(2);
+  expect(cut.pilot).toBe(s.pilot);
+  const bridge = act(cut, "build", water).world;
+  expect(bridge.cells[water]).toEqual({ h: 1, cap: "bridge" });
+  expect(bridge.pack).toBe(1);
+  const saved = JSON.parse(JSON.stringify(bridge));
+  expect(validSave(saved)).toBe(true);
+  expect(act(saved, "walk", water).world.pilot).toBe(water);
+});

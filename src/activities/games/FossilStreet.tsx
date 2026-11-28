@@ -7,7 +7,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { playActionCue } from "./actionAudio";
 import { Action, Cabinet, Stick, useStreetKeys } from "./street/Cabinet";
 import {
   DISTRICTS,
@@ -22,7 +22,7 @@ import { drawStreet } from "./street/fossilArt";
 import { VIEW_H, VIEW_W } from "./street/art";
 
 const INSTRUCTION =
-  "Yön pediyle yürüyüp robot dinozorlarla aynı hizaya gel. A yumruk atar. Peş peşe üç yumruk güçlü vurur. B ile zıpla, havada A ile uçan tekme at. Kapı açılınca sağa ilerle. Klavyede oklar, Z ve X kullanılır.";
+  "Yön pediyle yürüyüp robot dinozorlarla aynı hizaya gel. A yumruk atar. Robotun üstünde altın işaret yandığında vur. Peş peşe üç yumruk güçlü vurur. B ile zıpla, havada A ile uçan tekme at. Kapı açılınca sağa ilerle. Klavyede oklar, Z ve X kullanılır.";
 const KEYS = [
   "ArrowLeft",
   "ArrowRight",
@@ -39,15 +39,17 @@ function instruments(s: Street) {
     score: s.score,
     left: s.enemies.filter((e) => e.health > 0).length,
     move:
-      s.chain > 0
-        ? s.move === "kick"
-          ? "Uçan tekme"
-          : s.move === "strike"
-            ? "Güçlü vuruş"
-            : s.combo > 1
-              ? `${s.combo} vuruş`
-              : ""
-        : "",
+      s.counterFlash > 0
+        ? "Karşı vuruş +45"
+        : s.chain > 0
+          ? s.move === "kick"
+            ? "Uçan tekme"
+            : s.move === "strike"
+              ? "Güçlü vuruş"
+              : s.combo > 1
+                ? `${s.combo} vuruş`
+                : ""
+          : "",
     clear: s.clear,
   };
 }
@@ -113,19 +115,22 @@ export default function FossilStreet() {
     const s = fight.current;
     for (const event of events) {
       switch (event) {
+        case "counter":
+          playActionCue("overload");
+          break;
         case "jump":
-          sounds.jump();
+          playActionCue("servo");
           break;
         case "jab":
-          sounds.drum(1);
+          playActionCue("swing");
           break;
         case "strike":
         case "kick":
-          sounds.boost();
+          playActionCue("swing", 0.72);
           break;
         case "hit":
           haptic("hit");
-          sounds.pop();
+          playActionCue("steel");
           break;
         case "fall":
           sounds.coin();
@@ -136,12 +141,10 @@ export default function FossilStreet() {
           break;
         case "gate":
           sounds.success();
-          speak("Kapı açıldı. Sağa ilerle.");
           break;
         case "district":
           sounds.levelUp();
           scores.reportLevel(s.zone);
-          speak(DISTRICTS[s.zone]);
           break;
         case "win":
         case "out": {
@@ -152,7 +155,6 @@ export default function FossilStreet() {
           } else sounds.gameOver();
           const message = `${won ? "Garaj kapısı açıldı!" : "Tamir molası."} ${s.score} puan.`;
           setResult(message);
-          speak(message + " Tekrar oyna.");
           void scores.submitFinal(s.score, { level: won ? 3 : s.zone });
           break;
         }
@@ -201,14 +203,12 @@ export default function FossilStreet() {
     }
   });
   const readout = hud.clear ? "Kapı açık →" : DISTRICTS[hud.zone];
-  const details = `${DISTRICTS[hud.zone]}. ${hud.clear ? "Kapı açık. Sağa ilerle." : `${hud.left} robot kaldı.`} ${hud.move}. ${hud.hp} can. ${hud.score} puan. Rekorun ${scores.selfHigh}.`;
   return (
     <Cabinet
       canvas={canvas}
       title="Fosil Sokağı"
       readout={readout}
       instruction={INSTRUCTION}
-      details={details}
       result={result}
       restart={start}
       stats={

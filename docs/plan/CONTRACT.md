@@ -128,7 +128,7 @@ C0 is merged. Deviations from the first draft of this file, already applied belo
    Every dynamic route needs a non-empty `generateStaticParams` and
    `export const dynamicParams = false`.
 7. **Child surface rules:**
-   - Every child-facing string has a spoken form.
+   - The Atari Salonu and its cabinets use visual instructions, game music and effects. Other child-facing activities retain a spoken form.
    - Text is ≥ 18 px; tap targets are ≥ 56 px, answer choices ≥ 96 px and game
      touch buttons ≥ 72 px.
    - No `window.location.reload()`, no `alert()`, no external `href`, no
@@ -974,6 +974,7 @@ export type Settings = {
   episodesPerDay: number; // 2
   voiceOn: boolean; // true
   soundOn: boolean; // true
+  arcadeMusicOn: boolean; // true, independent music switch within the master sound setting
   hapticsOn: boolean; // true
   babaIleEnabled: boolean; // false until the father confirms
   rivalVisible: boolean; // false

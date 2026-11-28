@@ -68,20 +68,16 @@ afterEach(() => {
 });
 
 describe("WorldMap", () => {
-  it("Gök Adaları düğmesi oyunu sesli açar, uyku saatinde aynı giriş dinlenebilir", () => {
-    vi.useFakeTimers();
+  it("Gök Adaları doğrudan açılır, gece girişi görsel olarak kapanır", () => {
     const { rerender } = render(<SkyLaunch sleeping={false} />);
     const link = screen.getByRole("link", { name: "Maceraya başla" });
-    fireEvent.click(link);
-    expect(speak).toHaveBeenCalledWith("Gök Adaları. Maceraya başla.", expect.anything());
-    act(() => vi.advanceTimersByTime(600));
-    expect(push).toHaveBeenCalledWith("/aktivite/gok-adalari/");
+    expect(link.getAttribute("href")).toMatch(/^\/aktivite\/gok-adalari\/?$/);
+    expect(screen.queryByRole("button", { name: /dinle/i })).toBeNull();
 
     rerender(<SkyLaunch sleeping />);
     expect(screen.queryByRole("link")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Sabah oynayalım" }));
-    expect(vi.mocked(speak).mock.lastCall?.[0]).toMatch(/sabah/i);
-    expect(push).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("button", { name: "Sabah oynayalım" }).hasAttribute("disabled")).toBe(true);
+    expect(speak).not.toHaveBeenCalled();
   });
 
   it("altı adayı gösterir; Baba ile kapalıyken gizlidir", () => {

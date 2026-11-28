@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   getHitbox,
+  readGuard,
+  takePerfectGuard,
   hurtbox,
   makeFighter,
   overlap,
@@ -29,4 +31,18 @@ describe("arenada yakın temas", () => {
         expect(overlap(hit, hurtbox(other))).toBe(false);
       });
     }
+});
+
+it("yeni savunma tek karşı hamle açar ve basılı tutunca yeniden kazanılmaz",()=>{
+  const p=makeFighter("p1","dogukan",80,1,true);
+  const opponent=makeFighter("cpu","serkan",120,-1,false);
+  readGuard(p,true);
+  expect(takePerfectGuard(p,opponent)).toBe(true);
+  expect(takePerfectGuard(p,opponent)).toBe(false);
+  readGuard(p,false);readGuard(p,true);
+  for(let i=0;i<12;i++)readGuard(p,true);
+  expect(takePerfectGuard(p,opponent)).toBe(false);
+  readGuard(p,false);readGuard(p,true);
+  opponent.attack="throw";
+  expect(takePerfectGuard(p,opponent)).toBe(false);
 });

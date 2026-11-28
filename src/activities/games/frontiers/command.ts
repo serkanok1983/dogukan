@@ -1,7 +1,13 @@
 export type Point = { x: number; y: number };
 export type Crew = Point & { health: number; shot: number; id: number };
-type Link = Point & { charge: number };
-export type Spark = { from: Point; to: Point; life: number; hostile: boolean };
+type Link = Point & { charge: number; cooldown: number };
+export type Spark = {
+  from: Point;
+  to: Point;
+  life: number;
+  hostile: boolean;
+  beacon?: boolean;
+};
 const MISSIONS = [
   {
     name: "Sedef Sığlığı",
@@ -45,6 +51,7 @@ export type CommandEvent =
   | "build"
   | "move"
   | "stock"
+  | "tower"
   | "link"
   | "hit"
   | "sink"
@@ -67,7 +74,11 @@ function unit(p: Point, id: number, health: number): Crew {
 }
 export function makeCommand(level = 0, score = 0) {
   const mission = MISSIONS[level % MISSIONS.length];
-  const relays: Link[] = mission.relays.map((r) => ({ ...r, charge: 0 }));
+  const relays: Link[] = mission.relays.map((r) => ({
+    ...r,
+    charge: 0,
+    cooldown: 0,
+  }));
   return {
     mission,
     level,
@@ -160,6 +171,27 @@ export function stepCommand(s: CommandWorld, dt: number): CommandEvent[] {
       unit({ x: 6, y: s.lastWave % 2 ? 4 : 0 }, s.nextId++, 2 + s.level),
     );
     s.nextRaid = Math.max(6.5, 15 - s.level - s.lastWave * 0.45);
+  }
+  // A lit relay holds its own stretch of coast while the fleet sails onward.
+  for (const relay of s.relays) {
+    if (relay.charge < 1) continue;
+    relay.cooldown = Math.max(0, relay.cooldown - dt);
+    if (relay.cooldown > 0) continue;
+    const target = closest(
+      relay,
+      s.drones.filter((d) => d.health > 0),
+    );
+    if (!target || dist(relay, target) > 2.15) continue;
+    target.health--;
+    relay.cooldown = 2.4;
+    s.sparks.push({
+      from: { x: relay.x, y: relay.y },
+      to: { x: target.x, y: target.y },
+      life: 0.22,
+      hostile: false,
+      beacon: true,
+    });
+    events.push("tower");
   }
   for (const a of s.squad) {
     a.shot = Math.max(0, a.shot - dt);

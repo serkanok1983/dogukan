@@ -7,7 +7,6 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { SayButton } from "@/components/SayButton";
 import { useGameLoop, FRAME_MS } from "@/hooks/useGameLoop";
 import { advanceMotion, createMotion, queueMotion } from "./voxel/motion";
 import { useGameRunning } from "@/hooks/useGameRunning";
@@ -16,7 +15,7 @@ import { getPlayerId } from "@/lib/auth";
 import { useGameBoot } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { expeditionEffect } from "./frontiers/expeditionAudio";
 import { readJSON, valleyKey, writeJSON } from "@/lib/storage";
 import {
   act,
@@ -31,7 +30,6 @@ import "./voxel/valley.css";
 
 const HELP =
   "Kaz ile iki mavi kristali çıkar. Kur ile suya blok koy. Yürü ile altın fenere git.";
-const AIM = "Küçük kare için basılı tut. Büyüteçte sürükleyip bırak.";
 type Aim = {
   pointer: number;
   startX: number;
@@ -47,8 +45,8 @@ const tools = [
 ] as const;
 const hints = {
   walk: "Gitmek istediğin kareye dokun.",
-  dig: "Kazmak istediğin bloğa dokun.",
-  build: "Çantandaki bloğu koyacağın kareye dokun.",
+  dig: "Ağaç iki blok verir. Kristali çıkarmak için kaz.",
+  build: "Suya dokunup köprü kur. Basılı tutup yakından seç.",
 };
 export default function CubeValley() {
   const running = useGameRunning(),
@@ -80,7 +78,6 @@ export default function CubeValley() {
       select(saved.pilot);
     }
     resetMilestones();
-    speak(HELP + " " + AIM);
   });
   function keep(next: Valley) {
     currentWorld.current = next;
@@ -234,7 +231,6 @@ export default function CubeValley() {
     const result = act(previous, tool, id);
     if (result.say) {
       setHint(result.say);
-      speak(result.say);
     } else setHint(hints[tool]);
     if (result.world === previous) {
       sounds.softWrong();
@@ -250,13 +246,13 @@ export default function CubeValley() {
       haptic("win");
       void submitFinal(100 + previous.level * 50, { level: previous.level });
     } else if (result.world.crystals > previous.crystals) {
-      sounds.coin();
+      expeditionEffect("crystal", 1 + previous.crystals * 0.18);
       haptic("hit");
     } else if (tool === "dig") {
-      sounds.pop();
+      expeditionEffect(previous.cells[id].cap === "tree" ? "timber" : "soil");
       haptic("tick");
     } else if (tool === "build") {
-      sounds.drum(2);
+      expeditionEffect(previous.cells[id].h === 0 ? "timber" : "rubble");
       haptic("tick");
     } else sounds.tap();
   }
@@ -270,19 +266,14 @@ export default function CubeValley() {
     setReset(false);
     setTool("walk");
     resetMilestones();
-    speak(HELP + " " + AIM);
   }
   const score = `Vadi ${world.level}. ${world.pack} blok. İki kristalden ${world.crystals} tanesini aldın.`;
   return (
     <section className="gf-valley">
-      <header>
+      <header aria-label={score}>
         <strong>Vadi {world.level}</strong>
         <span>▰ {world.pack}</span>
         <span>◈ {world.crystals}/2</span>
-        <SayButton
-          label="Vadiyi dinle"
-          text={`${score} ${hint} ${HELP} ${AIM}`}
-        />
       </header>
       <div className="gf-valley-land">
         <canvas
@@ -322,7 +313,6 @@ export default function CubeValley() {
           onClick={() => {
             setTurn((turn + 1) % 4);
             sounds.tap();
-            speak("Ada döndü.");
           }}
         >
           ⟳
@@ -345,14 +335,7 @@ export default function CubeValley() {
                 <button onClick={() => newIsland(world.level)}>
                   Baştan kur
                 </button>
-                <button
-                  onClick={() => {
-                    setReset(false);
-                    speak("Vadiye dön.");
-                  }}
-                >
-                  Vadiye dön
-                </button>
+                <button onClick={() => setReset(false)}>Vadiye dön</button>
               </>
             )}
           </div>
@@ -367,7 +350,6 @@ export default function CubeValley() {
             onClick={() => {
               setTool(value);
               setHint(hints[value]);
-              speak(label + ". " + hints[value]);
               sounds.tap();
             }}
           >
@@ -377,10 +359,7 @@ export default function CubeValley() {
         <button
           type="button"
           aria-label="Vadiyi baştan kur"
-          onClick={() => {
-            setReset(true);
-            speak("Bu vadiyi baştan kur?");
-          }}
+          onClick={() => setReset(true)}
         >
           ↺
         </button>

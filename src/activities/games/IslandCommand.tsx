@@ -7,7 +7,7 @@ import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
+import { expeditionEffect } from "./frontiers/expeditionAudio";
 import {
   DOCK,
   issueOrder,
@@ -51,7 +51,6 @@ export default function IslandCommand() {
     setHint(INITIAL);
     setEnd("");
     resetMilestones();
-    speak(`${world.current.mission.name}. ${INITIAL}`);
   }
   useGameBoot(reset);
   useRegisterRestart(reset);
@@ -75,15 +74,13 @@ export default function IslandCommand() {
             : "Bu görev tamamlandı.",
       } as Partial<Record<typeof event, string>>
     )[event];
-    if (line) {
-      setHint(line);
-      speak(line);
-    }
+    if (line) setHint(line);
     if (event === "build") {
-      sounds.boost();
+      expeditionEffect("crane");
       haptic("tick");
     } else if (event === "funds" || event === "capacity") sounds.softWrong();
-    else sounds.tap();
+    else if (event === "move" || event === "work")
+      expeditionEffect("orders", command === "defend" ? 0.78 : 1);
     setHud(view(s));
   }
   const keyboardOrder = useEffectEvent((n: number) => order(CONTROLS[n].order));
@@ -109,12 +106,12 @@ export default function IslandCommand() {
     if (wave !== s.lastWave) {
       const line = "Ufukta bir akıncı var.";
       setHint(line);
-      speak(line);
       sounds.bell(2);
     }
-    if (events.includes("stock")) sounds.coin();
+    if (events.includes("stock")) expeditionEffect("crystal", 0.7);
+    if (events.includes("tower")) expeditionEffect("tower");
     if (events.includes("sink")) {
-      sounds.pop();
+      expeditionEffect("hull");
       haptic("tick");
     }
     if (events.includes("hit")) {
@@ -125,9 +122,8 @@ export default function IslandCommand() {
       sounds.success();
       haptic("win");
       if (!s.done) {
-        const line = "Kule yandı. Sıradaki kule için İlerle.";
+        const line = "Kule kıyıyı koruyor. Sıradaki kuleye ilerle.";
         setHint(line);
-        speak(line);
       }
     }
     if (events.includes("win")) {
@@ -137,11 +133,9 @@ export default function IslandCommand() {
         world.current = makeCommand(s.level + 1, s.score);
         const line = "Yeni kıyıda madeni işlet ve kuleleri yak.";
         setHint(line);
-        speak(`${world.current.mission.name}. ${line}`);
       } else {
         const line = "Üç kıyının deniz yolu açıldı!";
         setEnd(line);
-        speak(line + " Tekrar oyna.");
         void submitFinal(s.score, { level: 3 });
       }
     }
@@ -149,7 +143,6 @@ export default function IslandCommand() {
       const line = "Limanın kalkanı tükendi.";
       setEnd(line);
       sounds.gameOver();
-      speak(line + " Tekrar oyna.");
       void submitFinal(s.score, { level: s.level + 1 });
     }
     if (events.length || crew !== s.squad.length)

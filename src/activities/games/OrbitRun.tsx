@@ -1,20 +1,25 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { SayButton } from "@/components/SayButton";
 import { useGameLoop } from "@/hooks/useGameLoop";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useGameScore } from "@/hooks/useGameScore";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
-import { speak } from "@/lib/speech";
-import { clamp, launch, quota, step, type Flight } from "./orbitalFlight/flight";
+import { playActionCue } from "./actionAudio";
+import {
+  clamp,
+  launch,
+  quota,
+  step,
+  type Flight,
+} from "./orbitalFlight/flight";
 import { backdrop, renderFlight, sceneScale } from "./orbitalFlight/render";
 import "./orbitalFlight/cockpit.css";
 
 const HELP =
-  "Halkayı kayaların üzerine sürükle. Işınla kayayı parçala, içindeki yeşil kristalleri vur. Çarpışmadan önce kalkanı aç.";
+  "Halkayı kayaların üzerine sürükle. Işınla kayayı parçala, içindeki yeşil kristalleri vur. Yaklaşan kayada turuncu halkayı görünce kalkan aç.";
 const status = (f: Flight) => ({
   wave: f.wave,
   score: f.score,
@@ -47,7 +52,6 @@ export default function OrbitRun() {
     flight.current = launch();
     setHud(initial);
     resetMilestones();
-    speak(HELP);
   };
   useGameBoot(restart);
   useRegisterRestart(restart);
@@ -129,17 +133,21 @@ export default function OrbitRun() {
     for (const event of events) {
       switch (event) {
         case "fire":
-          sounds.shoot();
+          playActionCue("plasma");
           break;
         case "shield":
-          sounds.boost();
+          playActionCue("barrier");
           break;
         case "split":
-          sounds.explode();
+          playActionCue("fracture");
           haptic("tick");
           break;
         case "crystal":
-          sounds.coin();
+          playActionCue("prism");
+          break;
+        case "echo":
+          playActionCue("riposte");
+          haptic("tick");
           break;
         case "hit":
           sounds.wrong();
@@ -148,11 +156,9 @@ export default function OrbitRun() {
         case "wave":
           sounds.levelUp();
           reportLevel(f.wave);
-          speak(`${f.wave}. kuşak. Kristaller ileride.`);
           break;
         case "end":
           sounds.gameOver();
-          speak("Uçuş tamamlandı.");
           void submitFinal(f.score, { level: f.wave });
           break;
       }
@@ -185,7 +191,7 @@ export default function OrbitRun() {
   };
   const line = `${hud.wave}. kuşak. ${hud.hull} can. ${hud.cleared} kristal, hedef ${quota(hud.wave)}. ${hud.score} puan. ${hud.ready ? "Kalkan hazır." : "Kalkan doluyor."}`;
   return (
-    <section className="gf-orbit">
+    <section className="gf-orbit" aria-label={line}>
       <header>
         <span>Kuşak {hud.wave}</span>
         <span aria-label={`${hud.hull} can`}>♥ {hud.hull}</span>
@@ -193,11 +199,10 @@ export default function OrbitRun() {
           ◈ {hud.cleared}/{quota(hud.wave)}
         </span>
         <span>{hud.score} puan</span>
-        <SayButton text={`${line} ${HELP}`} label="Kokpiti dinle" />
       </header>
       <canvas
         ref={canvas}
-        aria-label="Yörünge Kırıcı uçuş ekranı"
+        aria-label={HELP}
         onPointerDown={(e) => {
           controls.current.drag = e.pointerId;
           e.currentTarget.setPointerCapture(e.pointerId);
@@ -214,8 +219,11 @@ export default function OrbitRun() {
         <button
           type="button"
           disabled={!running || !hud.ready || hud.done}
-          onClick={() => {
-            controls.current.shield = true;
+          onPointerDown={(e) => {
+            if (e.button === 0) controls.current.shield = true;
+          }}
+          onClick={(e) => {
+            if (e.detail === 0) controls.current.shield = true;
           }}
         >
           ⬡ {hud.ready ? "Kalkan" : "Doluyor"}

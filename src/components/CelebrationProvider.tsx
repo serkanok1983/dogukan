@@ -56,7 +56,7 @@ export function useCelebration() {
   return useContext(CelebrationContext);
 }
 
-export function CelebrationProvider({ children }: { children: React.ReactNode }) {
+export function CelebrationProvider({ children, narrate = true }: { children: React.ReactNode; narrate?: boolean }) {
   const [state, setState] = useState<CelebrationState>(null);
   const [toastState, setToastState] = useState<ToastState>(null);
   const particles = useRef<Particle[]>([]);
@@ -91,13 +91,13 @@ export function CelebrationProvider({ children }: { children: React.ReactNode })
     sounds.star();
     // Okuma bilmeyen çocuk için sesli; süren bir konuşmayı (oyun yönergesi) kesmez.
     const line = toastSpeech(message);
-    if (line && !isSpeaking()) speak(line);
+    if (narrate && line && !isSpeaking()) speak(line);
     setToastState({ id: toastSeq.current, message });
     toastTimerRef.current = setTimeout(() => {
       setToastState(null);
       toastTimerRef.current = null;
     }, TOAST_MS);
-  }, []);
+  }, [narrate]);
 
   useEffect(
     () => () => {

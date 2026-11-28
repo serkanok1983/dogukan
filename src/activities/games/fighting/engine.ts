@@ -120,6 +120,7 @@ export type Fighter = {
   onGround: boolean;
   hitstun: number;
   blockHeld: boolean;
+  guardFrames: number;
   comboCount: number;
   isPlayer: boolean;
   landedHit: boolean;
@@ -160,6 +161,7 @@ export function makeFighter(
     onGround: true,
     hitstun: 0,
     blockHeld: false,
+    guardFrames: 0,
     comboCount: 0,
     isPlayer,
     landedHit: false,
@@ -238,4 +240,17 @@ export function isBlocking(f: Fighter, attacker: Fighter): boolean {
   if (ATTACKS[attacker.attack ?? "lp"]?.unblockable) return false;
   if (f.state !== "block" && !f.blockHeld) return false;
   return f.facing !== attacker.facing;
+}
+
+export function readGuard(fighter: Fighter, held: boolean) {
+  fighter.blockHeld = held && fighter.onGround;
+  fighter.guardFrames = fighter.blockHeld ? Math.min(9, fighter.guardFrames + 1) : 0;
+}
+
+export function takePerfectGuard(defender: Fighter, attacker: Fighter) {
+  if (!defender.isPlayer || defender.hitstun > 0 || defender.guardFrames < 1 ||
+      defender.guardFrames > 8 || !isBlocking(defender, attacker)) return false;
+  // Keeping the direction held still guards, but only a fresh press can parry.
+  defender.guardFrames = 9;
+  return true;
 }

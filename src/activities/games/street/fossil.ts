@@ -26,6 +26,7 @@ export type Spark = {
   color: string;
 };
 export type StreetEvent =
+  | "counter"
   | "jab"
   | "strike"
   | "kick"
@@ -75,6 +76,7 @@ export function newStreet() {
     combo: 0,
     chain: 0,
     attack: 0,
+    counterFlash: 0,
     jump: 0,
     move: "jab" as "jab" | "strike" | "kick",
     grace: 0,
@@ -136,8 +138,14 @@ export function streetPunch(s: Street): StreetEvent[] {
   const events: StreetEvent[] = [s.move];
   for (const e of near) {
     if ((e.x - s.x) * s.face < -16) continue;
-    e.health = Math.max(0, e.health - (heavy ? 2 : 1));
-    e.stun = heavy ? 0.56 : 0.28;
+    const counter = e.windup > 0 && e.windup <= 0.32;
+    if (counter) {
+      s.score += 45;
+      s.counterFlash = 1;
+      if (!events.includes("counter")) events.push("counter");
+    }
+    e.health = Math.max(0, e.health - (heavy ? 2 : 1) - Number(counter));
+    e.stun = counter ? 0.8 : heavy ? 0.56 : 0.28;
     e.windup = 0;
     e.recovery = 0.46;
     e.x += s.face * (heavy ? 21 : 9);
@@ -199,6 +207,7 @@ export function stepStreet(
   s.jump = Math.max(0, s.jump - dt);
   s.grace = Math.max(0, s.grace - dt);
   s.shake = Math.max(0, s.shake - dt);
+  s.counterFlash = Math.max(0, s.counterFlash - dt);
   const norm = Math.max(1, Math.hypot(dx, dy));
   if (dx && !s.attack) s.face = Math.sign(dx);
   const speed = s.attack && !s.jump ? 95 : 175;

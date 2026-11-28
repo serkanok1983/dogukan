@@ -352,10 +352,10 @@ export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean) {
   for (const k of s.sparks) {
     const a = project(k.from),
       b = project(k.to);
-    c.strokeStyle = k.hostile ? "#ffb78c" : "#affff5";
-    c.lineWidth = 2;
+    c.strokeStyle = k.beacon ? "#fff193" : k.hostile ? "#ffb78c" : "#affff5";
+    c.lineWidth = k.beacon ? 3.5 : 2;
     c.beginPath();
-    c.moveTo(a.x, a.y - 5);
+    c.moveTo(a.x, a.y - (k.beacon ? 30 : 5));
     c.lineTo(b.x, b.y - 5);
     c.stroke();
     ring(

@@ -21,6 +21,7 @@
 }
 .gf-valley header {
   background: #193834;
+  padding-block: 5px;
   font-variant-numeric: tabular-nums;
 }
 .gf-valley-land {
@@ -35,7 +36,7 @@
   -webkit-touch-callout: none;
   user-select: none;
 }
-.gf-valley button:not(.say-btn) {
+.gf-valley button {
   min-width: 72px;
   min-height: 72px;
   border: 2px solid #678c71;

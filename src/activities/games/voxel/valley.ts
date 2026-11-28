@@ -1,7 +1,7 @@
 export const SIZE = 7;
 export type Cell = {
   h: number;
-  cap: "grass" | "sand" | "ore" | "rock" | "tree";
+  cap: "grass" | "sand" | "ore" | "rock" | "tree" | "bridge";
 };
 export type Valley = {
   level: number;
@@ -55,7 +55,7 @@ export function validSave(value: unknown): value is Valley {
         Number.isInteger(c.h) &&
         c.h >= 0 &&
         c.h <= 4 &&
-        ["grass", "sand", "ore", "rock", "tree"].includes(c.cap),
+        ["grass", "sand", "ore", "rock", "tree", "bridge"].includes(c.cap),
     ) &&
     Number.isInteger(s.pilot) &&
     s.pilot >= 0 &&
@@ -125,8 +125,10 @@ export function act(
       say: id === portal ? "Fener iki kristal bekliyor." : "",
     };
   }
-  const workFrom = neighbors(id).find(
-    (j) => seen.has(j) && s.cells[j].h + 1 >= c.h,
+  // The flood fill visits closest working positions first.
+  const adjacent = neighbors(id);
+  const workFrom = Array.from(seen.keys()).find(
+    (j) => adjacent.includes(j) && s.cells[j].h + 1 >= c.h,
   );
   if (workFrom === undefined) return same("Önce oraya bir yol aç.");
   if (id === portal) return same("Fener burada. Başka bir kare seç.");
@@ -141,13 +143,15 @@ export function act(
   const ore = tool === "dig" && c.cap === "ore",
     cells = s.cells.slice(),
     dig = tool === "dig";
-  cells[id] = { h: c.h + (dig ? -1 : 1), cap: "rock" };
+  const harvest = c.cap === "tree" ? 2 : 1;
+  const bridge = !dig && c.h === 0;
+  cells[id] = { h: c.h + (dig ? -1 : 1), cap: bridge ? "bridge" : "rock" };
   return {
     world: {
       ...s,
       cells,
       pilot: workFrom,
-      pack: s.pack + (dig ? 1 : -1),
+      pack: s.pack + (dig ? harvest : -1),
       moves: s.moves + 1,
       crystals: s.crystals + Number(ore),
     },
@@ -155,6 +159,10 @@ export function act(
       ? s.crystals === 1
         ? "İki kristal tamam. Yürü ile fenere dokun."
         : "Bir kristal daha bul."
-      : "",
+      : bridge
+        ? "Köprü ayağı hazır. Üstünden yürüyebilirsin."
+        : dig && harvest === 2
+          ? "Ağaçtan iki yapı bloğu aldın."
+          : "",
   };
 }

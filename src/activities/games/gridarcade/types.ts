@@ -12,6 +12,9 @@ export type Signal =
   | "quiet"
   | "dig"
   | "trace"
+  | "freeze"
+  | "thaw"
+  | "dodge"
   | "seal"
   | "core"
   | "fall"
@@ -36,7 +39,7 @@ export type Cabinet<G extends GridState> = {
   objective: (game: G) => string;
   move: (game: G, direction: Direction) => Signal;
   tick: (game: G, seconds: number) => Signal;
-  draw: (ctx: CanvasRenderingContext2D, game: G) => void;
+  draw: (ctx: CanvasRenderingContext2D, game: G, reduced: boolean) => void;
   point: (game: G) => [number, number];
 };
 

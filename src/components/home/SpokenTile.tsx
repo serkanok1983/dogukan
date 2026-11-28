@@ -2,6 +2,7 @@
 
 import "./home.css";
 import Link from "next/link";
+import { cabinetCover } from "@/lib/arcade";
 import type { CSSProperties, ReactNode } from "react";
 import { sayOnly, useSpokenNav } from "./spokenNav";
 
@@ -43,6 +44,8 @@ export function SpokenTile({
 }: Props) {
   const go = useSpokenNav();
   const spoken = say ?? label;
+  const slug = href.match(/^\/aktivite\/([^/]+)\/$/)?.[1];
+  const cabinet = Boolean(slug && cabinetCover(slug));
   return (
     <div
       className="home-tile-wrap"
@@ -50,8 +53,13 @@ export function SpokenTile({
     >
       <Link
         href={href}
+        aria-disabled={cabinet && onActivate ? true : undefined}
         className={className ? `home-tile ${className}` : "home-tile"}
         onClick={(e) => {
+          if (cabinet) {
+            if (onActivate) e.preventDefault();
+            return;
+          }
           e.preventDefault();
           if (onActivate) onActivate();
           else go(spoken, href);
@@ -73,14 +81,14 @@ export function SpokenTile({
           </span>
         )}
       </Link>
-      <button
+      {!cabinet && <button
         type="button"
         className="home-chip"
         aria-label={`${label}: tekrar dinle`}
         onClick={() => sayOnly(chipSay ?? spoken)}
       >
         <span aria-hidden>🔊</span>
-      </button>
+      </button>}
     </div>
   );
 }

@@ -35,3 +35,16 @@ describe("Yörünge Kırıcı", () => {
     expect(step(f, 0.5, true, true)).toEqual([]);
   });
 });
+
+it("tam zamanında açılan kalkan iki kristal yansıtır, eski kalkan yalnızca korur", () => {
+  for (const fresh of [true, false]) {
+    const f = launch(() => 0.5);
+    f.rocks = [{ ...f.rocks[0], x: 0, y: 0, z: 0.1 }];
+    if (!fresh) f.shield = 0.5;
+    const events = step(f, 0.016, false, fresh, () => 0.5);
+    expect(f.hull).toBe(3);
+    expect(events.includes("echo")).toBe(fresh);
+    expect(f.rocks.filter((r) => r.fragment)).toHaveLength(fresh ? 2 : 0);
+    expect(f.score).toBe(fresh ? 120 : 0);
+  }
+});

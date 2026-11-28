@@ -14,9 +14,9 @@
   color: #ffe3ae;
   font-size: 18px;
 }
-.gf-cadet .gf-cadet-dash .say-btn {
-  background: #294453;
-  border-color: #718e95;
+.gf-cadet .gf-cadet-dash span {
+  font-size: 18px;
+  color: #b5f4eb;
 }
 .gf-cadet .acelya-game-stage {
   padding: 0;

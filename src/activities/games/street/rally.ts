@@ -11,8 +11,10 @@ export type RoadItem = {
   kind: "rival" | "star" | "shield" | "cell";
   speed: number;
   paint: number;
+  wake?: number;
 };
 export type RaceEvent =
+  | "draft"
   | "pass"
   | "hit"
   | "save"
@@ -42,6 +44,8 @@ export function newRace() {
     bonus: 0,
     score: 0,
     passed: 0,
+    draft: 0,
+    draftFlash: 0,
     stage: 0,
     done: false,
     next: 0,
@@ -101,9 +105,32 @@ export function stepRace(s: Race, dt: number): RaceEvent[] {
     });
     s.nextAt += 57 + ((n * 17) % 31);
   }
+  s.draft = 0;
+  s.draftFlash = Math.max(0, s.draftFlash - dt);
   s.traffic = s.traffic.filter((item) => {
     item.at += item.speed * dt;
-    if (item.at > s.distance) return true;
+    const gap = item.at - s.distance;
+    if (gap > 0) {
+      if (item.kind === "rival" && (item.wake ?? 0) < 1) {
+        const inWake =
+          gap >= 9 &&
+          gap <= 58 &&
+          Math.abs(s.lateral - item.lane) < 0.38 &&
+          !s.stun;
+        item.wake = Math.max(
+          0,
+          Math.min(1, (item.wake ?? 0) + dt * (inWake ? 1.3 : -2.4)),
+        );
+        s.draft = Math.max(s.draft, item.wake);
+        if (item.wake === 1) {
+          s.cells = Math.min(3, s.cells + 1);
+          s.bonus += 90;
+          s.draftFlash = 1.3;
+          events.push("draft");
+        }
+      }
+      return true;
+    }
     const sameLane = Math.abs(s.lateral - item.lane) < 0.55;
     if (item.kind === "rival" && !sameLane) {
       s.passed++;

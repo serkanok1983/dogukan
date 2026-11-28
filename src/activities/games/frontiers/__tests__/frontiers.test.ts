@@ -140,3 +140,37 @@ describe("Ada Komutanı", () => {
     expect(s.hull).toBe(0);
   });
 });
+
+it("kristal kalkanı ilk teması emer, kalkan bitince gözcü can götürür", () => {
+  const s = makeCitadel();
+  const still = { forward: 0, turn: 0, fire: false };
+  Object.assign(s.player, s.crystals[0]);
+  expect(stepCitadel(s, still, 1 / 60)).toContain("gem");
+  const health = s.health,
+    wisp = s.wisps[0];
+  for (const event of ["ward", "hurt"]) {
+    Object.assign(wisp, s.player, { stunned: 0 });
+    s.invulnerable = 0;
+    expect(stepCitadel(s, still, 1 / 60)).toContain(event);
+    expect(s.health).toBe(event === "ward" ? health : health - 1);
+  }
+  expect(s.ward).toBe(false);
+});
+
+it("yakılan kule yalnız menzilindeki akıncıya belirli aralıklarla ışın yollar", () => {
+  const s = makeCommand();
+  s.squad = [];
+  const node = s.relays[0],
+    drone = s.drones[0];
+  const hp = drone.health;
+  stepCommand(s, 0.01);
+  expect(drone.health).toBe(hp);
+  node.charge = 1;
+  expect(stepCommand(s, 0.01)).toContain("tower");
+  expect(drone.health).toBe(hp - 1);
+  expect(s.sparks.some((spark) => spark.beacon)).toBe(true);
+  expect(stepCommand(s, 0.01)).not.toContain("tower");
+  Object.assign(drone, { x: node.x + 3, y: node.y });
+  node.cooldown = 0;
+  expect(stepCommand(s, 0.01)).not.toContain("tower");
+});

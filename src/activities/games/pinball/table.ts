@@ -3,6 +3,71 @@ type Bumper = { x: number; y: number; r: number; color: string };
 type Ball = { x: number; y: number; vx: number; vy: number; r: number };
 const W = 900,
   H = 560;
+const SHOOTER_X = 858;
+const SHOOTER_Y = 506;
+const BEND_Y = 94;
+const BEND_RADIUS = 54;
+export type Shot = { distance: number; speed: number };
+export function launchShot(power: number): Shot {
+  return { distance: 0, speed: 780 + Math.max(0, Math.min(1, power)) * 440 };
+}
+
+// The plunger lane feeds a quarter-turn above the bumpers before open-table physics takes over.
+export function rideShooter(ball: Ball, shot: Shot, dt: number) {
+  shot.distance += shot.speed * dt;
+  const straight = SHOOTER_Y - BEND_Y;
+  if (shot.distance < straight) {
+    ball.x = SHOOTER_X;
+    ball.y = SHOOTER_Y - shot.distance;
+    return false;
+  }
+  const angle = Math.min(Math.PI / 2, (shot.distance - straight) / BEND_RADIUS);
+  ball.x = SHOOTER_X - BEND_RADIUS + BEND_RADIUS * Math.cos(angle);
+  ball.y = BEND_Y - BEND_RADIUS * Math.sin(angle);
+  if (angle < Math.PI / 2) return false;
+  ball.vx = -(290 + (shot.speed - 780) * 0.77);
+  ball.vy = 0;
+  return true;
+}
+
+const constellations = [0b10101, 0b01011, 0b11100, 0b10011, 0b01101] as const;
+export const newConstellation = () => ({
+  round: 0,
+  lamps: constellations[0] as number,
+  lit: 0,
+});
+export function strikeSatellite(
+  state: ReturnType<typeof newConstellation>,
+  index: number,
+) {
+  if (!(state.lamps & (1 << index))) return 0;
+  state.lamps &= ~(1 << index);
+  state.lit++;
+  if (state.lamps) return 50;
+  state.round++;
+  state.lit = 0;
+  state.lamps = constellations[state.round % constellations.length];
+  return 360;
+}
+export function targetStar(c: Ctx, b: Bumper) {
+  const x = b.x,
+    y = b.y - b.r - 17;
+  c.fillStyle = "#ffe99a";
+  c.strokeStyle = "#574428";
+  c.lineWidth = 2;
+  c.beginPath();
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4,
+      r = i % 2 ? 5 : 14;
+    const px = x + Math.sin(a) * r,
+      py = y - Math.cos(a) * r;
+    if (i === 0) c.moveTo(px, py);
+    else c.lineTo(px, py);
+  }
+  c.closePath();
+  c.stroke();
+  c.fill();
+}
 export const GUIDES = [
   { ax: 7, ay: 361, bx: 294, by: 494 },
   { ax: 831, ay: 365, bx: 602, by: 494 },
@@ -173,6 +238,19 @@ export function tableArt(bumpers: readonly Bumper[]) {
   lane.addColorStop(1, "#b4c4bf");
   c.fillStyle = lane;
   c.fillRect(834, 0, 66, 560);
+  // Curved steel channel, open to the left at the top of the playfield.
+  c.save();
+  c.lineCap = "round";
+  for (const width of [38, 32]) {
+    c.strokeStyle = width === 38 ? "#99abaf" : "#203344";
+    c.lineWidth = width;
+    c.beginPath();
+    c.moveTo(SHOOTER_X, BEND_Y + 16);
+    c.arc(SHOOTER_X - BEND_RADIUS, BEND_Y, BEND_RADIUS, 0, -Math.PI / 2, true);
+    c.lineTo(SHOOTER_X - BEND_RADIUS - 30, BEND_Y - BEND_RADIUS);
+    c.stroke();
+  }
+  c.restore();
   for (let i = 0; i < 22; i++) {
     c.fillStyle = i % 4 ? "#78969a" : "#d2d3b9";
     c.fillRect(883, 19 + i * 20, i % 4 ? 5 : 9, 2);

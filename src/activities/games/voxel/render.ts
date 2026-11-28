@@ -139,11 +139,13 @@ export function paint(
       water ? block * 0.28 : block * cell.h + block * 0.45,
       water
         ? ["#60caca", "#338c9d", "#277986"]
-        : cell.cap === "sand"
-          ? ["#e8ce83", "#b58355", "#806343"]
-          : cell.cap === "rock" || cell.cap === "ore"
-            ? ["#91a8a5", "#657c7c", "#4d646d"]
-            : biome.grass,
+        : cell.cap === "bridge"
+          ? ["#e3b478", "#9d6846", "#704938"]
+          : cell.cap === "sand"
+            ? ["#e8ce83", "#b58355", "#806343"]
+            : cell.cap === "rock" || cell.cap === "ore"
+              ? ["#91a8a5", "#657c7c", "#4d646d"]
+              : biome.grass,
     );
     hits.push({ id, top: [x, surface], sides });
     if (water) {
@@ -157,6 +159,15 @@ export function paint(
         ],
         "#a4e7d5",
       );
+    } else if (cell.cap === "bridge") {
+      c.strokeStyle = "#95613d";
+      c.lineWidth = Math.max(1, t * 0.035);
+      for (const offset of [0.22, 0.48, 0.74]) {
+        c.beginPath();
+        c.moveTo(x - t + t * offset, surface - half * offset);
+        c.lineTo(x + t * offset, surface + half * (1 - offset));
+        c.stroke();
+      }
     } else {
       for (let j = 0; j < 3; j++) {
         const k = ((id * 7 + j * 11) % 17) / 22 - 0.35;

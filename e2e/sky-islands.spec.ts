@@ -28,6 +28,13 @@ test("Gök Adaları telefonda duraklar, kristali saklar ve ilk köprüden geçil
 
   const inventory = page.locator(".gf-sky-inventory");
   await expect(inventory).toHaveText("0");
+  await page.getByRole("button", { name: "Görev haritasını aç" }).tap();
+  const map = page.getByRole("dialog", { name: "Görev haritası" });
+  await expect(map.getByRole("heading", { name: "Çam Koyu" })).toBeVisible();
+  await expect(map.getByRole("img", { name: /ayının yerini/ })).toBeVisible();
+  await expect(map).toContainText("kristal");
+  await map.getByRole("button", { name: "Oyuna dön" }).tap();
+  await expect(map).toBeHidden();
   await page.screenshot({ path: "test-results/flow/gok-adalari-dikey.png" });
   await page.getByRole("button", { name: "Durdur" }).click();
   const paused = page.getByRole("dialog", { name: "Oyun durdu" });
@@ -97,7 +104,10 @@ test("A ve B dokunuş sırası, uçuş ve tutamaklı duvar gerçek oyunda çalı
   await pause.click();
   await page.getByRole("button", { name: "Hareketler" }).click();
   const guide = page.getByRole("region", { name: "Hareketler" });
-  await expect(guide.getByRole("button", { name: "Dalış vuruşu" })).toBeVisible();
+  const dive = guide.getByRole("button", { name: "Dalış vuruşu" });
+  await dive.tap();
+  await expect(dive).toHaveAttribute("aria-expanded", "true");
+  await expect(dive).toContainText("Önce zıpla. Havadayken yumruk düğmesine bas.");
   await guide.getByRole("button", { name: "Geri" }).click();
   await page.getByRole("button", { name: "Devam" }).click();
   await page.clock.runFor(3200);
@@ -274,6 +284,11 @@ test("köprüsüz karşı kıyıya uçan ayı kemerdeki bitiş elmasını alır 
 test("karşı kıyıdaki eski kayıt açılınca kemerdeki bitiş elması alınır", async ({ page }) => {
   // The island centre used by the old checkpoint is within reach of the pedestal.
   await resumeBeforeBeacon(page, 4);
-  await page.clock.runFor(100);
+  const finish = page.getByRole("dialog", { name: "Çam Koyu feneri yanıyor!" });
+  await expect(page.getByRole("region", { name: "Gök Adaları" })).toBeVisible();
+  await expect.poll(async () => {
+    await page.clock.runFor(100);
+    return finish.isVisible();
+  }).toBe(true);
   await expectBeaconAndNextIsland(page);
 });

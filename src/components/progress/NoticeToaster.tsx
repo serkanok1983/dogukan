@@ -83,7 +83,7 @@ function noticeVisual(n: Notice): { emoji: string; label: string } {
   }
 }
 
-export function NoticeToaster({ rewardSlug }: { rewardSlug?: string }) {
+export function NoticeToaster({ rewardSlug, narrate = true }: { rewardSlug?: string; narrate?: boolean }) {
   const inbox = useProgress(selectInbox);
   const [revealedId, setRevealedId] = useState<string | null>(null);
 
@@ -111,23 +111,23 @@ export function NoticeToaster({ rewardSlug }: { rewardSlug?: string }) {
             setRevealedId(current.id);
             sounds.sticker();
             haptic("sticker");
-            speak(`Yeni çıkartma! ${def?.say ?? ""}`, { interrupt: false });
+            if (narrate) speak(`Yeni çıkartma! ${def?.say ?? ""}`, { interrupt: false });
           }, STICKER_REVEAL_MS),
         );
         break;
       }
       case "level_up":
         sounds.levelUp();
-        speak(label, { interrupt: false });
+        if (narrate) speak(label, { interrupt: false });
         break;
       case "quest_done":
         sounds.success();
-        speak(label, { interrupt: false });
+        if (narrate) speak(label, { interrupt: false });
         break;
       case "streak":
         sounds.levelUp();
         haptic("win");
-        speak(label, { interrupt: false });
+        if (narrate) speak(label, { interrupt: false });
         break;
       default:
         // new_star: sesi ve övgüyü RewardSheet verir; burada yalnız görsel.
@@ -137,28 +137,29 @@ export function NoticeToaster({ rewardSlug }: { rewardSlug?: string }) {
       HOLD_MS[current.kind] + (current.kind === "sticker" ? STICKER_REVEAL_MS : 0);
     timers.push(setTimeout(() => ack([current.id]), hold));
     return () => timers.forEach(clearTimeout);
-  }, [current]);
+  }, [current, narrate]);
 
   if (!current) return <div className="pr-toaster" aria-live="polite" />;
 
+  const Toast = narrate ? "button" : "div";
   const isSticker = current.kind === "sticker";
   const revealed = !isSticker || revealedId === current.id;
   const { emoji, label } = noticeVisual(current);
 
   return (
     <div className="pr-toaster" aria-live="polite">
-      <button
-        type="button"
+      <Toast
+        type={narrate ? "button" : undefined}
         key={current.id}
         className={`pr-toast pr-toast--${current.kind}${revealed ? " is-revealed" : ""}`}
-        onClick={() => revealed && speak(label)}
+        onClick={narrate ? () => revealed && speak(label) : undefined}
         aria-label={revealed ? label : "Yeni çıkartma geliyor"}
       >
         <span className="pr-toast-emoji" aria-hidden>
           {emoji}
         </span>
         <span className="pr-toast-label">{revealed ? label : "?"}</span>
-      </button>
+      </Toast>
     </div>
   );
 }

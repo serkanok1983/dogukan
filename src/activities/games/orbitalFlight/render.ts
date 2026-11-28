@@ -193,7 +193,23 @@ export function renderFlight(
     }
   for (const rock of [...f.rocks].sort((a, b) => b.z - a.z)) {
     const p = position(rock);
-    rockMesh(c, rock, ox + p.x * scale, oy + p.y * scale, p.r * scale);
+    const x = ox + p.x * scale,
+      y = oy + p.y * scale;
+    rockMesh(c, rock, x, y, p.r * scale);
+    if (
+      !rock.fragment &&
+      rock.z < 0.95 &&
+      Math.hypot(p.x - f.pilot.x, p.y - f.pilot.y) < p.r + 0.2
+    ) {
+      c.strokeStyle = "#ffb65d";
+      c.lineWidth = 3;
+      for (let i = 0; i < 4; i++) {
+        const angle = (i * Math.PI) / 2;
+        c.beginPath();
+        c.arc(x, y, (p.r + 0.028) * scale, angle - 0.35, angle + 0.35);
+        c.stroke();
+      }
+    }
   }
   for (const p of f.sparks) {
     c.globalAlpha = Math.min(1, p.life * 3);
@@ -230,6 +246,21 @@ export function renderFlight(
     c.beginPath();
     c.arc(tx, ty, Math.max(12, scale * 0.068), a + 0.15, a + 1.1);
     c.stroke();
+  }
+  if (f.echo > 0) {
+    c.strokeStyle = "#b1ffec";
+    c.globalAlpha = Math.min(1, f.echo * 3);
+    c.lineWidth = 3;
+    c.beginPath();
+    c.arc(
+      tx,
+      ty,
+      (reduced ? 0.2 : 0.08 + (0.85 - f.echo) * 0.85) * scale,
+      0,
+      TAU,
+    );
+    c.stroke();
+    c.globalAlpha = 1;
   }
   c.fillStyle = "#f7ffff";
   c.fillRect(tx - 2, ty - 2, 4, 4);

@@ -26,13 +26,14 @@ export type Flight = {
   beam: number;
   firingDelay: number;
   shield: number;
+  echo: number;
   recharge: number;
   grace: number;
   shotAt: Vec;
   done: boolean;
 };
 export type FlightEvent =
-  "fire" | "split" | "crystal" | "hit" | "shield" | "wave" | "end";
+  "fire" | "split" | "crystal" | "hit" | "shield" | "wave" | "echo" | "end";
 export const quota = (wave: number) => 4 + Math.min(wave, 8);
 export const clamp = (n: number, bound: number) =>
   Math.min(bound, Math.max(-bound, n));
@@ -71,6 +72,7 @@ export function launch(pick = Math.random): Flight {
     beam: 0,
     firingDelay: 0,
     shield: 0,
+    echo: 0,
     recharge: 0,
     grace: 0,
     shotAt: { x: 0, y: 0 },
@@ -101,6 +103,7 @@ export function step(
   const events: FlightEvent[] = [];
   f.age += dt;
   f.firingDelay = Math.max(0, f.firingDelay - dt);
+  f.echo = Math.max(0, f.echo - dt);
   f.beam = Math.max(0, f.beam - dt);
   f.grace = Math.max(0, f.grace - dt);
   f.shield = Math.max(0, f.shield - dt);
@@ -187,7 +190,21 @@ export function step(
     ) {
       if (f.shield > 0) {
         burst(f, p, "#6bf3fb", pick);
-        events.push("split");
+        if (f.shield > 1.25 && !r.fragment && f.echo === 0) {
+          f.echo = 0.85;
+          f.score += 120;
+          f.recharge = Math.min(f.recharge, 2.4);
+          for (const direction of [-1, 1]) {
+            f.rocks.push({
+              ...r,
+              fragment: true,
+              radius: 0.21,
+              z: 3.2,
+              x: r.x + direction * 0.33,
+            });
+          }
+          events.push("echo");
+        } else events.push("split");
       } else if (f.grace === 0) {
         f.hull--;
         f.grace = 1.25;

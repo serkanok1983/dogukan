@@ -33,7 +33,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  min-height: 72px;
+  min-height: 50px;
   padding: 0 4px 4px;
 }
 .gf-frontier-dash h2,
@@ -49,12 +49,6 @@
   color: var(--gf-trim);
   font-size: clamp(20px, 5vw, 28px);
   font-weight: 850;
-}
-.gf-frontier-dash .say-btn {
-  background: #223842;
-  color: white;
-  border: 1px solid #7e988e;
-  border-radius: 14px;
 }
 .gf-frontier-view {
   position: relative;
@@ -184,11 +178,8 @@
   .gf-frontier-dash h2 {
     font-size: 20px;
   }
-  .gf-frontier-dash .say-btn {
-    grid-area: 1 / 3;
-  }
   .gf-frontier-hint {
-    grid-area: 1 / 2;
+    grid-area: 1 / 2 / 2 / 4;
     align-self: center;
     padding: 0;
   }
