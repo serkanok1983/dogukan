@@ -12,7 +12,7 @@ import {
   type Point,
 } from "./geometry";
 import { cue, inset, routeArrow } from "./routeFaces";
-import { routeActionAt, type StoryMark } from "./story";
+import { routeActionAt, type RouteAction, type StoryMark } from "./story";
 import type { SkyWorld, Stage } from "./world";
 
 const cream = "#fff2d1",
@@ -192,6 +192,47 @@ function raised(face: Face, normal: number, amount: number): Face {
   };
 }
 
+export function actionToken(
+  mesh: Mesh,
+  cell: Face,
+  normal: number,
+  action: RouteAction,
+  verified: boolean,
+  current: boolean,
+) {
+  const colors = palette[action];
+  const outline = verified ? mint : current ? amber : colors.rim;
+  if (action === "step") {
+    disk(mesh, cell, 0.218, outline, 12);
+    disk(mesh, raised(cell, normal, 0.012), 0.176, colors.face, 12);
+  } else {
+    const shape = (surface: Face, r: number): Point[] =>
+      [
+        [-1, -0.67],
+        [-0.67, -1],
+        [0.67, -1],
+        [1, -0.67],
+        [1, 0.67],
+        [0.67, 1],
+        [-0.67, 1],
+        [-1, 0.67],
+      ].map(([u, v]) => surface(u * r, v * r));
+    polygon(mesh, shape(cell, 0.211), outline);
+    polygon(mesh, shape(raised(cell, normal, 0.012), 0.17), colors.face);
+  }
+  cue(
+    mesh,
+    inset(raised(cell, normal, 0.025), 0, 0.002, 0.221),
+    action,
+    colors.icon,
+  );
+  if (verified) {
+    const tick = raised(cell, normal, 0.038);
+    beam(mesh, tick(0.063, -0.117), tick(0.107, -0.166), 0.04, cream);
+    beam(mesh, tick(0.107, -0.166), tick(0.198, -0.059), 0.04, cream);
+  }
+}
+
 export function postSequence(
   mesh: Mesh,
   face: Face,
@@ -219,44 +260,14 @@ export function postSequence(
       row = split ? Math.floor(i / 3) : 0;
     const x = split ? -0.25 + col * 0.515 : (col - (route.count - 1) / 2) * 0.5;
     const y = split ? 0.258 - row * 0.516 : -0.177;
-    const action = routeActionAt(route, i),
-      colors = palette[action],
-      verified = done || i < filled;
-    const cell = inset(face, x, y, 1);
-    const outline = verified
-      ? mint
-      : filled > 0 && i === filled
-        ? amber
-        : colors.rim;
-    if (action === "step") {
-      disk(mesh, cell, 0.218, outline, 12);
-      disk(mesh, raised(cell, normal, 0.012), 0.176, colors.face, 12);
-    } else {
-      const shape = (surface: Face, r: number): Point[] =>
-        [
-          [-1, -0.67],
-          [-0.67, -1],
-          [0.67, -1],
-          [1, -0.67],
-          [1, 0.67],
-          [0.67, 1],
-          [-0.67, 1],
-          [-1, 0.67],
-        ].map(([u, v]) => surface(u * r, v * r));
-      polygon(mesh, shape(cell, 0.211), outline);
-      polygon(mesh, shape(raised(cell, normal, 0.012), 0.17), colors.face);
-    }
-    cue(
+    actionToken(
       mesh,
-      inset(raised(cell, normal, 0.025), 0, 0.002, 0.221),
-      action,
-      colors.icon,
+      inset(face, x, y, 1),
+      normal,
+      routeActionAt(route, i),
+      done || i < filled,
+      filled > 0 && i === filled,
     );
-    if (verified) {
-      const tick = raised(cell, normal, 0.038);
-      beam(mesh, tick(0.063, -0.117), tick(0.107, -0.166), 0.04, cream);
-      beam(mesh, tick(0.107, -0.166), tick(0.198, -0.059), 0.04, cream);
-    }
   }
 }
 
@@ -549,7 +560,7 @@ function envelope(
   disk(mesh, stamp, width * 0.073, seal, 6);
 }
 
-function kite(
+export function kite(
   mesh: Mesh,
   p: Point,
   size: number,

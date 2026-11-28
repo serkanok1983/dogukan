@@ -411,6 +411,10 @@ function ocean(mesh: Mesh, stage: Stage) {
       : stage.biome === "chime"
         ? "#a8c7c6"
         : "#a0c8bd";
+  oceanSurface(mesh, water, ripple);
+}
+
+export function oceanSurface(mesh: Mesh, water: string, ripple: string) {
   for (let x = -96; x < 96; x += 24)
     for (let z = -60; z < 132; z += 24) {
       polygon(

@@ -27,8 +27,9 @@ export const GUIDES: Record<string, Guide> = {
       "Ay çiçeği için Kıvıl'la koruya gir. Pusula kıyıyı gösterir. Aynı yöne bakan işaretlerde noktaları sayarak sıradaki durağı bul. Ayak izinde bas, yumrukta vur. Damla ve Hilal'in karma işaretlerinde iki hareketi aynı durakta sırayla yap.",
       "Ay Gözlemevi'nden Kıskaç'la kıyıya in. Ucu yukarı bakan ok ileriyi, aşağı bakan ok geriyi gösterir. İnci'nin aynalarını ve Yel'in çanlarını çalıştırmak için doğru oku bul, noktaları say. Her noktada sıradaki ayak izini ya da yumruğu izle.",
       "Çan Kayalığı'ndan sonra Püskül'le posta uçurtmalarını hazırla. İki okun hem yönü hem nokta sayısı aynıysa üzerlerindeki resimleri soldan sağa karşılaştır. Bir tabelanın yanında arkadaşına dokunursan o tabelayı sana okur.",
+      "Bulut Postanesi'nden sonra uçurtmaların peşinden git. Tabelanın büyük oku hangi durağı bulacağını gösterir. Altın yıldız ise hareketlere nereden başlayacağını söyler. Yıldız sağdaysa en sağdaki resmi yap, sonra bir sola geç.",
     ],
-    learn: "İki sol okta da dört nokta olabilir. İlk iki resim aynıysa üçüncüye bak. Ayak izinin ve yumruğun yeri değişince yapacağın hareketlerin sırası da değişir.",
+    learn: "Aynı üç resmi öbür uçtan izleyince hareketlerin sırası değişebilir. İki ayak izi ve bir yumruk olan tabelada soldan başlarsan önce basarsın. Sağdan başlarsan önce vurursun.",
   },
   // ==================== 🎮 OYUNLAR ====================
   "hafiza-kartlari": {

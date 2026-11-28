@@ -54,9 +54,13 @@
 .gf-sky-signs b[data-current] { outline: 2px solid #fff3cb; color: #fff3cb; }
 .gf-sky-signs b[data-route] { height: 28px; grid-template-rows: 18px 7px; align-content: center; }
 .gf-sky-beats { display: flex; gap: 2px; }
+.gf-sky-beats[data-from="end"] { flex-direction: row-reverse; }
 .gf-sky-beats i { width: 5px; height: 5px; border: 1px solid currentColor; border-radius: 50%; box-sizing: border-box; }
 .gf-sky-beats i[data-lit="true"] { background: currentColor; }
 .gf-sky-pattern { grid-column: 1 / -1; display: flex; justify-content: center; gap: 4px; margin-top: 2px; }
+.gf-sky-pattern[data-from="start"]::before, .gf-sky-pattern[data-from="end"]::after {
+  content: "★"; align-self: center; color: #ffdc76; font: 800 21px/1 sans-serif;
+}
 .gf-sky-pattern i { display: grid; place-items: center; width: 26px; height: 23px; border-radius: 5px; background: #325453; font: normal 18px/1 sans-serif; }
 .gf-sky-pattern i[data-action="step"] { border-radius: 50%; background: #6cbeb4; }
 .gf-sky-pattern i[data-action="punch"] { border-radius: 3px; background: #d8a655; }

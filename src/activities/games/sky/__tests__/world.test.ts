@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, requiresStoryPunch, STAGES, STARTING_LIVES, stepWorld, type SkyEvent, type SkyInput, type SkyWorld, type Vec3 } from "../world";
+import { loadCheckpoint, saveCheckpoint } from "../checkpoint";
+import { createWorld, isCrystalAvailable, isStoryMarkReady, MAX_HEALTH, requiresStoryPunch, routeActionAt, routePictureIndex, STAGES, STARTING_LIVES, stepWorld, type SkyEvent, type SkyInput, type SkyWorld, type Vec3 } from "../world";
 
 const idle: SkyInput = { right: 0, forward: 0, yaw: 0, jump: false, build: false };
 const frame = 1 / 60;
@@ -10,6 +11,7 @@ const mainRouteJumps = [
   [7.55, 14.15], [7.1, 14.4], [7.1, 15.25, 22.85],
   [8.25, 15.55], [7.1, 14.7], [7.7, 14.6, 22.55],
   [7.9, 14.8], [7.1, 14.65], [7.5, 15.3, 23.65],
+  [7.65, 14.6], [7.1, 15.25], [7.45, 14.95, 23.45],
 ];
 
 function walkTo(world: SkyWorld, target: Vec3, jumpAtZ?: number) {
@@ -635,11 +637,14 @@ describe("Gök Adaları yön ve tekrar görevleri", () => {
     [18, ["right:BAB", "right:ABA", "forward:AABB"]],
     [19, ["back:ABAA", "left:BABBA", "back:AABA", "forward:BABA"]],
     [20, ["forward:AAB", "left:ABBA", "left:ABAB", "right:ABBABB"]],
+    [21, ["right:AAB", "right:AAB", "forward:ABBA"]],
+    [22, ["back:AABB", "left:BABAA", "back:AABB", "forward:BABA"]],
+    [23, ["forward:BAA", "left:AABAB", "left:AABBA", "right:ABBABA"]],
   ] as const)("%i adasının her okunda nokta sayısı ve hareket sırası eşleşir", (index, expected) => {
     const { marks } = STAGES[index].story!;
     const actual = marks.map(({ symbol, route }) => {
       expect(route!.pattern).toHaveLength(route!.count);
-      expect(route!.pattern![0]).toBe(route!.action);
+      expect(routeActionAt(route!, 0)).toBe(route!.action);
       return symbol + ":" + route!.pattern!.map(action => action === "step" ? "A" : "B").join("");
     });
     expect(actual).toEqual(expected);
@@ -770,6 +775,82 @@ describe("Gök Adaları yön ve tekrar görevleri", () => {
     expect(walkTo(w, six)).toContain("storyMiss");
     expect(w.routeCount).toBe(5);
     expect(punch(w).slice(-2)).toEqual(["storyStep", "win"]);
+    expect(w.routeCount).toBe(0);
+    expect(stepWorld(w, idle, frame)).toEqual([]);
+  });
+
+  it.each([
+    [21, ["start", "end", "start"], ["AAB", "BAA", "ABBA"]],
+    [22, ["end", "start", "start", "end"], ["BBAA", "BABAA", "AABB", "ABAB"]],
+    [23, ["end", "end", "end", "end"], ["AAB", "BABAA", "ABBAA", "ABABBA"]],
+  ] as const)("%i adasının her panosundaki yıldız gerçek hareket sırasını belirler", (index, ends, expected) => {
+    const { marks } = STAGES[index].story!;
+    expect(marks.map(mark => mark.route?.readFrom)).toEqual(ends);
+    const actual = marks.map(mark => {
+      const route = mark.route!;
+      expect(routePictureIndex(route, 0)).toBe(route.readFrom === "end" ? route.count - 1 : 0);
+      expect(routePictureIndex(route, route.count - 1)).toBe(route.readFrom === "end" ? 0 : route.count - 1);
+      return Array.from({ length: route.count }, (_, beat) => routeActionAt(route, beat) === "step" ? "A" : "B").join("");
+    });
+    expect(actual).toEqual(expected);
+  });
+
+  it("İpek'in aynı baskılı sağ oklarında yıldızın öteki uçta olması bas-bas-vur dizisini vur-bas-bas yapar", () => {
+    const w = createWorld(21);
+    const [start, end] = w.stage.story!.marks;
+    expect(start.route?.pattern).toEqual(end.route?.pattern);
+    expect(walkTo(w, end)).toContain("storyMiss");
+    expect(walkTo(w, start)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(1);
+    walkTo(w, w.stage.crystals[0]);
+    expect(walkTo(w, start)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyStep");
+    expect(walkTo(w, end)).toContain("storyMiss");
+    expect(w.routeCount).toBe(0);
+    expect(punch(w)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(1);
+    walkTo(w, w.stage.crystals[0]);
+    expect(walkTo(w, end)).toContain("routeBeat");
+    stepWorld(w, { ...idle, jump: true }, frame);
+    expect(walkTo(w, end)).toContain("storyStep");
+    expect(w.storyDone).toEqual([true, true, false]);
+  });
+
+  it("Çakıl'ın ters altılısı 5/6 olarak geri yüklenir; hazır feneri basılı ilk resimdeki son basış yakar", () => {
+    let w = createWorld(23, 2);
+    const [first, middle, high, far] = w.stage.crystals;
+    const six = w.stage.story!.marks[3];
+    walkTo(w, first);
+    helpFriendOnBank(w, 0);
+    walkTo(w, middle, 7.45);
+    helpFriendOnBank(w, 1);
+    walkTo(w, high, 14.95);
+    expect(walkTo(w, six)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(punch(w)).toContain("storyMiss");
+    expect(w.routeCount).toBe(2);
+    walkTo(w, high);
+    expect(walkTo(w, six)).toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(stepWorld(w, idle, 0.1)).not.toContain("routeBeat");
+    expect(punch(w)).toContain("routeBeat");
+    expect(w.routeCount).toBe(5);
+    expect(punch(w)).toContain("storyMiss");
+    walkTo(w, high);
+    walkTo(w, far, 23.45);
+    walkTo(w, w.stage.station);
+    for (let span = 0; span < w.stage.bridge.length; span++) stepWorld(w, { ...idle, build: true }, frame);
+    expect(walkTo(w, w.stage.beacon)).toContain("beaconCollect");
+    saveCheckpoint("serkan", w);
+    w = loadCheckpoint("serkan");
+    expect(w).toMatchObject({ stageIndex: 23, beaconCollected: true, built: 4, routeCount: 5, won: false, lives: 2 });
+    expect(routePictureIndex(six.route!, w.routeCount)).toBe(0);
+    walkTo(w, w.stage.station);
+    walkTo(w, { x: 0, y: 1.85, z: 25.8 });
+    expect(walkTo(w, { x: 1.6, y: 1.25, z: 23 }, -Infinity)).toContain("jump");
+    expect(walkTo(w, six).slice(-2)).toEqual(["storyStep", "win"]);
     expect(w.routeCount).toBe(0);
     expect(stepWorld(w, idle, frame)).toEqual([]);
   });

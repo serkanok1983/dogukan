@@ -111,6 +111,8 @@ it.each([
   { level: 15, score: 47, next: "Gelgit İskelesi", source: "puan" },
   { level: 18, score: 57, next: "Uçurtma Çayırı", source: "seviye" },
   { level: 18, score: 57, next: "Uçurtma Çayırı", source: "puan" },
+  { level: 21, score: 67, next: "Yosun Koyu", source: "seviye" },
+  { level: 21, score: 67, next: "Yosun Koyu", source: "puan" },
 ])("$level adalık eski finali $source ile tanır ve yalnız o oyuncuyu yeni sefere taşır", ({ level, score, next, source }) => {
   const key = skyCheckpointKey("serkan");
   const reset = { stage: 0, collected: [false, false, false], built: 0, island: 0, storyDone: [], ...(level >= 9 && { islandCount: level }) };
@@ -161,7 +163,7 @@ it("dört hareketli geri oku ve son çandaki beşinci hareketi kayıttan doğru 
   saveCheckpoint("dogukan", world);
   const cliff = loadCheckpoint("dogukan");
   expect(friendDialogue(cliff.stage.story!, 2, cliff.routeCount)).toMatchObject({
-    goal: "Şimdi vur", hint: expect.stringContaining("geri okta kalan hareketleri yap. Vur, Bas."),
+    goal: "Şimdi vur", hint: expect.stringContaining("geri okta kalan hareketleri yap. Vur, bas."),
   });
   world.storyDone[2] = true;
   world.routeCount = 4;

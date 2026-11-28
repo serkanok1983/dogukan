@@ -36,7 +36,7 @@ const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
   "gok-adalari": knowledge(
     "sayilar-sifir-ve-sayi-dogrusu",
     "Bire bir eşleme",
-    "Her kristal köprüye bir parça ekler. Her resim de bir hareketi gösterir. Bulut Postanesi'nde iki ok hem aynı yöne bakar hem de aynı sayıda resim taşır. Resimleri soldan sağa karşılaştırırsan hangi mandala gideceğini bulursun. Son mandalda bas, vur, vur sırasını iki kez yapınca altı hareket tamamlanır.",
+    "Her kristal köprüye bir parça ekler. Her resim de bir harekete karşılık gelir. Yosun Koyu'nda iki sağ okun üzerinde aynı üç resim var. Yıldız soldaysa bas, bas, vur. Yıldız sağdaysa vur, bas, bas. Başladığın uç değişince üç hareketin sırası da değişir.",
     "İki gruptaki nesneleri birer birer eşleyerek sayılarının birbirine yetip yetmediğini görebilirsin.",
     "Masayı kurarken her tabağın yanına bir kaşık koyduğunda da aynı eşlemeyi yaparsın.",
     "Köprünün kaç parçası eksik? Onları kurmak için kaç kristal getirirdin?",

@@ -3,8 +3,10 @@ import type { SkyEvent, SkyWorld, Vec3 } from "./world";
 export type RouteAction = "step" | "punch";
 export type StoryRoute = {
   count: 1 | 2 | 3 | 4 | 5 | 6;
+  /** First action the bear performs. Pictures below are printed from left to right. */
   action: RouteAction;
   pattern?: readonly RouteAction[];
+  readFrom?: "start" | "end";
 };
 
 export type StoryMark = Vec3 & {
@@ -13,14 +15,18 @@ export type StoryMark = Vec3 & {
 };
 export type IslandStory = {
   friend: "pera" | "tikir" | "kopuk" | "lila" | "gumbur" | "poyraz" | "mavi" | "talas" | "polen"
-    | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel" | "puskul" | "seksek" | "zarf";
+    | "kivil" | "damla" | "hilal" | "kiskac" | "inci" | "yel" | "puskul" | "seksek" | "zarf" | "ipek" | "cise" | "cakil";
   friendAt: Vec3;
   marks: readonly StoryMark[];
   actionHints?: boolean;
 };
 
+export function routePictureIndex(route: StoryRoute, beat: number): number {
+  return route.readFrom === "end" ? route.count - 1 - beat : beat;
+}
+
 export function routeActionAt(route: StoryRoute, beat: number): RouteAction {
-  return route.pattern?.[beat] ?? route.action;
+  return route.pattern?.[routePictureIndex(route, beat)] ?? route.action;
 }
 
 export function requiresStoryPunch(mark: StoryMark | StoryMark["symbol"], beat = 0): boolean {

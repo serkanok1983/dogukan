@@ -1,3 +1,4 @@
+import { isDeliveryVoyage, kelpFronds } from "./deliveryMesh";
 import { isTideVoyage } from "./tideMesh";
 import { fern } from "./nightMesh";
 import { reeds } from "./seedMesh";
@@ -39,6 +40,49 @@ type Palette = {
   skyStyle?: "dusk" | "stars" | "aurora";
 };
 export const PALETTE: Record<Stage["biome"], Palette> = {
+  kelp: {
+    turf: "#98b397",
+    grass: "#c6cd9f",
+    tuft: "#85a58b",
+    lip: "#719887",
+    stone: "#849d91",
+    dark: "#597b78",
+    vein: "#c6b795",
+    leaf: "#54886d",
+    tip: "#91b887",
+    flower: "#e2bb88",
+    sky: "#70b0ad",
+    horizon: "#d1e1bc",
+  },
+  falls: {
+    turf: "#a9c2c8",
+    grass: "#c0d1d0",
+    tuft: "#8ca9b7",
+    lip: "#879dac",
+    stone: "#92a2b8",
+    dark: "#627c94",
+    vein: "#c1bed0",
+    leaf: "#809eac",
+    tip: "#b1cbcb",
+    flower: "#e8cab4",
+    sky: "#829fc4",
+    horizon: "#d5d7df",
+  },
+  phosphor: {
+    turf: "#7a969a",
+    grass: "#90aaa6",
+    tuft: "#6d888e",
+    lip: "#5e7683",
+    stone: "#718195",
+    dark: "#4b627b",
+    vein: "#9ba3ab",
+    leaf: "#668d8f",
+    tip: "#99c3b7",
+    flower: "#e7bf91",
+    sky: "#364e70",
+    horizon: "#a5aec0",
+    skyStyle: "stars",
+  },
   meadow: {
     turf: "#a9ba7c",
     grass: "#c5ca8a",
@@ -517,7 +561,29 @@ function terrain(
     const pz = z + (rand() - 0.5) * d * 0.82;
     if (!free(px, pz)) continue;
     const height = 1.4 + rand() * 1.9;
-    if (stage.biome === "meadow") {
+    if (stage.biome === "kelp") {
+      kelpFronds(mesh, px, y, pz, height * 0.45);
+    } else if (stage.biome === "falls") {
+      for (let k = 0; k < 2; k++) {
+        const h = height * (0.26 + 0.11 * k),
+          cx = px + k * 0.23;
+        prism(mesh, cx, y, pz + k * 0.14, 0.21, h, 0.145, p.vein, 5);
+        prism(mesh, cx, y + h, pz + k * 0.14, 0.145, 0.17, 0.012, "#c8dadd", 5);
+      }
+    } else if (stage.biome === "phosphor") {
+      patch(mesh, px, y + 0.035, pz, 0.48, 0.31, "#648d96");
+      for (let k = 0; k < 3; k++)
+        patch(
+          mesh,
+          px + (k - 1) * 0.17,
+          y + 0.046,
+          pz + 0.08 * (k % 2),
+          0.065,
+          0.065,
+          "#bbdfc8",
+          6,
+        );
+    } else if (stage.biome === "meadow") {
       for (let j = 0; j < 3; j++) {
         const h = 0.3 + height * 0.13 + j * 0.06;
         prism(
@@ -884,7 +950,7 @@ function distantWorld(mesh: Mesh, stage: Stage) {
       const px = x + (rand() - 0.5) * r,
         pz = z + (rand() - 0.5) * r * 0.6,
         height = 2 + rand() * 4;
-      if (isTideVoyage(stage.biome)) {
+      if (isTideVoyage(stage.biome) || isDeliveryVoyage(stage.biome)) {
         prism(mesh, px, y, pz, height * 0.21, height * 0.75, 0.19, p.stone, 6);
       } else if (stage.biome === "reef")
         coralFan(mesh, px, y, pz, height * 0.66, j % 2 ? "#c48b90" : "#dba28e");

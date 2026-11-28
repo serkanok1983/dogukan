@@ -7,14 +7,16 @@ export const POLAR_ARRIVAL = "Kutup Feneri yeniden yandı!";
 export const GARDEN_ARRIVAL = "Şafak Bahçesi çiçek açtı!";
 export const MOON_ARRIVAL = "Ay Atlası ışıldadı!";
 export const TIDE_ARRIVAL = "Yavrular denize ulaştı!";
-export const VOYAGE_ENDING = "Mektuplar havalandı!";
-export const VOYAGE_HOME = "Gökte üç uçurtma, her birinin altında bir mektup! Biri Kıskaç'a, biri İnci'ye, biri de Hilal'e gidiyor. Lila'nın resmini açınca üç yavruyu yan yana yüzerken görecekler.";
+export const POST_ARRIVAL = "Mektuplar havalandı!";
+export const VOYAGE_ENDING = "Üç mektup yerine ulaştı!";
+export const VOYAGE_HOME = "Kıskaç'ın kabuğu, İnci'nin incisi, Hilal'in ayı... Kulenin üç penceresi de parlıyor. Üç arkadaş Lila'nın çizdiği resmi açtı. Şimdi hepsi yavruların denize ulaştığını biliyor!";
 export const FIRST_VOYAGE_STAGE = 3;
 export const NORTH_VOYAGE_STAGE = 6;
 export const SEED_VOYAGE_STAGE = 9;
 export const MOON_VOYAGE_STAGE = 12;
 export const TIDE_VOYAGE_STAGE = 15;
 export const KITE_VOYAGE_STAGE = 18;
+export const DELIVERY_VOYAGE_STAGE = 21;
 
 const arrows: Partial<Record<StoryMark["symbol"], { name: string; toward: string }>> = {
   left: { name: "sol", toward: "Sola" }, right: { name: "sağ", toward: "Sağa" },
@@ -23,6 +25,17 @@ const arrows: Partial<Record<StoryMark["symbol"], { name: string; toward: string
 
 const ordinals = ["İlk", "İkinci", "Üçüncü", "Dördüncü", "Beşinci", "Altıncı"];
 const picture = (action: RouteAction) => action === "step" ? "ayak izi" : "yumruk";
+const starSide = (route: StoryRoute) => route.readFrom === "end" ? "sağda" : "solda";
+
+function spokenMoves(route: StoryRoute, from = 0) {
+  const moves = Array.from({ length: route.count - from }, (_, i) =>
+    routeActionAt(route, from + i) === "step" ? "bas" : "vur");
+  const phrase = (words: string[]) => {
+    const line = words.join(", ");
+    return line.charAt(0).toUpperCase() + line.slice(1) + ".";
+  };
+  return moves.length === 6 ? `${phrase(moves.slice(0, 3))} ${phrase(moves.slice(3))}` : phrase(moves);
+}
 
 function firstDifference(first: StoryRoute, second: StoryRoute) {
   for (let i = 0; i < first.count; i++) {
@@ -45,8 +58,13 @@ export function nearbySign(story: IslandStory, player: Vec3) {
   if (!nearest?.route?.pattern) return;
   const direction = arrows[nearest.symbol];
   if (!direction) return;
-  const pictures = nearest.route.pattern.map(picture);
-  return `Yanındaki ${direction.name} okta ${numberWord(nearest.route.count)} nokta var. Soldan sağa ${pictures.join(", ")} görünüyor.`;
+  const description = `Yanındaki ${direction.name} okta ${numberWord(nearest.route.count)} nokta var.`;
+  if (nearest.route.readFrom) {
+    const route = nearest.route;
+    const sequence = Array.from({ length: route.count }, (_, beat) => picture(routeActionAt(route, beat)));
+    return `${description} Yıldız ${starSide(route)}. Yıldızdan başlayınca ${sequence.join(", ")} görünüyor.`;
+  }
+  return `${description} Soldan sağa ${nearest.route.pattern.map(picture).join(", ")} görünüyor.`;
 }
 
 export function compareArrows(touched?: StoryMark, wanted?: StoryMark): string | undefined {
@@ -55,10 +73,14 @@ export function compareArrows(touched?: StoryMark, wanted?: StoryMark): string |
   if (!here || !next) return;
   const dots = numberWord(touched.route.count);
   if (here === next && touched.route.count === wanted.route.count) {
+    if (touched.route.readFrom && wanted.route.readFrom && touched.route.readFrom !== wanted.route.readFrom) {
+      return `İki okta da ${dots} nokta var. Burada yıldız ${starSide(touched.route)}. Yıldızı ${starSide(wanted.route)} olan oku bul.`;
+    }
     const beat = firstDifference(wanted.route, touched.route);
     if (beat < 0) return;
     const seen = picture(routeActionAt(touched.route, beat)), needed = picture(routeActionAt(wanted.route, beat));
-    return `İki okta da ${dots} nokta var. ${ordinals[beat]} resme bak. Burada ${seen} var. Aradığın resim ${needed}.`;
+    const from = wanted.route.readFrom ? "Yıldızdan başla. " : "";
+    return `İki okta da ${dots} nokta var. ${from}${ordinals[beat]} resme bak. Burada ${seen} var. Aradığın resim ${needed}.`;
   }
   if (here === next) return `İkisi de ${here} ok. Bu okta ${dots} nokta var. Aradığın okta ${numberWord(wanted.route.count)} nokta var.`;
   if (touched.route.count === wanted.route.count) return `İkisinde de ${dots} nokta var. Bu ${here} ok. Şimdi ${next} oku bul.`;
@@ -238,6 +260,44 @@ const FRIENDS = {
     steps: ["İlk mandal açıldı!", "İkinci mandal da açık!", "Mektuplar rüzgârı bekliyor!", "Uçurtmalar göğe yükseldi!"],
     done: "Fenerde buluşalım. Oradan üç mektubun da uçuşunu görebiliriz!",
   },
+  ipek: {
+    name: "İpek", portrait: "🌊",
+    intro: "Ben vatoz İpek. İlk uçurtma koyun üstünde dönüyor. İpini şu halkalara bağlayalım da Kıskaç mektubuna kavuşsun!",
+    goals: ["Soldaki yıldızdan başla", "Sağdaki yıldızdan başla", "Dört noktalı ileri ok"],
+    hints: [
+      "İki sağ okta da üç nokta var. Yıldızı solda olanı bul. Yıldızın yanındaki resimden başla.",
+      "Şimdi öteki sağ oka git. Resimler aynı ama yıldız sağda. Bu kez sağdan sola git.",
+      "Dört noktalı ileri oku bul. Soldaki yıldızdan başla.",
+    ],
+    steps: ["İlk halka ipi tuttu!", "Uçurtma suya yaklaştı!", "Kıskaç ilk mektubu aldı!"],
+    done: "Kıskaç resme bakıp kıskaçlarını şaklattı! İkinci uçurtma şelaleye gidiyor. Köprüyü geçip onu izleyelim.",
+  },
+  cise: {
+    name: "Çise", portrait: "🪶",
+    intro: "Ben yalıçapkını Çise. İnci aşağıda bizi bekliyor. Su kapaklarını açalım ki uçurtmasının ipi çağlayana takılmasın.",
+    goals: ["Geri okta yıldızı bul", "Beş noktalı sol ok", "İlk kıyıya geri dön", "İleri okta sağdan başla"],
+    hints: [
+      "İki geri ok da dört noktalı. Yıldızı sağda olanı seç. Sağdan sola git.",
+      "Orta kıyıdaki beş noktalı sol oku bul. Yıldız solda.",
+      "İlk kıyıya geri dön. Bu kez yıldızı solda olan geri oku bul.",
+      "Yüksek kıyıda dört noktalı ileri oku bul. Sağdaki yıldızdan başla.",
+    ],
+    steps: ["İlk kapaktan su aktı!", "İkinci su yolu açıldı!", "Uçurtmanın ipi serbest!", "İnci mektubunu yakaladı!"],
+    done: "İnci resimdeki üç yavruyu sayıyor. Şu son uçurtmaya bak! Hava kararmadan onu kuleye götürelim.",
+  },
+  cakil: {
+    name: "Çakıl", portrait: "🦭",
+    intro: "Ben fok Çakıl. Bak, Hilal'in uçurtması karanlıkta da görünüyor! Kuleyi yakalım, Hilal mektubunu burada bulsun.",
+    goals: ["İleri okta sağdan başla", "Yıldızın yanında yumruk", "Yıldızın yanında ayak izi", "Altı noktalı sağ ok"],
+    hints: [
+      "Üç noktalı ileri oku bul. Sağdaki yıldızdan sola doğru git.",
+      "İki sol ok da beş noktalı. İkisinde de yıldız sağda. Yıldızın yanında yumruk olanı seç.",
+      "Öteki beş noktalı sol oka git. Sağdaki yıldızın yanında ayak izi var.",
+      "Altı noktalı sağ oku bul. Yıldız sağda. Oradan başlayıp her harekette bir sola geç.",
+    ],
+    steps: ["Kabuk penceresi parladı!", "İnci penceresi de yandı!", "Hilal kulenin üstünde dönüyor!", "Ay penceresi yandı! Hilal mektubunu aldı!"],
+    done: "Fenerin yanına gel. Üç pencereyi birden görebilirsin!",
+  },
 } as const;
 
 export function friendDialogue(story: IslandStory, count: number, routeCount: number) {
@@ -246,17 +306,19 @@ export function friendDialogue(story: IslandStory, count: number, routeCount: nu
   const route = mark?.route;
   let goal: string | undefined = script.goals[count];
   let hint: string = script.hints[count] ?? script.done;
+  if (route?.readFrom && routeCount === 0) hint = `${hint} ${spokenMoves(route)}`;
   if (route && routeCount > 0) {
     const move = routeActionAt(route, routeCount) === "step" ? "bas" : "vur";
     const arrow = arrows[mark.symbol];
     if (route.pattern) {
       goal = `Şimdi ${move}`;
-      const order = route.pattern.slice(routeCount).map(action => action === "step" ? "Bas" : "Vur");
-      hint = `${numberWord(route.count)} noktalı ${arrow ? `${arrow.name} okta` : "işarette"} kalan hareketleri yap. ${order.join(", ")}.${move === "bas" ? " Üstündeysen zıplayıp in." : ""}`;
+      const marker = `${numberWord(route.count)} noktalı ${arrow ? `${arrow.name} okta` : "işarette"}`;
+      hint = `${marker} kalan hareketleri yap. ${spokenMoves(route, routeCount)}${move === "bas" ? " Üstündeysen zıplayıp in." : ""}`;
+      if (route.readFrom) hint = `Yıldız ${starSide(route)}. Bu ${hint}`;
       const twin = story.marks.find(other => other !== mark && other.symbol === mark.symbol && other.route?.count === route.count);
-      if (twin?.route) {
+      if (twin?.route && twin.route.readFrom === route.readFrom) {
         const beat = firstDifference(route, twin.route);
-        if (beat >= 0) hint = `${ordinals[beat]} resmi ${picture(routeActionAt(route, beat))} olan oku bul. ${hint}`;
+        if (beat >= 0) hint = `${route.readFrom ? "Yıldızdan say. " : ""}${ordinals[beat]} resmi ${picture(routeActionAt(route, beat))} olan oku bul. ${hint}`;
       }
     } else {
       goal = `${arrow?.toward ?? "Burada"} ${numberWord(route.count - routeCount)} kez daha ${move}`;
@@ -290,6 +352,9 @@ export function islandMessage(index: number) {
     case 17: return "Üç yavru köpükleri aştı. Lila, onları yan yana yüzerken çizip sana üç mektup uzattı. Çimenlerden iki küçük kulak göründü. “Ben Püskül! Mektupları uçurtmayla yollayalım mı?”";
     case 18: return "Püskül ipleri topladı. Uçurtmanın kuyruğu, taş teraslara doğru uzandı. Dağ tavşanı Seksek bir kayanın üstüne sıçradı. “İpler sizde, rüzgâr bende!”";
     case 19: return "Dört kanat birden dönünce bulutun içinden kırmızı bir posta kutusu göründü. Leylek Zarf kapağını gagasıyla kaldırdı. “Üç uçurtmaya üç mektup! Tam vaktinde geldiniz.”";
+    case 20: return "Üç uçurtma buluttan süzüldü. Aşağıda vatoz İpek kanadını sudan çıkardı. “İlk mektup Kıskaç'ın! İpi yakalamak için benimle koya gel.”";
+    case 21: return "Kıskaç, Lila'nın çizdiği üç yavruyu görünce resmini havaya kaldırdı. İkinci uçurtma çağlayanın üstünde asılı kaldı. Yalıçapkını Çise suya daldı, gagasında ipin ucuyla çıktı.";
+    case 22: return "İnci mektubunu göğsüne bastırdı. Son uçurtma, denizin mavi mavi parladığı bir kuleye süzüldü. Fok Çakıl suya patisiyle vurdu. “Hilal birazdan burada!”";
     default: return "";
   }
 }

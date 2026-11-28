@@ -1,7 +1,7 @@
 import { advanceTargets, createTargets, enemyTouchesPlayer, performAttack, strike, updateFlight, type SkyAction, type SkyTarget } from "./moves";
 import { advanceStory, type IslandStory } from "./story";
 export { ACTION_DURATION, TARGET_TIMES, TARGET_HEALTH, SPRING_LUNGE, SPRING_REACH, GUARDIAN_RADIUS, type SkyAction, type SkyTarget } from "./moves";
-export { isStoryMarkReady, requiresStoryPunch, routeActionAt, type IslandStory, type RouteAction, type StoryMark, type StoryRoute } from "./story";
+export { isStoryMarkReady, requiresStoryPunch, routeActionAt, routePictureIndex, type IslandStory, type RouteAction, type StoryMark, type StoryRoute } from "./story";
 
 export const MAX_HEALTH = 3;
 export const STARTING_LIVES = 3;
@@ -19,7 +19,8 @@ export type Platform = Vec3 & {
 export type Stage = {
   name: string;
   biome: "grove" | "canyon" | "frost" | "wind" | "echo" | "harbor" | "reef" | "basalt" | "aurora"
-    | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery" | "tide" | "nacre" | "chime" | "meadow" | "terraces" | "post";
+    | "delta" | "yard" | "dawn" | "glade" | "dew" | "orrery" | "tide" | "nacre" | "chime" | "meadow" | "terraces" | "post"
+    | "kelp" | "falls" | "phosphor";
   story?: IslandStory;
   platforms: Platform[];
   walls: Platform[];
@@ -394,6 +395,58 @@ export const STAGES: readonly Stage[] = [
       { x: -3.55, y: 0.55, z: 13.2, symbol: "left", route: { count: 4, action: "step", pattern: ["step", "punch", "punch", "step"] } },
       { x: 2.15, y: 0.55, z: 14, symbol: "left", route: { count: 4, action: "step", pattern: ["step", "punch", "step", "punch"] } },
       { x: -0.5, y: 1.2, z: 21.4, symbol: "right", route: { count: 6, action: "step", pattern: ["step", "punch", "punch", "step", "punch", "punch"] } },
+    ],
+  }),
+  expedition("Yosun Koyu", "kelp", [
+    island(0, 0, 1.85, 14.4, 13.4),
+    island(2.2, 0.55, 12.1, 8.6, 6.6),
+    island(-1.65, 1.05, 20.5, 8.9, 7.4),
+    rock(-4.45, 0.8, 9.4, 2.8, 2.8),
+    rock(-6.1, 1.55, 12.65, 3.1, 2.9),
+  ], [
+    point(0, 0.95, 3.8), point(2.2, 1.5, 12.1), point(-1.65, 2, 20.5), point(-6.1, 2.5, 12.65),
+  ], point(-1.65, 1.05, 22.9), 3, {
+    friend: "ipek", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: -2.75, y: 0, z: 6.05, symbol: "right", route: { count: 3, action: "step", readFrom: "start", pattern: ["step", "step", "punch"] } },
+      { x: 3.05, y: 0, z: 5.85, symbol: "right", route: { count: 3, action: "punch", readFrom: "end", pattern: ["step", "step", "punch"] } },
+      { x: -0.4, y: 0.55, z: 13.65, symbol: "forward", route: { count: 4, action: "step", readFrom: "start", pattern: ["step", "punch", "punch", "step"] } },
+    ],
+  }),
+  expedition("Kristal Çağlayan", "falls", [
+    island(0, 0, 1.5, 14.4, 13),
+    island(1.55, 0.8, 12.35, 9.8, 7.4),
+    island(-2.3, 1.5, 21.2, 9.5, 7.7),
+    rock(-5.1, 0.85, 9.1, 2.9, 2.7),
+    rock(-6.9, 1.65, 12.5, 3.1, 3),
+  ], [
+    point(0, 0.95, 3.8), point(1.55, 1.75, 12.35), point(-2.3, 2.45, 21.2), point(-6.9, 2.6, 12.5),
+  ], point(-2.3, 1.5, 23.75), 3, {
+    friend: "cise", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: 3.05, y: 0, z: 5.4, symbol: "back", route: { count: 4, action: "punch", readFrom: "end", pattern: ["step", "step", "punch", "punch"] } },
+      { x: -1.6, y: 0.8, z: 13.3, symbol: "left", route: { count: 5, action: "punch", readFrom: "start", pattern: ["punch", "step", "punch", "step", "step"] } },
+      { x: -2.8, y: 0, z: 5.6, symbol: "back", route: { count: 4, action: "step", readFrom: "start", pattern: ["step", "step", "punch", "punch"] } },
+      { x: 0.3, y: 1.5, z: 22, symbol: "forward", route: { count: 4, action: "step", readFrom: "end", pattern: ["punch", "step", "punch", "step"] } },
+    ],
+  }),
+  expedition("Yakamoz Kulesi", "phosphor", [
+    island(0, 0, 1.65, 14.4, 13.3),
+    island(-1.25, 0.6, 12.1, 10.5, 7.3),
+    island(1.9, 1.25, 20.75, 9.6, 7),
+    island(-1.55, 1.85, 28.45, 9.2, 7.5),
+    rock(5.35, 0.8, 9.45, 2.8, 2.8),
+    rock(7.15, 1.6, 12.55, 3, 3),
+  ], [
+    point(0, 0.95, 3.8), point(-1.25, 1.55, 12.1), point(1.9, 2.2, 20.75),
+    point(-1.55, 2.8, 28.45), point(7.15, 2.55, 12.55),
+  ], point(-1.55, 1.85, 30.9), 4, {
+    friend: "cakil", friendAt: point(-2.2, 0, -0.25), actionHints: true,
+    marks: [
+      { x: 2.9, y: 0, z: 5.85, symbol: "forward", route: { count: 3, action: "step", readFrom: "end", pattern: ["punch", "step", "step"] } },
+      { x: -3.9, y: 0.6, z: 13.2, symbol: "left", route: { count: 5, action: "punch", readFrom: "end", pattern: ["step", "step", "punch", "step", "punch"] } },
+      { x: 1.9, y: 0.6, z: 13.8, symbol: "left", route: { count: 5, action: "step", readFrom: "end", pattern: ["step", "step", "punch", "punch", "step"] } },
+      { x: -0.65, y: 1.25, z: 21, symbol: "right", route: { count: 6, action: "step", readFrom: "end", pattern: ["step", "punch", "punch", "step", "punch", "step"] } },
     ],
   }),
 ];

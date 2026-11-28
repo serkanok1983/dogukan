@@ -297,10 +297,14 @@ export function createSkyRenderer(
       }
       const stageChanged = currentStage !== world.stage;
       if (
-        (world.stage.biome === "chime" || world.stage.biome === "post") &&
+        (world.stage.biome === "chime" ||
+          world.stage.biome === "post" ||
+          world.stage.biome === "kelp" ||
+          world.stage.biome === "falls" ||
+          world.stage.biome === "phosphor") &&
         world.storyDone.every(Boolean)
       ) {
-        // Keep a restored journey's animals or kites in their final positions.
+        // Keep a restored journey's animals and letters in their final positions.
         if (stageChanged || time < lastTime) finaleStartedAt = time - 30;
         else finaleStartedAt ??= time;
       } else finaleStartedAt = undefined;
@@ -336,31 +340,36 @@ export function createSkyRenderer(
       flightFrame = stageChanged
         ? airFrame
         : flightFrame + (airFrame - flightFrame) * (1 - Math.exp(-dt * 6));
-      let kiteView = 0;
-      if (world.stage.biome === "post" && finaleStartedAt !== undefined) {
+      const towerFinale = world.stage.biome === "phosphor";
+      let finaleView = 0;
+      if (
+        (world.stage.biome === "post" || towerFinale) &&
+        finaleStartedAt !== undefined
+      ) {
         const beacon = world.stage.beacon;
         const dx = beacon.x - p.x,
           dz = beacon.z - p.z;
-        const towardsKites = dz + 8.1;
+        const targetX = dx + (towerFinale ? 3.75 : 0),
+          targetZ = dz + 8.1;
         const alignment =
-          (sine * dx + cosine * towardsKites) /
-          (Math.hypot(dx, towardsKites) || 1);
+          (sine * targetX + cosine * targetZ) /
+          (Math.hypot(targetX, targetZ) || 1);
         const facing = Math.min(1, Math.max(0, (alignment - 0.67) / 0.27));
         const approach = Math.min(
           1,
           Math.max(0, (21 - Math.hypot(dx, dz)) / 12),
         );
-        const airborneMail = Math.min(
-          1,
-          Math.max(0, (time - finaleStartedAt - 3) / 5),
-        );
-        kiteView = approach * facing * airborneMail;
+        const elapsed = time - finaleStartedAt;
+        const reveal = towerFinale ? elapsed : (elapsed - 3) / 5;
+        finaleView = approach * facing * Math.min(1, Math.max(0, reveal));
       }
-      // Pull back while the camera tilts so the player and all three letters stay in view.
+      // Keep the bear and the completed landmark in the gap between the mobile controls.
+      const towerPullback = w > h ? 2.95 : 1.65;
+      const towerTilt = w > h ? 0.191 : 0.113;
       const requested =
         (w < h ? 6.25 : 5.95) +
         flightFrame * 1.2 +
-        kiteView * (w > h ? 4.25 : 1.55);
+        finaleView * (towerFinale ? towerPullback : w > h ? 4.25 : 1.55);
       const eyeHeight = 3.7 + flightFrame * 0.72;
       let clear = requested;
       // When orbiting a climb, shorten the camera arm before it enters the wall.
@@ -397,7 +406,7 @@ export function createSkyRenderer(
           0.31 +
           0.07 * flightFrame +
           retracted * 1.08 -
-          kiteView * (w > h ? 0.405 : 0.235),
+          finaleView * (towerFinale ? towerTilt : w > h ? 0.405 : 0.235),
         focal: Math.min(h * 0.88, w * 1.14),
         w,
         h,
