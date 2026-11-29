@@ -31,8 +31,13 @@ import "./grandprix/prix.css";
 type Pedal = "gas" | "brake";
 
 function dashboard(s: Prix) {
-  const here = CIRCUITS[s.track].roadAt(s.distance);
+  const { roadAt } = CIRCUITS[s.track];
+  const here = roadAt(s.distance);
   const corner = cornerAdvice(s.distance, s.speed, s.track);
+  const rivalDots = s.rivals.map((rv) => {
+    const pos = roadAt(rv.distance);
+    return { x: pos.x, y: -pos.z, color: rv.color };
+  });
   return {
     track: s.track,
     car: s.car,
@@ -45,6 +50,7 @@ function dashboard(s: Prix) {
     best: timeStamp(s.bestLap),
     mapX: here.x,
     mapY: -here.z,
+    rivalDots,
     done: s.done,
     corner,
     returnRight: s.offset < -ROAD,
@@ -235,10 +241,14 @@ export default function GrandPrix() {
         haptic("hit");
       }
       if (signal === "go") sounds.countdown();
-      if (signal === "pass") playActionCue("overtake");
+      if (signal === "pass") {
+        playActionCue("overtake");
+        haptic("tick");
+      }
       if (signal === "kerb") playActionCue("gear", 0.72);
       if (signal === "lap") {
         playActionCue("checkpoint");
+        haptic("tick");
         reportLevel(1);
       }
       if (signal === "finish") {
@@ -377,6 +387,17 @@ export default function GrandPrix() {
             fill="none"
             strokeLinejoin="round"
           />
+          {hud.rivalDots.map((dot, idx) => (
+            <circle
+              key={idx}
+              cx={dot.x}
+              cy={dot.y}
+              r="8.5"
+              fill={dot.color}
+              stroke="#131f26"
+              strokeWidth="3"
+            />
+          ))}
           <circle
             cx={hud.mapX}
             cy={hud.mapY}

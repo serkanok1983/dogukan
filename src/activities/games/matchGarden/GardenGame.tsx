@@ -471,6 +471,17 @@ export default function GardenGame() {
     if (e.shiftKey) doMove(selected, next);
     else setSelected(next);
   };
+  // 7 sn hamle yapılmazsa yumuşak otomatik ipucu taşları parlatır (çocuk takılmasın).
+  useEffect(() => {
+    if (!running || busy || world.status !== "play" || hint.length > 0) return;
+    const timer = window.setTimeout(() => {
+      const pair =
+        gardenHint(world.board, world.targets, world.moss, world.ice) ?? [];
+      if (pair.length) setHint(pair);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [running, busy, world, selected, hint.length]);
+
   const showHint = () => {
     if (!running || busy || world.status !== "play") return;
     const pair =

@@ -3,6 +3,10 @@ import { flappyGate } from "../FlappyBird";
 import { hitsObstacle } from "../RunnerDash";
 import { makeSkyPlatform, skyLanding } from "../PlatformJump";
 import { buildProceduralLevel } from "../superBearLevelGen";
+import { enqueueSnakeTurn } from "../SnakeGame";
+import { rotateWithKick } from "../Tetris";
+import { lineIntersectsCircle } from "../FruitSlice";
+import { classicSteering } from "../classics/classicSteering";
 
 describe("Atari parkurlarındaki yeni geçitler", () => {
   it("halkanın içinden geçerken kalkan verir ve aynı borunun içinde tekrar çarptırmaz", () => {
@@ -65,6 +69,50 @@ describe("Atari parkurlarındaki yeni geçitler", () => {
           world.pickups.some((p) => p.x === pad.x + 36 && p.y === pad.y - 159),
         ).toBe(true);
       }
+    }
+  });
+  it("yılan tek adımda iki hızlı dönüşü sıraya alır, kendi üstüne dönmeyi engeller", () => {
+    const right = { x: 1, y: 0 };
+    const up = { x: 0, y: -1 };
+    const left = { x: -1, y: 0 };
+    const first = enqueueSnakeTurn(right, [], up, false);
+    expect(first).toEqual([up]);
+    // Sağa giderken Yukarı → Sol hızlı basışı kuyruğun sonuna göre yasal kabul edilir.
+    const second = enqueueSnakeTurn(right, first, left, false);
+    expect(second).toEqual([up, left]);
+    // Doğrudan ters yöne dönüş reddedilir.
+    expect(enqueueSnakeTurn(right, [], left, false)).toEqual([]);
+  });
+  it("Tetris duvar kenarındaki dikey çubuğu içeri kaydırarak döndürür", () => {
+    const board = Array.from({ length: 20 }, () => Array(10).fill("") as string[]);
+    const verticalI = {
+      key: "I",
+      color: "#00f0f0",
+      matrix: [[1], [1], [1], [1]],
+      x: 9,
+      y: 4,
+    };
+    const kicked = rotateWithKick(board, verticalI);
+    expect(kicked).not.toBeNull();
+    expect(kicked!.matrix).toEqual([[1, 1, 1, 1]]);
+    expect(kicked!.x + kicked!.matrix[0].length).toBeLessThanOrEqual(10);
+  });
+  it("meyve bıçağı hem tek nokta dokunuşunu hem de kaydırma çizgisini yakalar", () => {
+    expect(lineIntersectsCircle(100, 100, 100, 100, 108, 106, 24)).toBe(true);
+    expect(lineIntersectsCircle(100, 100, 100, 100, 150, 150, 24)).toBe(false);
+    expect(lineIntersectsCircle(40, 100, 180, 100, 110, 112, 20)).toBe(true);
+  });
+  it("klasik direksiyon kare hızından bağımsız dt ile ölçeklenir ve bırakılınca durur", () => {
+    const steer = classicSteering();
+    try {
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "ArrowRight", key: "ArrowRight" }));
+      const full = steer.move(0.5, 0.08, 1);
+      window.dispatchEvent(new KeyboardEvent("keyup", { code: "ArrowRight", key: "ArrowRight" }));
+      expect(steer.move(full, 0.08, 1)).toBe(full);
+      window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyA", key: "a" }));
+      expect(steer.move(0.5, 0.08, 0.5)).toBeLessThan(0.5);
+    } finally {
+      steer.dispose();
     }
   });
 });

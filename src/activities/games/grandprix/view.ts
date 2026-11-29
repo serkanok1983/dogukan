@@ -678,4 +678,55 @@ export function renderPrix(
   });
   objects.sort((a, b) => b.depth - a.depth);
   for (const object of objects) object.draw();
+
+  const reduced =
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  if (!reduced && !s.done) {
+    // Çakıl veya sert viraj yükünde arka tekerlek tozu / dumanı.
+    const gravel = Math.abs(s.offset) > ROAD;
+    if (gravel || s.tireLoad > 0.58) {
+      const carPos = pixel(r, s.offset);
+      if (carPos.depth > 2) {
+        const spread = (focal / carPos.depth) * 0.92;
+        c.fillStyle = gravel ? "#decba478" : "#e2e8f052";
+        for (const side of [-1, 1]) {
+          const jitter = Math.sin(s.time * 22 + side) * 3;
+          c.beginPath();
+          c.ellipse(
+            carPos.x + side * spread + jitter,
+            carPos.y - 2,
+            8 + s.tireLoad * 8,
+            4 + s.tireLoad * 4,
+            0,
+            0,
+            Math.PI * 2,
+          );
+          c.fill();
+        }
+      }
+    }
+    // Rüzgâr koridoru (drafting) veya yüksek hızda Lotus tarzı hız çizgileri.
+    if (s.drafting || s.speed > 35) {
+      const intensity = s.drafting
+        ? 0.55
+        : Math.min(0.38, (s.speed - 35) / 45);
+      c.save();
+      c.strokeStyle = s.drafting ? "#9ef7e8" : "#fff7dc";
+      c.globalAlpha = intensity;
+      c.lineCap = "round";
+      for (let i = 0; i < 10; i++) {
+        const phase = (s.time * 2.6 + i * 0.11) % 1;
+        const side = i % 2 ? 1 : -1;
+        const x0 = w * 0.5 + side * w * (0.24 + phase * 0.24);
+        const y0 = horizon + (h - horizon) * (0.18 + phase * 0.72);
+        c.lineWidth = 1 + phase * 2;
+        c.beginPath();
+        c.moveTo(x0, y0);
+        c.lineTo(x0 + side * w * 0.045 * phase, y0 + h * 0.055 * phase);
+        c.stroke();
+      }
+      c.restore();
+    }
+  }
 }

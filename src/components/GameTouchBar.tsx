@@ -9,6 +9,7 @@ import {
 } from "react";
 import { useGameActive } from "@/lib/gameSession";
 import { dispatchGameKey } from "@/lib/gameKeys";
+import { haptic } from "@/lib/haptics";
 
 /**
  * Dokunmatik kontroller: başparmak bölgeleri (sol küme sol altta, sağ küme
@@ -363,6 +364,7 @@ export function GameTouchBar({ gameId, directionPad }: Props) {
     if (next && press) {
       const code = next.dataset.code!;
       next.setAttribute("data-held", "");
+      haptic("tick");
       dispatchGameKey(code, "keydown");
       if (gameId === "tetris" && next.hasAttribute("data-direction")) {
         const repeat = () => {

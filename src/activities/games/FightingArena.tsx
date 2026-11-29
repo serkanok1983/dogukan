@@ -6,6 +6,7 @@ import { createGameJuice } from "@/lib/gameJuice";
 import { useGameActive, useGameBoot } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { sounds } from "@/lib/sounds";
+import { haptic } from "@/lib/haptics";
 import { playActionCue } from "./actionAudio";
 import { getPlayerId } from "@/lib/auth";
 import { useGameScore } from "@/hooks/useGameScore";
@@ -106,6 +107,7 @@ export function FightingArena() {
   const downFrames = useRef(0);
   const fireballReady = useRef(false);
   const pendingAtk = useRef<AttackId | null>(null);
+  const pendingAtkFrames = useRef(0);
   const pendingThrow = useRef(false);
 
   const spawnFloat = (x: number, y: number, text: string, color = "#fde047", scale = 1) => {
@@ -219,6 +221,7 @@ export function FightingArena() {
     triggerShake(10, 16);
     juiceRef.current.shakeScreen(14);
     juiceRef.current.flashScreen(0.45);
+    haptic(winner.isPlayer ? "win" : "fail");
     spawnFloat(STAGE_W / 2, STAGE_H / 2 - 30, "K.O.!", "#ef4444", 2.2);
     spawnImpactRing(victim.x + victim.w / 2, victim.y + victim.h * 0.45, "#ef4444", 120, 24);
     for (let i = 0; i < 5; i++) {
@@ -246,6 +249,7 @@ export function FightingArena() {
       spawnFloat(defender.x + defender.w / 2, defender.y - 35, "TAM BLOK +35", "#c0fff4");
       spawnImpactRing(defender.x + defender.w / 2, defender.y + defender.h / 2, "#9cffe7", 48, 18);
       playActionCue("riposte");
+      if (defender.isPlayer) haptic("tick");
       comboDisplay.current = 0;
       return;
     }
@@ -287,6 +291,7 @@ export function FightingArena() {
         spawnFloat(STAGE_W / 2, 80, `${comboDisplay.current} VURUŞ SERİSİ!`, "#f472b6", 1.3);
         juiceRef.current.flashScreen(0.15);
       }
+      if (attacker.isPlayer || defender.isPlayer) haptic("hit");
       playActionCue("arenaStrike", atk === "hp" || atk === "hk" ? .78 : 1.12);
     }
     if (defender.hp <= 0 && !koCinematic.current.active) {
@@ -457,7 +462,12 @@ export function FightingArena() {
       }
       if (pendingAtk.current) {
         tryAttack(f, pendingAtk.current);
-        pendingAtk.current = null;
+        if (f.state === "attack" || pendingAtkFrames.current <= 1) {
+          pendingAtk.current = null;
+          pendingAtkFrames.current = 0;
+        } else {
+          pendingAtkFrames.current -= 1;
+        }
       }
     }
 
@@ -623,11 +633,21 @@ export function FightingArena() {
           pendingThrow.current = true;
         } else if (fireballReady.current && e.code === KEY_LP) {
           pendingAtk.current = "fireball";
+          pendingAtkFrames.current = 6;
           fireballReady.current = false;
-        } else if (e.code === KEY_LP) pendingAtk.current = "lp";
-        else if (e.code === KEY_HP) pendingAtk.current = "hp";
-        else if (e.code === KEY_LK) pendingAtk.current = "lk";
-        else if (e.code === KEY_HK) pendingAtk.current = "hk";
+        } else if (e.code === KEY_LP) {
+          pendingAtk.current = "lp";
+          pendingAtkFrames.current = 6;
+        } else if (e.code === KEY_HP) {
+          pendingAtk.current = "hp";
+          pendingAtkFrames.current = 6;
+        } else if (e.code === KEY_LK) {
+          pendingAtk.current = "lk";
+          pendingAtkFrames.current = 6;
+        } else if (e.code === KEY_HK) {
+          pendingAtk.current = "hk";
+          pendingAtkFrames.current = 6;
+        }
       }
     };
     const kd = (e: KeyboardEvent) => onKey(e, true);
@@ -641,7 +661,7 @@ export function FightingArena() {
 
     const loop = (now: number) => {
       if (!running) return;
-      acc += now - last;
+      acc += Math.min(50, Math.max(0, now - last));
       last = now;
       const slow = koCinematic.current.active;
       const stepMs = (1000 / FPS) * (slow ? 0.28 : 1);

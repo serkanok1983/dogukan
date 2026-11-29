@@ -367,10 +367,19 @@ export function drawCommand(c: Ctx, s: CommandWorld, reduced: boolean, chart: Co
     }
   });
   for (const u of s.squad)
-    add(u, (x, y) => ship(c, x, y + Math.sin(clock * 2 + u.id), false));
+    add(u, (x, y) => {
+      if (!reduced) ring(c, x, y + 2, 11, 4, "#9ef6ed38", 1);
+      ship(c, x, y + Math.sin(clock * 2 + u.id), false);
+    });
   for (const d of s.drones)
-    add(d, (x, y) => ship(c, x, y + Math.sin(clock * 2 + d.id), true));
-  add(s.workers, (x, y) => ship(c, x, y, false, true, s.workers.carrying));
+    add(d, (x, y) => {
+      if (!reduced) ring(c, x, y + 2, 11, 4, "#ff9d8438", 1);
+      ship(c, x, y + Math.sin(clock * 2 + d.id), true);
+    });
+  add(s.workers, (x, y) => {
+    if (!reduced) ring(c, x, y + 2, 10, 3.5, "#ffe59638", 1);
+    ship(c, x, y, false, true, s.workers.carrying);
+  });
   objects.sort((a, b) => a.sort - b.sort).forEach((o) => o.draw());
   for (const k of s.sparks) {
     const a = project(k.from),

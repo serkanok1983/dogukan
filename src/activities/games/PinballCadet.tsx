@@ -77,6 +77,7 @@ export function PinballCadet() {
   const leftHeld = useRef(false);
   const rightHeld = useRef(false);
   const launchHeld = useRef(false);
+  const canvasTouches = useRef(new Map<number, "left" | "right" | "launch">());
   const launchPower = useRef(0);
   const shot = useRef<Shot | null>(null);
   const mission = useRef(newConstellation());
@@ -199,12 +200,16 @@ export function PinballCadet() {
     let raf = 0;
     const loop = (ts: number) => {
       const { width: W, height: H, left, right, flipperY, length, bumpers, guides, gates } = layout.current;
-      const dt = Math.min(0.024, lastTs.current ? (ts - lastTs.current) / 1000 : 1 / 60);
-      lastTs.current = ts;
+      const dt = Math.min(0.024, running && lastTs.current ? (ts - lastTs.current) / 1000 : 1 / 60);
+      lastTs.current = running ? ts : 0;
+      const touchZones = new Set(canvasTouches.current.values());
+      const leftDown = leftHeld.current || touchZones.has("left");
+      const rightDown = rightHeld.current || touchZones.has("right");
+      const launchDown = launchHeld.current || touchZones.has("launch");
       const previousLeft = leftLift, previousRight = rightLift;
       if (running) {
-        leftLift = flipperLift(leftLift, leftHeld.current, dt);
-        rightLift = flipperLift(rightLift, rightHeld.current, dt);
+        leftLift = flipperLift(leftLift, leftDown, dt);
+        rightLift = flipperLift(rightLift, rightDown, dt);
       }
       const leftAngle = -.22 - .40 * leftLift;
       const rightAngle = Math.PI + .22 + .40 * rightLift;
@@ -213,7 +218,7 @@ export function PinballCadet() {
         if (!b.active) {
           b.x = W - 42;
           b.y = H - 54;
-          if (launchHeld.current) launchPower.current = Math.min(1, launchPower.current + dt * 1.6);
+          if (launchDown) launchPower.current = Math.min(1, launchPower.current + dt * 1.6);
           else launchPower.current = Math.max(0, launchPower.current - dt * 2.4);
         } else if (shot.current) {
           if (rideShooter(b, shot.current, dt, W, H)) {
@@ -269,7 +274,10 @@ export function PinballCadet() {
               addScore(bp.score + award, bp.x, bp.y - bp.r - 8);
               if (award === 360) {
                 playActionCue("jackpot");
+                fx.haptic("win");
                 fx.popScore(W / 2, H * .66, "TAKIMYILDIZ +360");
+              } else {
+                fx.haptic("tick");
               }
               fx.burst(bp.x, bp.y, bp.color, 16);
               fx.flashScreen(0.08);
@@ -298,6 +306,7 @@ export function PinballCadet() {
               b.x = cx + nx * (b.r + 11.5);
               b.y = cy + ny * (b.r + 11.5);
               addScore(15, cx, cy - 8);
+              fx.haptic("tick");
               fx.burst(cx, cy, "#fef08a", 8);
               playActionCue("rail");
             }
@@ -309,6 +318,7 @@ export function PinballCadet() {
             if (saveDrain(rescue.current)) {
               setOrbitHud({ ...rescue.current });
               fx.popScore(W / 2, H * 0.62, "TOP KURTULDU");
+              fx.haptic("win");
               playActionCue("checkpoint");
             } else {
               livesRef.current -= 1;
@@ -320,6 +330,7 @@ export function PinballCadet() {
             if (livesRef.current <= 0) {
               overRef.current = true;
               setOver(true);
+              fx.haptic("fail");
             } else {
               resetBall();
             }
@@ -336,8 +347,8 @@ export function PinballCadet() {
         if (mission.current.lamps & (1 << i)) targetStar(ctx, bp);
         if (heat && running) lamps.current.set(i,Math.max(0,heat-dt*3));
       }
-      paddle(ctx,left,flipperY,leftAngle,"#e4a55b",leftHeld.current,length);
-      paddle(ctx,right,flipperY,rightAngle,"#5dbdbd",rightHeld.current,length);
+      paddle(ctx,left,flipperY,leftAngle,"#e4a55b",leftDown,length);
+      paddle(ctx,right,flipperY,rightAngle,"#5dbdbd",rightDown,length);
       const ball=ballRef.current;
       if (ball.active && running && !reduced) {
         trail.current.push({x:ball.x,y:ball.y});
@@ -384,7 +395,42 @@ export function PinballCadet() {
         )}
       </div>
       <div className="acelya-game-stage">
-        <canvas ref={canvasRef} width={900} height={560} aria-label="Uzay pinbol masası" className="game-canvas touch-canvas" />
+        <canvas
+          ref={canvasRef}
+          width={900}
+          height={560}
+          aria-label="Uzay pinbol masası"
+          className="game-canvas touch-canvas"
+          onPointerDown={(e) => {
+            if (!running || overRef.current) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const relX = (e.clientX - rect.left) / Math.max(1, rect.width);
+            if (!ballRef.current.active && relX > 0.82) {
+              canvasTouches.current.set(e.pointerId, "launch");
+            } else if (relX < 0.5) {
+              playActionCue("flipper", 0.92);
+              canvasTouches.current.set(e.pointerId, "left");
+            } else {
+              playActionCue("flipper", 1.08);
+              canvasTouches.current.set(e.pointerId, "right");
+            }
+          }}
+          onPointerUp={(e) => {
+            const zone = canvasTouches.current.get(e.pointerId);
+            canvasTouches.current.delete(e.pointerId);
+            if (zone === "launch" && !ballRef.current.active && !overRef.current) {
+              const power = Math.max(0.45, launchPower.current);
+              ballRef.current.active = true;
+              shot.current = launchShot(power);
+              playActionCue("launch", 0.97 + power * 0.35);
+              juiceRef.current.shakeScreen(4);
+              launchPower.current = 0;
+            }
+          }}
+          onPointerCancel={(e) => {
+            canvasTouches.current.delete(e.pointerId);
+          }}
+        />
       </div>
       <GameTouchBar gameId="pinball" />
       {over && (

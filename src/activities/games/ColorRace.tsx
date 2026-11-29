@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameActive, useGameBoot } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
+import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { randInt } from "@/lib/utils";
@@ -85,9 +86,10 @@ export function ColorRace() {
     if (!running || done) return;
     if (c.name === target.name) {
       const bonus = Math.min(streak, 8) * 2;
+      haptic("tick");
       setScore((s) => {
         const ns = s + 1 + bonus;
-        scoreGame.checkMilestone(ns);
+        void scoreGame.checkMilestone(ns);
         return ns;
       });
       setStreak((st) => {
@@ -97,7 +99,8 @@ export function ColorRace() {
         return ns;
       });
     } else {
-      sounds.wrong();
+      sounds.softWrong();
+      haptic("fail");
       setStreak(0);
     }
     nextTarget(target.name);

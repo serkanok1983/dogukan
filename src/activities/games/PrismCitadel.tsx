@@ -51,8 +51,11 @@ export default function PrismCitadel() {
   const swipe = useRef<{
     id: number;
     x: number;
+    startX: number;
     startY: number;
+    startedAt: number;
     travel: number;
+    dragged: number;
   } | null>(null);
   const [hud, setHud] = useState(() => view(makeCitadel()));
   const [end, setEnd] = useState("");
@@ -214,14 +217,18 @@ export default function PrismCitadel() {
         swipe.current = {
           id: e.pointerId,
           x: e.clientX,
+          startX: e.clientX,
           startY: e.clientY,
+          startedAt: performance.now(),
           travel: 0,
+          dragged: 0,
         };
       }}
       onMove={(e) => {
         const g = swipe.current,
           s = world.current;
         if (!g || g.id !== e.pointerId || !s || !running) return;
+        g.dragged += Math.abs(e.clientX - g.x);
         s.player.angle +=
           ((e.clientX - g.x) * 3) /
           e.currentTarget.getBoundingClientRect().width;
@@ -231,7 +238,19 @@ export default function PrismCitadel() {
           Math.sign(dy) * Math.min(1, Math.max(0, Math.abs(dy) - 10) / 45);
       }}
       onUp={(e) => {
-        if (swipe.current?.id === e.pointerId) swipe.current = null;
+        const g = swipe.current;
+        if (g?.id === e.pointerId) {
+          if (
+            running &&
+            !end &&
+            g.dragged < 8 &&
+            Math.abs(e.clientY - g.startY) < 10 &&
+            performance.now() - g.startedAt < 220
+          ) {
+            taps.current.set("fire", 0.11);
+          }
+          swipe.current = null;
+        }
       }}
       controls={<PrismControls active={running && !end}
         hold={(id, actions) => {

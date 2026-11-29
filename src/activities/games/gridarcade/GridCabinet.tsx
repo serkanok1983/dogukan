@@ -53,6 +53,7 @@ export function GridCabinet<G extends GridState>({
   const overview = useRef<HTMLCanvasElement>(null);
   const pad = useRef<HTMLDivElement>(null);
   const held = useRef(new Map<string, Direction>());
+  const canvasSwipe = useRef<{ id: number; x: number; y: number } | null>(null);
   const delay = useRef(0);
   const lastLock = useRef(-Infinity);
   const motes = useRef<Particle[]>([]);
@@ -313,6 +314,35 @@ export function GridCabinet<G extends GridState>({
           height={HEIGHT * 2}
           aria-label={`${spec.title}. ${levelLine}. ${status}. ${spec.hint}`}
           role="img"
+          onPointerDown={(e) => {
+            if (!running || scene.phase !== "playing" || canvasSwipe.current) return;
+            canvasSwipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          }}
+          onPointerMove={(e) => {
+            const sw = canvasSwipe.current;
+            if (!sw || sw.id !== e.pointerId || !running || scene.phase !== "playing") return;
+            const dx = e.clientX - sw.x;
+            const dy = e.clientY - sw.y;
+            if (Math.hypot(dx, dy) < 24) return;
+            const dir: Direction =
+              Math.abs(dx) > Math.abs(dy)
+                ? dx > 0
+                  ? "right"
+                  : "left"
+                : dy > 0
+                  ? "down"
+                  : "up";
+            sw.x = e.clientX;
+            sw.y = e.clientY;
+            move(dir);
+            render();
+          }}
+          onPointerUp={(e) => {
+            if (canvasSwipe.current?.id === e.pointerId) canvasSwipe.current = null;
+          }}
+          onPointerCancel={(e) => {
+            if (canvasSwipe.current?.id === e.pointerId) canvasSwipe.current = null;
+          }}
         />
         {scene.phase !== "playing" && (
           <div className="gf-grid-result">

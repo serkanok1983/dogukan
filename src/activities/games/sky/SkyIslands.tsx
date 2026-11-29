@@ -273,7 +273,14 @@ function SkyGame({ startStage, score }: { startStage: number; score?: ReturnType
       moveUntil.current = 0;
     }
     if (events.length) playSkyMoves(events, w.player.action);
-    if (events.includes("hit") || events.includes("slam")) haptic("hit");
+    if (events.includes("defeat") || events.includes("release")) haptic("win");
+    else if (events.includes("hit") || events.includes("slam")) haptic("hit");
+    else if (
+      events.includes("dash") ||
+      events.includes("uppercut") ||
+      events.includes("wallJump")
+    )
+      haptic("tick");
     if (events.includes("wallJump")) sounds.spring();
     if (events.includes("fly")) skySound("wing");
     if (events.includes("jump")) sounds.jump();

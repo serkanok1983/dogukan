@@ -210,14 +210,14 @@ function castPulse(world: Citadel, events: PrismEvent[]) {
   }
   for (const w of world.wisps) {
     const distance = Math.hypot(w.x - p.x, w.y - p.y);
-    if (w.stunned > 0 || distance >= 5.5 || !inSight(w, 0.26 + 0.055 * distance)) continue;
+    if (w.stunned > 0 || distance >= 5.5 || !inSight(w, 0.3 + 0.06 * distance)) continue;
     range = (w.x - p.x) * dx + (w.y - p.y) * dy;
     kind = "wisp";
     hit = { x: w.x, y: w.y };
     wisp = w;
   }
   for (const gem of world.crystals) {
-    if (!inSight(gem, 0.16)) continue;
+    if (!inSight(gem, 0.21)) continue;
     range = (gem.x - p.x) * dx + (gem.y - p.y) * dy;
     kind = "crystal";
     hit = { ...gem };

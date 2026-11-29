@@ -5,11 +5,13 @@ import "./classics/classic-stage.css";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
+import { useActivityStats } from "@/hooks/useProgress";
 import { useGameScore } from "@/hooks/useGameScore";
 import { ScoreHud } from "@/components/ScoreHud";
 import { SayButton } from "@/components/SayButton";
 import { haptic } from "@/lib/haptics";
 import { sounds } from "@/lib/sounds";
+import { speak } from "@/lib/speech";
 import { randInt, shuffle } from "@/lib/utils";
 
 const GAME_SLUG = "balon-patlat";
@@ -18,9 +20,9 @@ const ROUNDS = 6;
 type Balloon = { id: number; answer: number; color: string };
 type Problem = { a: number; b: number; missing: boolean; order: number[] };
 
-function makeProblem(missing = false): Problem {
-  const a = randInt(1, 5);
-  const b = randInt(1, 5);
+function makeProblem(missing = false, maxAddend = 5): Problem {
+  const a = randInt(1, maxAddend);
+  const b = randInt(1, maxAddend);
   // Doğru balon her turda başka yerde olsun ("hep soldakine bas" öğrenilmesin).
   return { a, b, missing, order: shuffle([0, 1, 2, 3]) };
 }
@@ -31,9 +33,12 @@ function problemSay(p: Problem): string {
 
 export function BalloonPop() {
   const running = useGameRunning();
+  const ease = useActivityStats(GAME_SLUG)?.ease ?? 0.7;
+  const maxAddend = ease >= 0.85 ? 7 : 5;
   const [round, setRound] = useState(0);
-  const [problem, setProblem] = useState<Problem>(makeProblem);
+  const [problem, setProblem] = useState<Problem>(() => makeProblem(false, maxAddend));
   const [popped, setPopped] = useState<number | null>(null);
+  const [wrongIds, setWrongIds] = useState<number[]>([]);
   const [score, setScore] = useState(0);
   const scoreGame = useGameScore(GAME_SLUG);
   const submitted = useRef(false);
@@ -61,7 +66,7 @@ export function BalloonPop() {
   );
 
   const pop = (ans: number, id: number) => {
-    if (!running || popped !== null || done) return;
+    if (!running || popped !== null || done || wrongIds.includes(id)) return;
     if (ans === correct) {
       sounds.pop();
       haptic("tick");
@@ -70,10 +75,17 @@ export function BalloonPop() {
       advanceTimer.current = setTimeout(() => {
         advanceTimer.current = null;
         setPopped(null);
-        setProblem(makeProblem(round + 1 >= ROUNDS / 2));
-        setRound((r) => r + 1);
-      }, 400);
+        setWrongIds([]);
+        const nextRound = round + 1;
+        if (nextRound < ROUNDS) {
+          const next = makeProblem(nextRound >= ROUNDS / 2, maxAddend);
+          setProblem(next);
+          speak(problemSay(next));
+        }
+        setRound(nextRound);
+      }, 420);
     } else {
+      setWrongIds((prev) => [...prev, id]);
       sounds.softWrong();
       haptic("fail");
     }
@@ -82,6 +94,7 @@ export function BalloonPop() {
   useEffect(() => {
     if (done && !submitted.current) {
       submitted.current = true;
+      sounds.win();
       void scoreGame.submitFinal(score);
     }
   }, [done, score, scoreGame]);
@@ -89,13 +102,16 @@ export function BalloonPop() {
   const restart = useCallback(() => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);
     advanceTimer.current = null;
+    const first = makeProblem(false, maxAddend);
     setRound(0);
     setScore(0);
     setPopped(null);
-    setProblem(makeProblem());
+    setWrongIds([]);
+    setProblem(first);
     submitted.current = false;
     scoreGame.resetMilestones();
-  }, [scoreGame]);
+    speak(problemSay(first));
+  }, [maxAddend, scoreGame]);
 
   useGameBoot(restart);
   useRegisterRestart(restart);
@@ -140,8 +156,12 @@ export function BalloonPop() {
             key={`${round}-${bl.id}`}
             type="button"
             className={`balloon${popped === bl.id ? " gf-popped" : ""}`}
-            style={{ background: bl.color }}
+            style={{
+              background: bl.color,
+              opacity: wrongIds.includes(bl.id) ? 0.45 : 1,
+            }}
             onClick={() => pop(bl.answer, bl.id)}
+            disabled={wrongIds.includes(bl.id)}
             aria-label={String(bl.answer)}
           >
             <span className="balloon-num">{bl.answer}</span>

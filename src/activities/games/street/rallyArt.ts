@@ -907,17 +907,53 @@ export function drawRace(c: Brush, s: Race, reduceMotion = false) {
     c.ellipse(carX, playerY - 24, 71, 35, 0, 0, Math.PI * 2);
     c.stroke();
   }
+  if (s.draft > 0.12 && !reduceMotion) {
+    // Rüzgâr koridoru çizgileri: öndeki rakibin arkasında nitro dolarken hava akışını gösterir.
+    c.save();
+    c.globalAlpha = Math.min(0.75, 0.2 + s.draft * 0.55);
+    for (const side of [-1, 1]) {
+      for (let k = 0; k < 3; k++) {
+        const flow = ((s.elapsed * 3.4 + k * 0.33) % 1);
+        const y0 = playerY - 96 + flow * 68;
+        line(
+          c,
+          s.draft > 0.75 ? "#ffe388" : "#82ffed",
+          1.5 + s.draft * 1.5,
+          [
+            carX + side * (22 + flow * 28),
+            y0,
+            carX + side * (34 + flow * 36),
+            y0 + 18,
+          ],
+        );
+      }
+    }
+    c.restore();
+  }
+  if (Math.abs(s.tilt) > 0.16 && s.air <= 0 && !reduceMotion) {
+    // Sert şerit geçişinde arka lastik tozu / dumanı.
+    for (const side of [-1, 1]) {
+      ellipse(
+        c,
+        carX + side * 44 - s.tilt * 10,
+        playerY - 3,
+        8 + Math.abs(s.tilt) * 8,
+        4 + Math.abs(s.tilt) * 3,
+        "#e2e8f055",
+      );
+    }
+  }
   if (s.boost > 0 && !reduceMotion)
-    for (let i = 0; i < 12; i++) {
-      const phase = (s.elapsed * 2 + i * 0.081) % 1,
+    for (let i = 0; i < 16; i++) {
+      const phase = (s.elapsed * 2.4 + i * 0.062) % 1,
         side = i % 2 ? -1 : 1;
-      const x = 320 + side * (135 + phase * 230),
-        y = horizon + (0.2 + phase * 0.75) * (playerY - horizon);
-      line(c, "#9eeaff69", 1 + phase * 2, [
+      const x = 320 + side * (128 + phase * 240),
+        y = horizon + (0.18 + phase * 0.78) * (playerY - horizon);
+      line(c, i % 3 === 0 ? "#ffe58f88" : "#9eeaff78", 1.2 + phase * 2.4, [
         x,
         y,
-        x + side * phase * 23,
-        y + phase * 26,
+        x + side * phase * 28,
+        y + phase * 30,
       ]);
     }
   coupe(

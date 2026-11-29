@@ -88,6 +88,33 @@
   gap: 6px;
   pointer-events: none;
 }
+.gf-fr-bag-strip {
+  position: absolute;
+  top: 86px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  pointer-events: none;
+}
+.gf-fr-bag-strip span {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #1b332bc8;
+  border: 1px solid #eadcb355;
+  color: #fff3d8;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gf-fr-bag-strip {
+    top: 8px;
+    right: 92px;
+    flex-direction: row;
+  }
+}
 .gf-fr-hud button {
   pointer-events: auto;
 }

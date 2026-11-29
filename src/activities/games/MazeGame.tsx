@@ -12,6 +12,8 @@ import {
   FLOORS,
   WHEELS,
   nearAction,
+  nextMark,
+  routeTo,
   startFloor,
   stepWalk,
   interactWithFixture,
@@ -54,9 +56,10 @@ export function MazeGame() {
   const pressed = useRef(new Set<string>()),
     touch = useRef({ forward: 0, side: 0, turn: 0 });
   const ids = useRef({ move: -1, look: -1 }),
-    swipe = useRef<{ id: number; x: number; y: number } | null>(null);
+    swipe = useRef<{ id: number; x: number; y: number; moved: number } | null>(null);
   const movePad = useRef<HTMLButtonElement>(null),
-    lookPad = useRef<HTMLButtonElement>(null);
+    lookPad = useRef<HTMLButtonElement>(null),
+    compass = useRef<HTMLElement>(null);
   const nextPaint = useRef(0),
     quiet = useRef(false);
   const { reportLevel, submitFinal, resetMilestones } =
@@ -71,7 +74,14 @@ export function MazeGame() {
       pad?.firstElementChild?.removeAttribute("style");
   }
   function draw() {
-    scene.current?.draw(world.current, quiet.current);
+    const w = world.current;
+    scene.current?.draw(w, quiet.current);
+    if (compass.current) {
+      const path = routeTo(w, nextMark(w));
+      const waypoint = path[1] ?? nextMark(w);
+      const bearing = Math.atan2(waypoint.x - w.hero.x, waypoint.z - w.hero.z) - w.yaw;
+      compass.current.style.transform = `rotate(${bearing}rad)`;
+    }
   }
   function reset() {
     clear();
@@ -274,15 +284,18 @@ export function MazeGame() {
           aria-label="Sarnıç galerisi, bakmak için sürükle"
           onPointerDown={(e) => {
             if (!running || map || swipe.current) return;
-            swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
+            swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={(e) => {
             const s = swipe.current;
             if (!s || s.id !== e.pointerId) return;
-            world.current.yaw += (e.clientX - s.x) * 0.009;
+            const dx = e.clientX - s.x;
+            const dy = e.clientY - s.y;
+            s.moved += Math.abs(dx) + Math.abs(dy);
+            world.current.yaw += dx * 0.009;
             world.current.pitch = clamp(
-              world.current.pitch + (e.clientY - s.y) * 0.004,
+              world.current.pitch + dy * 0.004,
               -0.38,
               0.42,
             );
@@ -290,7 +303,11 @@ export function MazeGame() {
             s.y = e.clientY;
           }}
           onPointerUp={(e) => {
-            if (swipe.current?.id === e.pointerId) swipe.current = null;
+            const s = swipe.current;
+            if (s?.id === e.pointerId) {
+              swipe.current = null;
+              if (s.moved < 9 && nearAction(world.current)) operate();
+            }
           }}
           onLostPointerCapture={(e) => {
             if (swipe.current?.id === e.pointerId) swipe.current = null;
@@ -299,7 +316,12 @@ export function MazeGame() {
             if (swipe.current?.id === e.pointerId) swipe.current = null;
           }}
         />
-        <span className="gf-cistern-objective">{objective}</span>
+        <span className="gf-cistern-objective">
+          <i ref={compass} className="gf-cistern-compass" aria-hidden>
+            ▲
+          </i>
+          {objective}
+        </span>
         <button
           className="gf-cistern-map"
           type="button"

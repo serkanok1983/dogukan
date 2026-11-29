@@ -157,7 +157,7 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
   const keys = useRef(new Set<string>()),
     input = useRef(controls()),
     swing = useRef(0),
-    chips = useRef<{ point: Point; t: number; color: string } | null>(null);
+    chips = useRef<{ point: Point; t: number; color: string; big: boolean } | null>(null);
   const viewed = useRef<ReturnType<typeof equipment>>("hand");
   const outline = useRef<{ key: string; mesh: Float32Array }>({
     key: "",
@@ -226,11 +226,18 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
     setNotice(result.message);
     playFrontierSound(result.ok ? sound : "blocked");
     if (result.ok) {
-      haptic(result.event === "strike" ? "tick" : "hit");
+      haptic(
+        result.event === "strike"
+          ? "tick"
+          : sound === "craft" || sound === "build"
+            ? "win"
+            : "hit",
+      );
       if (point)
         chips.current = {
           point,
           t: 0,
+          big: result.event !== "strike",
           color:
             sound === "wood" || sound === "build"
               ? "#e5b376"
@@ -407,22 +414,26 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
     const bits = chips.current;
     if (bits && !reduced.current) {
       bits.t += dt;
-      if (bits.t > 0.42) chips.current = null;
+      const maxT = bits.big ? 0.54 : 0.42;
+      if (bits.t > maxT) chips.current = null;
       else {
         const mesh: Mesh = [],
           [x, y, z] = bits.point,
-          t = bits.t;
-        for (let i = 0; i < 6; i++)
+          t = bits.t,
+          count = bits.big ? 14 : 9;
+        for (let i = 0; i < count; i++) {
+          const size = (bits.big ? 0.105 : 0.082) * (1 - (t / maxT) * 0.45);
           box(
             mesh,
-            x + Math.sin(i * 2.4) * t * 1.5,
-            y + t * (1.6 + i * 0.22) - 6 * t * t,
-            z + Math.cos(i * 2.4) * t * 1.5,
-            0.08,
-            0.1,
-            0.08,
-            bits.color,
+            x + Math.sin(i * 2.399) * t * (bits.big ? 2.1 : 1.5),
+            y + t * (1.7 + (i % 4) * 0.28) - 6 * t * t,
+            z + Math.cos(i * 2.399) * t * (bits.big ? 2.1 : 1.5),
+            size,
+            size * 1.15,
+            size,
+            bits.big && i % 3 === 0 ? "#ffe58f" : bits.color,
           );
+        }
         const combined = new Float32Array(moving.length + mesh.length);
         combined.set(moving);
         combined.set(mesh, moving.length);
@@ -431,6 +442,7 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
     }
     const width = el.width,
       height = el.height;
+    const cameraKick = reduced.current ? 0 : strike * 0.018;
     renderer.draw(
       {
         x: p.x,
@@ -438,7 +450,7 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
         z: p.z,
         sine: Math.sin(p.yaw),
         cosine: Math.cos(p.yaw),
-        pitch: p.pitch,
+        pitch: p.pitch + cameraKick,
         focal: Math.min(height * 0.83, width * 0.99),
         w: width,
         h: height,
@@ -566,7 +578,7 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
       const hit = sight(true);
       c.held =
         hit?.kind === "resource" && hit.id === c.held ? (act() ?? "") : "";
-      c.repeat = 0.36;
+      c.repeat = current.current.tools.length > 0 ? 0.3 : 0.36;
     }
     if (now - poseTimer.current > 650) {
       persist();
@@ -683,6 +695,12 @@ export default function FrontierGame({ onCoast }: { onCoast: () => void }) {
           >
             <i aria-hidden>🎒</i>Çanta
           </button>
+        </div>
+        <div className="gf-fr-bag-strip" aria-hidden>
+          <span>🪵 {world.bag.wood}</span>
+          <span>🪨 {world.bag.stone}</span>
+          {world.bag.copper > 0 && <span>🟠 {world.bag.copper}</span>}
+          {world.bag.iron > 0 && <span>⚙️ {world.bag.iron}</span>}
         </div>
         <div className="gf-fr-reticle" aria-hidden>
           <i />

@@ -20,7 +20,11 @@ export function createSkyRenderer(
     lastTime = -1,
     focusY = 0,
     flightFrame = 0,
+    actionFrame = 0,
     cameraReach = 6;
+  const reducedMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
   let terrain: Float32Array = new Float32Array(),
     bridges: Float32Array = new Float32Array();
   return {
@@ -71,6 +75,16 @@ export function createSkyRenderer(
       flightFrame = stageChanged
         ? airFrame
         : flightFrame + (airFrame - flightFrame) * (1 - Math.exp(-dt * 6));
+      const reduced = reducedMotion();
+      const burstTarget =
+        !reduced && (p.action === "dash" || p.action === "uppercut") ? 1 : 0;
+      actionFrame = stageChanged
+        ? 0
+        : actionFrame + (burstTarget - actionFrame) * (1 - Math.exp(-dt * 12));
+      const slamQuake =
+        !reduced && p.slamTime > 0
+          ? Math.sin(p.slamTime * 54) * (p.slamTime / 0.36) * 0.22
+          : 0;
       const towerFinale = world.stage.biome === "phosphor";
       let finaleView = 0;
       if (
@@ -100,8 +114,9 @@ export function createSkyRenderer(
       const requested =
         (w < h ? 6.25 : 5.95) +
         flightFrame * 1.2 +
+        actionFrame * 0.48 +
         finaleView * (towerFinale ? towerPullback : w > h ? 4.25 : 1.55);
-      const eyeHeight = 3.7 + flightFrame * 0.72;
+      const eyeHeight = 3.7 + flightFrame * 0.72 + slamQuake;
       let clear = requested;
       // When orbiting a climb, shorten the camera arm before it enters the wall.
       for (const wall of world.stage.walls) {

@@ -125,10 +125,16 @@ export default function OrbitRun() {
       0.75,
     );
     const readyBefore = f.recharge === 0;
+    const dragAimFire =
+      pad.drag !== -1 &&
+      f.rocks.some((rock) => {
+        const s = 2.5 / (2 + rock.z);
+        return Math.hypot(rock.x * s - f.pilot.x, rock.y * s - f.pilot.y) <= rock.radius * s + 0.045;
+      });
     const events = step(
       f,
       seconds,
-      pad.firePointer !== -1 || pad.tap || k.has("Space"),
+      pad.firePointer !== -1 || pad.tap || k.has("Space") || dragAimFire,
       pad.shield,
     );
     pad.tap = false;

@@ -16,6 +16,7 @@ import { useGameRunning } from "@/hooks/useGameRunning";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { useCanvasPointer } from "@/hooks/useCanvasPointer";
 import { FRAME_MS, useGameLoop } from "@/hooks/useGameLoop";
+import { useActivityStats } from "@/hooks/useProgress";
 import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
 import { randInt, pickRandom } from "@/lib/utils";
@@ -36,6 +37,7 @@ type Mole = {
   col: number;
   row: number;
   ttl: number; // frames (60 Hz) remaining before mole hides
+  maxTtl: number;
   bad: boolean;
   color: string;
   cheek: string;
@@ -82,6 +84,7 @@ export function WhackMole() {
   const [score, setScore] = useState(0);
   const [done, setDone] = useState(false);
   const scoreGame = useGameScore(GAME_SLUG);
+  const ease = useActivityStats(GAME_SLUG)?.ease ?? 0.7;
   const toLogical = useCanvasPointer(canvasRef, W, H);
   const submitted = useRef(false);
 
@@ -90,6 +93,7 @@ export function WhackMole() {
   const particlesRef = useRef<Particle[]>([]);
   const juiceRef = useRef(createGameJuice());
   const scoreRef = useRef(0);
+  const comboRef = useRef(0);
   const timeLeftRef = useRef(DURATION);
   const spawnCdRef = useRef(0);
   const overRef = useRef(false);
@@ -102,6 +106,7 @@ export function WhackMole() {
     emergence.current = 0;
     particlesRef.current = [];
     scoreRef.current = 0;
+    comboRef.current = 0;
     spawnCdRef.current = 0;
     overRef.current = false;
     timeLeftRef.current = DURATION;
@@ -181,7 +186,9 @@ export function WhackMole() {
     for (const m of molesRef.current) {
       const hc = HOLE_CENTERS[m.row * COLS + m.col];
       if (!hc) continue;
-      const t = Math.min(1, (80 - m.ttl) / 15);
+      const emerge = Math.min(1, (m.maxTtl - m.ttl) / 10);
+      const retreat = Math.min(1, m.ttl / 9);
+      const t = Math.min(emerge, retreat);
       const popY = hc.cy - 14 - Math.max(0, t * 30);
       const mx = hc.cx;
       const my = popY;
@@ -290,6 +297,11 @@ export function WhackMole() {
     ctx.textAlign = "left";
     ctx.fillStyle = "#14532d";
     ctx.fillText(`🔨 ${scoreRef.current}`, 10, 28);
+    if (comboRef.current >= 3) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#b45309";
+      ctx.fillText(`🔥 x${comboRef.current}`, W / 2, 28);
+    }
     ctx.textAlign = "right";
     const secs = Math.ceil(timeLeftRef.current);
     ctx.fillStyle = secs <= 5 ? "#dc2626" : "#14532d";
@@ -317,8 +329,9 @@ export function WhackMole() {
 
     if (!overRef.current) {
       const speedLevel = Math.floor(scoreRef.current / 80);
-      const spawnInterval = Math.max(25, 55 - speedLevel * 3);
-      const moleTtl = Math.max(35, 80 - speedLevel * 4);
+      const baseTtl = Math.round(92 - ease * 14);
+      const spawnInterval = Math.max(25, 56 - speedLevel * 3);
+      const moleTtl = Math.max(38, baseTtl - speedLevel * 4);
 
       spawnCdRef.current -= dt;
       if (spawnCdRef.current <= 0 && molesRef.current.length < 3) {
@@ -332,6 +345,7 @@ export function WhackMole() {
             col: c,
             row: r,
             ttl: moleTtl,
+            maxTtl: moleTtl,
             bad,
             lantern: lantern ? "start" : null,
             color: bad ? pickRandom(BAD_COLORS) : pickRandom(GOOD_COLORS),
@@ -379,9 +393,10 @@ export function WhackMole() {
         const dx = mx - hc.cx;
         const dy = my - (hc.cy - 14);
         const dist = Math.sqrt(dx * dx + dy * dy);
-        const headY = hc.cy - 14 - Math.min(30, Math.max(0, (80 - m.ttl) * 2));
-        if (dist < HOLE_R + 4 || Math.hypot(dx, my - headY) < MOLE_R + 8) {
+        const headY = hc.cy - 14 - Math.min(30, Math.max(0, (m.maxTtl - m.ttl) * 3));
+        if (dist < HOLE_R + 6 || Math.hypot(dx, my - headY) < MOLE_R + 10) {
           if (m.bad) {
+            comboRef.current = 0;
             scoreRef.current = Math.max(0, scoreRef.current - 20);
             setScore(scoreRef.current);
             sounds.wrong();
@@ -395,7 +410,8 @@ export function WhackMole() {
             fx.popScore(hc.cx, hc.cy - 30, "-20", "#ef4444");
             fx.shakeScreen(6);
           } else {
-            const bonus = Math.min(Math.floor(scoreRef.current / 50), 3);
+            comboRef.current += 1;
+            const bonus = Math.min(Math.floor(scoreRef.current / 50), 3) + Math.min(comboRef.current - 1, 4) * 2;
             const gained = 10 + bonus + (m.lantern === "follow" ? 25 : 0);
             if (m.lantern === "start") {
               const origin = m.row * COLS + m.col;
@@ -405,13 +421,14 @@ export function WhackMole() {
                   !molesRef.current.some((other) => other.row === row && other.col === col);
               });
               if (dest >= 0) {
-                molesRef.current.push({ ...m, row: Math.floor(dest / COLS), col: dest % COLS, ttl: 76, lantern: "follow" });
+                molesRef.current.push({ ...m, row: Math.floor(dest / COLS), col: dest % COLS, ttl: 76, maxTtl: 76, lantern: "follow" });
                 sounds.bell(1);
               }
             }
             scoreRef.current += gained;
             setScore(scoreRef.current);
-            sounds.coin();
+            if (comboRef.current >= 4 && comboRef.current % 4 === 0) sounds.combo(comboRef.current);
+            else sounds.coin();
             fx.haptic("hit");
             spawnBurst(particlesRef.current, hc.cx, hc.cy - 14, 14, [
               "#fde047",

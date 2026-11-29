@@ -261,22 +261,23 @@ export function ValleyTrail({
     );
     const chip = chips.current;
     if (chip && !reduced.current) {
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 11; i++) {
         const t = chip.age,
-          s = 0.095 * (1 - t / 0.43),
-          angle = i * 2.39;
+          s = 0.098 * (1 - t / 0.45),
+          angle = i * 2.399;
         box(
           dynamic,
-          chip.x + Math.cos(angle) * t * (0.8 + i * 0.18),
-          chip.y + t * (1.85 + (i % 3) * 0.4) - 6 * t * t,
-          chip.z + Math.sin(angle) * t * 1.4,
+          chip.x + Math.cos(angle) * t * (0.9 + (i % 4) * 0.25),
+          chip.y + t * (1.95 + (i % 3) * 0.42) - 6 * t * t,
+          chip.z + Math.sin(angle) * t * (0.9 + (i % 4) * 0.25),
           s,
           s,
           s,
-          chip.ink,
+          chip.ink === "#9bfff1" && i % 2 === 0 ? "#ffe694" : chip.ink,
         );
       }
     }
+    const strikeKick = reduced.current ? 0 : Math.sin(swing.current * Math.PI) * 0.016;
     renderer.draw(
       {
         x: a.x,
@@ -284,7 +285,7 @@ export function ValleyTrail({
         z: a.z,
         sine: Math.sin(a.yaw),
         cosine: Math.cos(a.yaw),
-        pitch: a.pitch,
+        pitch: a.pitch + strikeKick,
         focal: Math.min(h * 0.83, w * 0.99),
         w,
         h,

@@ -74,7 +74,8 @@ export function TreasureMap() {
   const collection = useRef({ count: 0, mesh: empty });
   const input = useRef({ stickX: 0, stickY: 0, jump: false, dig: false });
   const keys = useRef(new Set<string>()),
-    drag = useRef<{ id: number; x: number } | null>(null);
+    drag = useRef<{ id: number; x: number; moved: number } | null>(null),
+    wasNear = useRef(false);
   const [hud, setHud] = useState(() => readHud(startHunt()));
   const [chart, setChart] = useState<Pick<
       Hunt,
@@ -250,13 +251,18 @@ export function TreasureMap() {
       }
     }
     draw();
+    const nextHud = readHud(s);
+    if (nextHud.near && !wasNear.current && s.count < finds.length) {
+      haptic("tick");
+    }
+    wasNear.current = nextHud.near;
     if (
       now >= nextReadout.current ||
       ev.includes("found") ||
       ev.includes("miss")
     ) {
       nextReadout.current = now + 100;
-      setHud(readHud(s));
+      setHud(nextHud);
     }
   });
   return (
@@ -268,13 +274,24 @@ export function TreasureMap() {
           onPointerDown={(e) => {
             if (!live || drag.current) return;
             e.currentTarget.setPointerCapture(e.pointerId);
-            drag.current = { id: e.pointerId, x: e.clientX };
+            drag.current = { id: e.pointerId, x: e.clientX, moved: 0 };
           }}
           onPointerMove={(e) => {
             const p = drag.current;
             if (p?.id !== e.pointerId) return;
-            state.current.yaw += (e.clientX - p.x) * 0.009;
+            const dx = e.clientX - p.x;
+            p.moved += Math.abs(dx);
+            state.current.yaw += dx * 0.009;
             p.x = e.clientX;
+          }}
+          onPointerUp={(e) => {
+            const p = drag.current;
+            if (p?.id === e.pointerId) {
+              drag.current = null;
+              if (p.moved < 8 && live && readHud(state.current).near) {
+                input.current.dig = true;
+              }
+            }
           }}
           onLostPointerCapture={(e) => {
             if (drag.current?.id === e.pointerId) drag.current = null;

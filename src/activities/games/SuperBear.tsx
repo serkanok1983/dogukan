@@ -72,6 +72,11 @@ function takePickup(p: Pickup) {
   p.taken = true;
 }
 
+function pullPickup(p: Pickup, tx: number, ty: number, pull: number) {
+  p.x += (tx - p.x) * pull;
+  p.y += (ty - p.y) * pull;
+}
+
 const GAME_SLUG = "super-ayi";
 
 export function SuperBear() {
@@ -112,6 +117,9 @@ export function SuperBear() {
   const victoryAnimRef = useRef(0);
   const invUntil = useRef(0);
   const attackT = useRef(0);
+  const coyoteRef = useRef(0);
+  const jumpBufRef = useRef(0);
+  const landSquashRef = useRef(0);
   const leftHeld = useRef(false);
   const rightHeld = useRef(false);
   const frame = useRef(0);
@@ -149,6 +157,9 @@ export function SuperBear() {
       particles.current = [];
       invUntil.current = 0;
       attackT.current = 0;
+      coyoteRef.current = 7;
+      jumpBufRef.current = 0;
+      landSquashRef.current = 0;
       frame.current = 0;
       goalConsumed.current = false;
     },
@@ -184,17 +195,34 @@ export function SuperBear() {
     }
   }, [over, campaignDone, score, level, scoreGame]);
 
+  const executeJump = useCallback(() => {
+    const primary = grounded.current || coyoteRef.current > 0 || jumpsLeft.current >= 2;
+    vy.current = primary ? JUMP : JUMP2;
+    grounded.current = false;
+    coyoteRef.current = 0;
+    jumpBufRef.current = 0;
+    jumpsLeft.current = primary ? 1 : Math.max(0, jumpsLeft.current - 1);
+    landSquashRef.current = -0.16;
+    sounds.jump();
+    juiceRef.current.burst(
+      px.current + PLAYER_W / 2,
+      py.current + PLAYER_H,
+      primary ? "#fde047" : "#a5f3fc",
+      8,
+      3,
+    );
+  }, []);
+
   const jump = useCallback(() => {
     if (!running || overRef.current || campaignDoneRef.current) return;
     if (interLevelRef.current > 0) return;
-    if (jumpsLeft.current > 0) {
-      vy.current = jumpsLeft.current === 2 ? JUMP : JUMP2;
-      grounded.current = false;
-      jumpsLeft.current--;
-      sounds.jump();
-      juiceRef.current.burst(px.current, py.current + PLAYER_H, "#fde047", 8, 3);
+    if (grounded.current || coyoteRef.current > 0 || jumpsLeft.current > 0) {
+      executeJump();
+    } else {
+      // Yere inmeden hemen önce basılan zıplama tamponlanır (8 kare).
+      jumpBufRef.current = 8;
     }
-  }, [running]);
+  }, [running, executeJump]);
 
   const punch = useCallback(() => {
     if (
@@ -204,8 +232,9 @@ export function SuperBear() {
       interLevelRef.current > 0
     )
       return;
-    if (attackT.current > 0) return;
+    if (attackT.current > 4) return;
     attackT.current = ATTACK_FRAMES;
+    vx.current = facing.current * Math.max(Math.abs(vx.current), 3.4);
     sounds.shoot();
   }, [running]);
 
@@ -281,43 +310,61 @@ export function SuperBear() {
       }
     } else {
       if (leftHeld.current) {
-        vx.current = -MOVE;
+        vx.current += (-MOVE - vx.current) * lerpFactor(0.42, dt);
         facing.current = -1;
       } else if (rightHeld.current) {
-        vx.current = MOVE;
+        vx.current += (MOVE - vx.current) * lerpFactor(0.42, dt);
         facing.current = 1;
       } else {
         vx.current *= decay(0.72, dt);
+        if (Math.abs(vx.current) < 0.08) vx.current = 0;
       }
 
       if (attackT.current > 0) attackT.current = Math.max(0, attackT.current - dt);
+      if (jumpBufRef.current > 0) jumpBufRef.current = Math.max(0, jumpBufRef.current - dt);
+      if (landSquashRef.current !== 0) {
+        landSquashRef.current *= decay(0.78, dt);
+        if (Math.abs(landSquashRef.current) < 0.01) landSquashRef.current = 0;
+      }
 
+      const wasGrounded = grounded.current;
       const prevVy = vy.current;
-      vy.current += GRAVITY * dt;
+      vy.current = Math.min(13.5, vy.current + GRAVITY * dt);
       px.current += vx.current * dt;
       py.current += vy.current * dt;
 
       grounded.current = false;
       for (const p of plats.current) {
         const feet = py.current + PLAYER_H;
-        const wasAbove = feet - vy.current * dt <= p.y + 4;
+        const wasAbove = feet - vy.current * dt <= p.y + 6;
         if (
+          vy.current >= 0 &&
           wasAbove &&
           feet >= p.y &&
-          feet <= p.y + p.h + 8 &&
-          px.current + PLAYER_W > p.x + 4 &&
-          px.current < p.x + p.w - 4
+          feet <= p.y + p.h + 10 &&
+          px.current + PLAYER_W > p.x + 3 &&
+          px.current < p.x + p.w - 3
         ) {
           const landVy = vy.current;
           py.current = p.y - PLAYER_H;
           vy.current = 0;
           grounded.current = true;
+          coyoteRef.current = 7;
           jumpsLeft.current = 2;
+          if (!wasGrounded && landVy > 3) {
+            landSquashRef.current = Math.min(0.22, landVy * 0.016);
+          }
           if (landVy > 8) {
             fx.burst(px.current + PLAYER_W / 2, p.y, "#86efac", 6, 2.5);
           }
           break;
         }
+      }
+
+      if (!grounded.current) {
+        coyoteRef.current = Math.max(0, coyoteRef.current - dt);
+      } else if (jumpBufRef.current > 0) {
+        executeJump();
       }
 
       if (grounded.current) {
@@ -362,11 +409,11 @@ export function SuperBear() {
       patrolEnemies(enemies.current, dt);
 
       const hitBox = () => {
-        const ax = px.current + (facing.current > 0 ? PLAYER_W - 4 : -28);
-        return { x: ax, y: py.current + 8, w: 32, h: 24 };
+        const ax = px.current + (facing.current > 0 ? PLAYER_W - 6 : -34);
+        return { x: ax, y: py.current + 4, w: 40, h: 30 };
       };
 
-      if (attackT.current > 0 && attackT.current > ATTACK_FRAMES - 4) {
+      if (attackT.current > ATTACK_FRAMES - 10) {
         const hb = hitBox();
         for (let i = enemies.current.length - 1; i >= 0; i--) {
           const e = enemies.current[i];
@@ -395,9 +442,9 @@ export function SuperBear() {
         if (frame.current < invUntil.current || overRef.current) continue;
         if (
           rectsOverlap(
-            px.current + 4,
+            px.current + 5,
             py.current + 8,
-            PLAYER_W - 8,
+            PLAYER_W - 10,
             PLAYER_H - 8,
             e.x,
             e.y,
@@ -405,7 +452,8 @@ export function SuperBear() {
             e.h,
           )
         ) {
-          const stomp = prevVy > 2 && py.current + PLAYER_H < e.y + e.h * 0.55;
+          const stomp =
+            prevVy > 1.2 && py.current + PLAYER_H < e.y + e.h * 0.65;
           if (stomp) {
             const ex = e.x + e.w / 2;
             spawnBurst(particles.current, ex, e.y, 14, ["#a3e635", "#fde047"]);
@@ -416,6 +464,7 @@ export function SuperBear() {
             setScore(scoreRef.current);
             sounds.star();
             vy.current = JUMP2;
+            jumpsLeft.current = 1;
             enemies.current.splice(i, 1);
           } else {
             fx.shakeScreen(8);
@@ -432,9 +481,15 @@ export function SuperBear() {
         }
       }
 
+      const bearCx = px.current + PLAYER_W / 2;
+      const bearCy = py.current + PLAYER_H / 2;
       for (const p of pickups.current) {
         if (p.taken) continue;
-        const pr = 18;
+        const dist = Math.hypot(bearCx - p.x, bearCy - p.y);
+        if (dist < 46 && dist > 1) {
+          pullPickup(p, bearCx, bearCy, lerpFactor(0.2, dt));
+        }
+        const pr = 21;
         if (
           rectsOverlap(
             px.current,
@@ -495,6 +550,11 @@ export function SuperBear() {
           victoryAnimRef.current = VICTORY_FRAMES;
           fx.shakeScreen(6);
         } else {
+          if (levelRef.current % 2 === 0 && livesRef.current < 4) {
+            livesRef.current += 1;
+            sounds.honey();
+            fx.popScore(VIEW_W / 2, VIEW_H / 2 - 72, "❤️ +1 Can!", "#fb7185");
+          }
           interLevelRef.current = INTER_LEVEL_FRAMES;
           fx.popScore(VIEW_W / 2, VIEW_H / 2 - 40, `SEVİYE ${levelRef.current} ✓`);
         }
@@ -599,14 +659,16 @@ export function SuperBear() {
 
     const blink = frame.current < invUntil.current && frame.current % 8 < 4;
     if (!blink) {
-      const squash = grounded.current
+      const airStretch = grounded.current
         ? 1
         : 0.92 + Math.min(0.08, Math.abs(vy.current) * 0.01);
+      const squashY = Math.max(0.76, Math.min(1.18, airStretch - landSquashRef.current));
+      const squashX = 1 + (1 - squashY) * 0.65;
       const sx = px.current + PLAYER_W / 2;
       const sy = py.current + PLAYER_H;
       ctx.save();
       ctx.translate(sx, sy);
-      ctx.scale(facing.current * (attackT.current > 0 ? 1.08 : 1), squash);
+      ctx.scale(facing.current * squashX * (attackT.current > 0 ? 1.08 : 1), squashY);
       ctx.font = attackT.current > 0 ? "38px serif" : "34px serif";
       ctx.textAlign = "center";
       ctx.fillText(

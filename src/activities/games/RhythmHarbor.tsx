@@ -135,7 +135,8 @@ export default function RhythmHarbor() {
     if (grade) {
       const good = grade === "hit" || grade === "perfect";
       clock.strike(lane, good, good && v.combo % 5 === 0);
-      if (good) haptic("tick");
+      if (grade === "perfect") haptic("hit");
+      else if (good) haptic("tick");
     }
     sync(v);
   }
@@ -204,6 +205,15 @@ export default function RhythmHarbor() {
           ref={canvas}
           role="img"
           aria-label="Üç raydaki renkli şekiller yaklaşırken vuruş çizgisi parlar."
+          onPointerDown={(e) => {
+            if (e.button !== 0 || !running || hud.end) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const lane = Math.min(
+              2,
+              Math.max(0, Math.floor(((e.clientX - rect.left) / Math.max(1, rect.width)) * 3)),
+            ) as Lane;
+            pad(lane);
+          }}
         />
         <div className="gf-rhythm-readout">{hud.label || instructions}</div>
       </div>

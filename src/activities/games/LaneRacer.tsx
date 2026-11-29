@@ -97,6 +97,7 @@ export function LaneRacer() {
     };
   }, [driving, hud.car, soundEnabled]);
   const nextHud = useRef(0);
+  const lastScreenTap = useRef(0);
   const reduceMotion = useRef(false);
   const render = () => {
     const ctx = canvas.current?.getContext("2d");
@@ -313,6 +314,15 @@ export function LaneRacer() {
               : undefined
         }
         onSwipe={turn}
+        onScreenTap={() => {
+          const now = performance.now();
+          if (now - lastScreenTap.current < 340) {
+            lastScreenTap.current = 0;
+            turbo();
+          } else {
+            lastScreenTap.current = now;
+          }
+        }}
         result={result}
         restart={reset}
         stats={

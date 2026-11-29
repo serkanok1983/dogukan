@@ -167,11 +167,21 @@ export function createGameJuice() {
       }
       ctx.globalAlpha = 1;
       for (const f of floats) {
+        const reduced = reduceMotion();
+        const pop = !reduced && f.life > 40 ? 1 + ((f.life - 40) / 8) * 0.18 : 1;
+        ctx.save();
         ctx.globalAlpha = Math.min(1, f.life / 40);
-        ctx.fillStyle = f.color;
+        ctx.translate(f.x, f.y);
+        if (pop !== 1) ctx.scale(pop, pop);
         ctx.font = canvasFont(POP_FONT);
         ctx.textAlign = "center";
-        ctx.fillText(f.text, f.x, f.y);
+        ctx.lineJoin = "round";
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.68)";
+        ctx.strokeText(f.text, 0, 0);
+        ctx.fillStyle = f.color;
+        ctx.fillText(f.text, 0, 0);
+        ctx.restore();
       }
       ctx.globalAlpha = 1;
     },

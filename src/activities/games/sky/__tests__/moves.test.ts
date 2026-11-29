@@ -140,4 +140,15 @@ describe("Gök Adaları hareketleri", () => {
     expect(tick(tap, { jump: true }, 60)).not.toContain("fly");
     expect(tap.player.fuel).toBe(1);
   });
+
+  it("yan taraftaki yaratığa yakınken B'ye basılınca ayı hedefe dönüp vurur", () => {
+    const world = createWorld();
+    const spring = world.targets[0];
+    tick(world, {}, 2);
+    // Ayı yaratığın solunda durur ve başlangıçta ileri (+z) bakar.
+    Object.assign(world.player, { x: spring.x - 0.9, z: spring.z, heading: 0 });
+    const events = tick(world, { punch: true }, 6);
+    expect(events).toContain("hit");
+    expect(world.player.heading).toBeGreaterThan(1);
+  });
 });

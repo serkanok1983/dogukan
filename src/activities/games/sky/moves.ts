@@ -152,6 +152,26 @@ export function strike(world: SkyWorld, move: keyof typeof ACTION_DURATION | "sl
 
 export function performAttack(world: SkyWorld, move: keyof typeof ACTION_DURATION, events: SkyEvent[]) {
   const p = world.player;
+  // Hikâye işareti dışında yakın bir yaratık veya sandık varsa ayı vuruş yönünü ona çevirir.
+  if (
+    (move === "punch1" || move === "punch2" || move === "uppercut") &&
+    world.storyContact < 0 &&
+    world.storyFootContact < 0
+  ) {
+    let nearest: SkyTarget | undefined;
+    let bestDist = 1.55;
+    for (const t of world.targets) {
+      if (!t.alive || Math.abs(t.y - p.y) > 1.25) continue;
+      const d = Math.hypot(t.x - p.x, t.z - p.z);
+      if (d < bestDist && d > 0.05) {
+        bestDist = d;
+        nearest = t;
+      }
+    }
+    if (nearest) {
+      p.heading = Math.atan2(nearest.x - p.x, nearest.z - p.z);
+    }
+  }
   world.attackId++;
   p.action = move;
   p.actionTime = ACTION_DURATION[move];

@@ -510,6 +510,22 @@ export function drawStreet(c: Brush, s: Street, motion = true) {
     dinosaur(c, s, e);
   }
   if (!drawn) hero(c, s);
+  if (motion && (s.counterFlash > 0.55 || (s.attack > 0.14 && s.move !== "jab"))) {
+    const prog =
+      s.counterFlash > 0.55
+        ? 1 - (s.counterFlash - 0.55) / 0.45
+        : 1 - (s.attack - 0.14) / 0.2;
+    const rx = s.x - s.camera + s.face * 42;
+    const ry = 239 + s.y * 127 - 34 - jumpHeight(s);
+    c.save();
+    c.globalAlpha = Math.max(0, 0.72 * (1 - prog));
+    c.strokeStyle = s.counterFlash > 0.55 ? "#ffe380" : "#99ffea";
+    c.lineWidth = 3.2 - prog * 2;
+    c.beginPath();
+    c.ellipse(rx, ry, 14 + prog * 42, 10 + prog * 22, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
+  }
   for (const p of s.sparks) {
     const x = p.x - s.camera;
     c.globalAlpha = Math.min(1, p.life * 6);

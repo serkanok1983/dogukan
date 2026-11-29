@@ -24,6 +24,7 @@ type ScreenProps = {
   result: string;
   restart: () => void;
   onSwipe?: (side: number) => void;
+  onScreenTap?: () => void;
 };
 
 export function Cabinet({
@@ -38,8 +39,9 @@ export function Cabinet({
   result,
   restart,
   onSwipe,
+  onScreenTap,
 }: ScreenProps) {
-  const swipe = useRef<{ x: number; y: number; id: number } | null>(null);
+  const swipe = useRef<{ x: number; y: number; id: number; moved: boolean } | null>(null);
   const steerDrag = (event: PointerEvent<HTMLCanvasElement>) => {
     const touch = swipe.current;
     if (!onSwipe || !touch || touch.id !== event.pointerId) return;
@@ -51,6 +53,7 @@ export function Cabinet({
     for (let i = 0; i < steps; i++) onSwipe(Math.sign(dx));
     touch.x += steps * 26 * Math.sign(dx);
     touch.y = event.clientY;
+    touch.moved = true;
   };
   return (
     <section className="game-panel canvas-game gf-street">
@@ -69,8 +72,8 @@ export function Cabinet({
           height={VIEW_H}
           aria-label={`${title}. ${instruction}`}
           onPointerDown={(e) => {
-            if (!onSwipe || swipe.current) return;
-            swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId };
+            if ((!onSwipe && !onScreenTap) || swipe.current) return;
+            swipe.current = { x: e.clientX, y: e.clientY, id: e.pointerId, moved: false };
             e.currentTarget.setPointerCapture(e.pointerId);
           }}
           onPointerMove={steerDrag}
@@ -78,9 +81,14 @@ export function Cabinet({
             if (swipe.current?.id === e.pointerId) swipe.current = null;
           }}
           onPointerUp={(e) => {
-            if (swipe.current?.id !== e.pointerId) return;
+            const touch = swipe.current;
+            if (touch?.id !== e.pointerId) return;
             steerDrag(e);
+            const wasTap =
+              !touch.moved &&
+              Math.hypot(e.clientX - touch.x, e.clientY - touch.y) < 12;
             swipe.current = null;
+            if (wasTap) onScreenTap?.();
           }}
           onPointerCancel={(e) => {
             if (swipe.current?.id === e.pointerId) swipe.current = null;

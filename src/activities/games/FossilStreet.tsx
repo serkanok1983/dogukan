@@ -224,6 +224,7 @@ export default function FossilStreet() {
       title="Fosil Sokağı"
       readout={readout}
       instruction={INSTRUCTION}
+      onScreenTap={punch}
       result={result}
       restart={start}
       stats={

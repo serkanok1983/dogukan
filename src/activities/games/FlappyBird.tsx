@@ -56,17 +56,18 @@ export function flappyGate(pipe: Pipe, x: number, y: number, shield: boolean) {
   const middle = pipe.gapY + pipe.gap / 2;
   if (
     pipe.ring &&
-    Math.abs(x - pipe.x - PIPE_W / 2) < 21 &&
-    Math.abs(y - middle) < 24
+    Math.abs(x - pipe.x - PIPE_W / 2) < 23 &&
+    Math.abs(y - middle) < 26
   ) {
     pipe.ring = false;
     return "ring";
   }
-  const inside = x + BIRD_R > pipe.x && x - BIRD_R < pipe.x + PIPE_W;
+  const hitR = BIRD_R - 3;
+  const inside = x + hitR > pipe.x && x - hitR < pipe.x + PIPE_W;
   if (
     inside &&
     !pipe.harmless &&
-    (y - BIRD_R < pipe.gapY || y + BIRD_R > pipe.gapY + pipe.gap)
+    (y - hitR < pipe.gapY || y + hitR > pipe.gapY + pipe.gap)
   ) {
     if (!shield) return "crash";
     pipe.harmless = true;
@@ -214,24 +215,27 @@ export function FlappyBird() {
     groundOff.current = (groundOff.current + pipeSpd * dt) % 24;
 
     if (!overRef.current && !readyRef.current) {
-      vy.current += GRAVITY * dt;
+      vy.current = Math.min(9, vy.current + GRAVITY * dt);
       by.current += vy.current * dt;
+      if (by.current < 20) {
+        by.current = 20;
+        if (vy.current < 0) vy.current = 0;
+      }
 
       movePipes(pipes.current, pipeSpd * dt);
       if (pipes.current[0]?.x < -PIPE_W - 20) {
         pipes.current.shift();
       }
       const last = pipes.current[pipes.current.length - 1];
-      if (!last || last.x < W - 180) {
-        spawnPipe(W + randInt(40, 100));
+      if (!last || last.x < W - 185) {
+        spawnPipe(W + randInt(45, 100));
       }
 
       const bx = BIRD_X;
       const byPos = by.current;
-      const birdTop = byPos - BIRD_R;
-      const birdBot = byPos + BIRD_R;
+      const birdBot = byPos + (BIRD_R - 2);
 
-      if (birdTop < 24 || birdBot > H - 64) die(bx, byPos);
+      if (birdBot > H - 62) die(bx, byPos);
 
       for (const pipe of pipes.current) {
         if (overRef.current) break;
@@ -264,11 +268,15 @@ export function FlappyBird() {
           scoreRef.current += 1;
           setScore(scoreRef.current);
           if (scoreRef.current > bestRef.current) bestRef.current = scoreRef.current;
-          if (scoreRef.current % 5 === 0)
+          if (scoreRef.current % 5 === 0) {
             void scoreGame.checkMilestone(scoreRef.current);
-          sounds.coin();
+            sounds.combo(Math.min(8, scoreRef.current / 5 + 2));
+            fx.popScore(bx + 24, byPos - 36, `🔥 ${scoreRef.current}!`, "#fde047");
+          } else {
+            sounds.coin();
+            fx.popScore(bx, byPos - 24, "+1");
+          }
           fx.haptic("tick");
-          fx.popScore(bx, byPos - 24, "+1");
           fx.burst(bx, byPos, "#4ade80", 10, 3);
         }
       }
@@ -290,10 +298,16 @@ export function FlappyBird() {
     ctx.globalAlpha = 0.5;
     ctx.font = "28px serif";
     for (let i = 0; i < 4; i++) {
-      const cx = ((i * 90 - frame.current * 0.3) % (W + 60)) - 30;
+      const cx = ((i * 90 - frame.current * 0.3 + W * 20) % (W + 60)) - 30;
       ctx.fillText("☁️", cx, 50 + i * 22);
     }
     ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(134, 239, 172, 0.55)";
+    for (let hx = -((frame.current * pipeSpd * 0.22) % 130); hx < W + 130; hx += 130) {
+      ctx.beginPath();
+      ctx.ellipse(hx + 52, H - 54, 72, 26, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
 
     for (const pipe of pipes.current) {
       const topH = pipe.gapY;

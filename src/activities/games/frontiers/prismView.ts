@@ -216,6 +216,12 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
       c.moveTo(center + (focal * s1) / d1, horizon + (focal * 0.5) / d1);
       c.lineTo(center + (focal * s2) / d2, horizon + (focal * 0.5) / d2);
       c.stroke();
+      c.strokeStyle = "#b3d5db1a";
+      c.beginPath();
+      c.moveTo(center + (focal * s1) / d1, horizon - (focal * 0.5) / d1);
+      c.lineTo(center + (focal * s2) / d2, horizon - (focal * 0.5) / d2);
+      c.stroke();
+      c.strokeStyle = "#b3d5db30";
     }
   const wall = texture(world),
     depths = new Float32Array(Math.ceil(width / STRIPE));
@@ -313,8 +319,15 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   drawGauntlet(c, world, reduced);
   const cx = center,
     cy = horizon;
-  c.strokeStyle = "#e1fff3b8";
-  c.lineWidth = 2;
+  const centerWall = depths[Math.floor(center / STRIPE)] ?? 99;
+  const lockOn = visible.some(
+    (e) =>
+      (e.kind === "wisp" || e.kind === "shard") &&
+      e.z < centerWall &&
+      Math.abs(e.side) < (e.kind === "wisp" ? 0.3 + 0.05 * e.z : 0.2),
+  );
+  c.strokeStyle = lockOn ? r.glow : "#e1fff3b8";
+  c.lineWidth = lockOn ? 2.6 : 2;
   c.beginPath();
   c.moveTo(cx - 8, cy);
   c.lineTo(cx - 3, cy);
@@ -325,6 +338,11 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   c.moveTo(cx, cy + 3);
   c.lineTo(cx, cy + 8);
   c.stroke();
+  if (lockOn) {
+    c.beginPath();
+    c.arc(cx, cy, 12, 0, Math.PI * 2);
+    c.stroke();
+  }
   if (world.ward || world.wardFlash) {
     const wardScale = reduced ? 1 : 1 + world.wardFlash * 0.12;
     c.save();
@@ -367,6 +385,12 @@ export function drawCitadel(c: Ctx, world: Citadel, reduced: boolean) {
   for (const gem of world.crystals) {
     c.fillStyle = r.bright;
     c.fillRect(mx + gem.x * cell - 1.5, my + gem.y * cell - 1.5, 3, 3);
+  }
+  // Gözcüler haritada kehribar nokta olarak görünür (R < 240: beyaz oyuncu okuyla karışmaz).
+  for (const wisp of world.wisps) {
+    if (wisp.stunned > 0) continue;
+    c.fillStyle = "#dc8b4c";
+    c.fillRect(mx + wisp.x * cell - 1.4, my + wisp.y * cell - 1.4, 2.8, 2.8);
   }
   c.strokeStyle = world.crystals.length ? "#a59188" : r.glow;
   c.strokeRect(

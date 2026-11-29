@@ -16,10 +16,12 @@ import { useGameBoot, useRegisterRestart } from "@/lib/gameSession";
 import { useGameRunning } from "@/hooks/useGameRunning";
 import { useCanvasFit } from "@/hooks/useCanvasFit";
 import { FRAME_MS, useGameLoop } from "@/hooks/useGameLoop";
+import { useActivityStats } from "@/hooks/useProgress";
 import { sounds } from "@/lib/sounds";
 import { useGameScore } from "@/hooks/useGameScore";
 import { GameTouchBar } from "@/components/GameTouchBar";
 import { ScoreHud } from "@/components/ScoreHud";
+import { canvasFont } from "@/lib/canvasFont";
 
 const GAME_SLUG = "kosu-macera";
 
@@ -63,15 +65,19 @@ export function RunnerDash() {
   const [done, setDone] = useState(false);
   const [endReason, setEndReason] = useState<"crash" | "time" | null>(null);
   const scoreGame = useGameScore(GAME_SLUG);
+  const ease = useActivityStats(GAME_SLUG)?.ease ?? 0.7;
+  const baseSpeed = 4.2 + ease * 0.9;
   const submitted = useRef(false);
 
   const py = useRef(GROUND);
   const vy = useRef(0);
   const grounded = useRef(true);
+  const jumpBufRef = useRef(0);
+  const coinStreakRef = useRef(0);
   const obs = useRef<Obs[]>([]);
   const particles = useRef<Particle[]>([]);
   const juiceRef = useRef(createGameJuice());
-  const speed = useRef(5);
+  const speed = useRef(baseSpeed);
   const duck = useRef(false);
   const spawned = useRef(0);
   const frame = useRef(0);
@@ -87,9 +93,11 @@ export function RunnerDash() {
     py.current = GROUND;
     vy.current = 0;
     grounded.current = true;
+    jumpBufRef.current = 0;
+    coinStreakRef.current = 0;
     obs.current = [];
     particles.current = [];
-    speed.current = 5;
+    speed.current = baseSpeed;
     spawned.current = 0;
     duck.current = false;
     frame.current = 0;
@@ -103,7 +111,7 @@ export function RunnerDash() {
     setEndReason(null);
     submitted.current = false;
     scoreGame.resetMilestones();
-  }, [scoreGame]);
+  }, [baseSpeed, scoreGame]);
 
   useGameBoot(reset);
   useRegisterRestart(reset);
@@ -115,19 +123,32 @@ export function RunnerDash() {
     }
   }, [done, score, scoreGame]);
 
-  const jump = useCallback(() => {
-    if (
-      !running ||
-      overRef.current ||
-      done ||
-      !grounded.current ||
-      duck.current
-    )
-      return;
+  const performJump = useCallback(() => {
+    duck.current = false;
     vy.current = -13;
     grounded.current = false;
+    jumpBufRef.current = 0;
     sounds.jump();
     spawnBurst(particles.current, 70, py.current, 6, ["#fff", "#fde047"]);
+  }, []);
+
+  const jump = useCallback(() => {
+    if (!running || overRef.current || done) return;
+    if (grounded.current) {
+      performJump();
+    } else {
+      jumpBufRef.current = 8;
+    }
+  }, [running, done, performJump]);
+
+  const startSlide = useCallback(() => {
+    if (!running || overRef.current || done) return;
+    duck.current = true;
+    jumpBufRef.current = 0;
+    if (!grounded.current) {
+      // Havadayken aşağı basılırsa hızlıca yere inip kaymaya geçer.
+      vy.current = Math.max(vy.current, 11.5);
+    }
   }, [running, done]);
 
   useEffect(() => {
@@ -135,35 +156,63 @@ export function RunnerDash() {
     if (!running || !canvas || done) return;
 
     const onKey = (e: KeyboardEvent) => {
-      if (matchGameKey(e, "ArrowDown")) {
+      if (matchGameKey(e, "ArrowDown") || e.key === "s") {
         e.preventDefault();
-        duck.current = true;
+        startSlide();
         return;
       }
-      if (matchGameKey(e, "Space") || matchGameKey(e, "ArrowUp")) {
+      if (matchGameKey(e, "Space") || matchGameKey(e, "ArrowUp") || e.key === "w") {
         e.preventDefault();
-        jump();
+        if (!e.repeat) jump();
       }
     };
     const onRelease = (e: KeyboardEvent) => {
-      if (matchGameKey(e, "ArrowDown")) duck.current = false;
+      if (matchGameKey(e, "ArrowDown") || e.key === "s") duck.current = false;
     };
     const clear = () => {
       duck.current = false;
     };
+
+    let touchStartY: number | null = null;
+    let swipedDown = false;
+    const onPointerDown = (e: PointerEvent) => {
+      touchStartY = e.clientY;
+      swipedDown = false;
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      if (touchStartY === null || swipedDown) return;
+      if (e.clientY - touchStartY > 26) {
+        swipedDown = true;
+        startSlide();
+      }
+    };
+    const onPointerUp = () => {
+      if (touchStartY !== null && !swipedDown) {
+        jump();
+      }
+      if (swipedDown) duck.current = false;
+      touchStartY = null;
+      swipedDown = false;
+    };
+
     window.addEventListener("keyup", onRelease);
     window.addEventListener("blur", clear);
-    const onTap = () => jump();
     window.addEventListener("keydown", onKey);
-    canvas.addEventListener("pointerdown", onTap);
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", onPointerUp);
     return () => {
       clear();
       window.removeEventListener("keyup", onRelease);
       window.removeEventListener("blur", clear);
       window.removeEventListener("keydown", onKey);
-      canvas.removeEventListener("pointerdown", onTap);
+      canvas.removeEventListener("pointerdown", onPointerDown);
+      canvas.removeEventListener("pointermove", onPointerMove);
+      canvas.removeEventListener("pointerup", onPointerUp);
+      canvas.removeEventListener("pointercancel", onPointerUp);
     };
-  }, [running, done, jump]);
+  }, [running, done, jump, startSlide]);
 
   const finish = (reason: "crash" | "time") => {
     if (reason === "crash") overRef.current = true;
@@ -177,7 +226,8 @@ export function RunnerDash() {
     if (!ctx || overRef.current) return;
     const fx = juiceRef.current;
     frame.current += dt;
-    speed.current = Math.min(11, 5 + scoreRef.current * 0.008);
+    const maxSpeed = 9.4 + ease * 1.6;
+    speed.current = Math.min(maxSpeed, baseSpeed + scoreRef.current * 0.0075);
 
     // Süre döngüden sayılır: duraklayınca ve arka planda durur.
     timeLeftRef.current = Math.max(0, timeLeftRef.current - (dt * FRAME_MS) / 1000);
@@ -188,9 +238,11 @@ export function RunnerDash() {
       return;
     }
 
+    if (jumpBufRef.current > 0) jumpBufRef.current = Math.max(0, jumpBufRef.current - dt);
+
     spawnCd.current -= dt;
     if (spawnCd.current <= 0) {
-      spawnCd.current = Math.max(28, 50 - speed.current * 2);
+      spawnCd.current = Math.max(30, 52 - speed.current * 2);
       const roll = Math.random();
       spawned.current++;
       if (spawned.current % 5 === 3) {
@@ -207,8 +259,8 @@ export function RunnerDash() {
           x: W + 20,
           w: roll > 0.85 ? 28 : 22,
           h: roll > 0.85 ? 36 : 28,
-          kind: roll > 0.75 ? "coin" : roll > 0.55 ? "bird" : "cactus",
-          yOffset: roll > 0.75 ? 0 : roll > 0.55 ? -36 : 0,
+          kind: roll > 0.68 ? "coin" : roll > 0.5 ? "bird" : "cactus",
+          yOffset: roll > 0.68 ? (roll > 0.84 ? -48 : 0) : roll > 0.5 ? -36 : 0,
         });
     }
 
@@ -218,6 +270,9 @@ export function RunnerDash() {
       py.current = GROUND;
       vy.current = 0;
       grounded.current = true;
+      if (jumpBufRef.current > 0 && !duck.current) {
+        performJump();
+      }
     }
 
     const px = 72;
@@ -230,26 +285,30 @@ export function RunnerDash() {
       const oy = GROUND - o.h + o.yOffset;
       if (o.kind === "coin") {
         if (
-          o.x < px + 30 &&
-          o.x + o.w > px &&
-          py.current - ph < oy + o.h &&
-          py.current > oy
+          o.x < px + 34 &&
+          o.x + o.w > px - 4 &&
+          py.current - ph < oy + o.h + 6 &&
+          py.current > oy - 6
         ) {
-          scoreRef.current += 25;
+          coinStreakRef.current += 1;
+          const pts = 25 + Math.min(coinStreakRef.current - 1, 5) * 5;
+          scoreRef.current += pts;
           setScore(Math.floor(scoreRef.current));
-          sounds.coin();
+          if (coinStreakRef.current >= 3) sounds.combo(coinStreakRef.current);
+          else sounds.coin();
           fx.haptic("tick");
           const cx = o.x + o.w / 2;
           const cy = oy + o.h / 2;
           spawnBurst(particles.current, cx, cy, 10, ["#fde047", "#fff"]);
           fx.burst(cx, cy, "#fde047", 12);
-          fx.popScore(cx, cy - 14, "+25");
+          fx.popScore(cx, cy - 14, `+${pts}`);
           return false;
         }
       } else if (hitsObstacle(o, py.current, sliding)) {
         sounds.gameOver();
         fx.haptic("fail");
         fx.shakeScreen(10);
+        fx.flashScreen(0.28);
         spawnBurst(particles.current, px, py.current - 20, 16, [
           "#ef4444",
           "#f97316",
@@ -257,6 +316,7 @@ export function RunnerDash() {
         finish("crash");
         return false;
       }
+      if (o.kind === "coin" && o.x <= -38) coinStreakRef.current = 0;
       return o.x > -40;
     });
 
@@ -277,6 +337,21 @@ export function RunnerDash() {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
+    // Uzak tepeler ve bulutlar (derinlik hissi)
+    ctx.globalAlpha = 0.45;
+    ctx.font = "24px serif";
+    for (let i = 0; i < 4; i++) {
+      const cx = ((i * 110 - frame.current * 0.35 + W * 20) % (W + 80)) - 40;
+      ctx.fillText("☁️", cx, 44 + (i % 3) * 26);
+    }
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = "#bef264";
+    for (let hx = -((frame.current * speed.current * 0.18) % 140); hx < W + 140; hx += 140) {
+      ctx.beginPath();
+      ctx.ellipse(hx + 50, GROUND + 6, 76, 28, 0, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
+
     ctx.fillStyle = "#a3e635";
     ctx.fillRect(0, GROUND + 4, W, H - GROUND);
     ctx.fillStyle = "#65a30d";
@@ -295,9 +370,10 @@ export function RunnerDash() {
     obs.current.forEach((o) => {
       const oy = GROUND - o.h + o.yOffset;
       if (o.kind === "coin") {
+        const bob = Math.sin(frame.current * 0.14 + o.x * 0.05) * 3;
         ctx.font = "24px serif";
         ctx.textAlign = "center";
-        ctx.fillText("🪙", o.x + o.w / 2, oy + o.h / 2 + 8);
+        ctx.fillText("🪙", o.x + o.w / 2, oy + o.h / 2 + 8 + bob);
       } else if (o.kind === "tunnel") {
         ctx.fillStyle = "#4d6260";
         ctx.fillRect(o.x, oy, o.w, o.h);
@@ -308,14 +384,17 @@ export function RunnerDash() {
         ctx.fillStyle = "#efc96a";
         ctx.fillRect(o.x, oy + o.h - 6, o.w, 6);
         ctx.fillStyle = "#f4efd3";
-        ctx.font = "bold 27px sans-serif";
+        ctx.font = canvasFont("bold 27px var(--font-nunito), sans-serif");
         ctx.textAlign = "center";
         ctx.fillText("↓", o.x + o.w / 2, oy + 46);
       } else if (o.kind === "bird") {
+        const wing = Math.sin(frame.current * 0.25 + o.x * 0.03) * 3;
         ctx.font = "26px serif";
-        ctx.fillText("🦅", o.x + o.w / 2, oy + o.h / 2 + 8);
+        ctx.textAlign = "center";
+        ctx.fillText("🦅", o.x + o.w / 2, oy + o.h / 2 + 8 + wing);
       } else {
         ctx.font = "28px serif";
+        ctx.textAlign = "center";
         ctx.fillText("🌵", o.x + o.w / 2, oy + o.h);
       }
     });
@@ -337,10 +416,15 @@ export function RunnerDash() {
     ctx.restore();
 
     ctx.fillStyle = "#1e3a5f";
-    ctx.font = "bold 16px sans-serif";
+    ctx.font = canvasFont("bold 16px var(--font-nunito), sans-serif");
     ctx.textAlign = "left";
     ctx.fillText(`🏁 ${Math.floor(scoreRef.current)}`, 10, 24);
     ctx.fillText(`⏱ ${Math.ceil(timeLeftRef.current)}`, 10, 46);
+    if (coinStreakRef.current >= 2) {
+      ctx.fillStyle = "#b45309";
+      ctx.textAlign = "right";
+      ctx.fillText(`🪙 ×${coinStreakRef.current}`, W - 10, 24);
+    }
   };
 
   useGameLoop(running && !done, step);

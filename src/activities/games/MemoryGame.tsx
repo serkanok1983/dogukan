@@ -50,6 +50,7 @@ export function MemoryGame() {
   const [cards, setCards] = useState<Card[]>([]);
   const [flipped, setFlipped] = useState<number[]>([]);
   const [moves, setMoves] = useState(0);
+  const [streak, setStreak] = useState(0);
   const [locked, setLocked] = useState(false);
   const submitted = useRef(false);
   const waiting=useRef<ReturnType<typeof setTimeout>|null>(null);
@@ -70,6 +71,7 @@ export function MemoryGame() {
     setCards(deck);
     setFlipped([]);
     setMoves(0);
+    setStreak(0);
     setLocked(false);
     submitted.current = false;
     scoreGame.resetMilestones();
@@ -109,10 +111,15 @@ export function MemoryGame() {
       setLocked(true);
       const [a, b] = next;
       if (cards[a].pair === cards[b].pair) {
+        const nextStreak = streak + 1;
+        setStreak(nextStreak);
         const allDone = cards.every((c, i) => c.matched || i === a || i === b);
         if (allDone) {
           sounds.win();
           haptic("win");
+        } else if (nextStreak >= 2) {
+          sounds.combo(nextStreak + 2);
+          haptic("hit");
         } else {
           sounds.success();
           haptic("tick");
@@ -123,9 +130,10 @@ export function MemoryGame() {
         setFlipped([]);
         setLocked(false);
       } else {
+        setStreak(0);
         sounds.softWrong();
         waiting.current = setTimeout(() => {
-          waiting.current=null;
+          waiting.current = null;
           setFlipped([]);
           setLocked(false);
         }, 700);
@@ -193,6 +201,7 @@ export function MemoryGame() {
     <div className="game-panel gf-classic-memory">
       <p className="round-label">
         {level.emoji} · 👆 {moves}
+        {streak >= 2 ? ` · 🔥 ${streak}` : ""}
       </p>
       {level.related && <p className="round-label" aria-label="Birlikte kullanılan eşleri bul">{level.pairs.map(first=><span key={first} style={{display:"inline-block",margin:"0 5px"}}>{first}·{partners[first]}</span>)}</p>}
       <div

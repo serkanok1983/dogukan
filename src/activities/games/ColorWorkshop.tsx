@@ -3,6 +3,8 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { SayButton } from "@/components/SayButton";
 import { useGameBoot } from "@/lib/gameSession";
+import { useGameScore } from "@/hooks/useGameScore";
+import { haptic } from "@/lib/haptics";
 import { praise } from "@/lib/praise";
 import { sounds } from "@/lib/sounds";
 import { speak } from "@/lib/speech";
@@ -68,6 +70,7 @@ function colorPromptSay(level: Level): string {
 const isWhite = (color: string | undefined) => color === "#ffffff";
 
 export function ColorWorkshop() {
+  const scoreGame = useGameScore("renk-atolyesi");
   const [round, setRound] = useState(0);
   const [score, setScore] = useState(0);
   const [feedback, setFeedback] = useState<"idle" | "ok" | "bad">("idle");
@@ -92,7 +95,10 @@ export function ColorWorkshop() {
   );
 
   // StartCard'daki "Başla" dokunuşundan sonra ilk soru sesli sorulur.
-  useGameBoot(() => speak(colorPromptSay(LEVELS[0])));
+  useGameBoot(() => {
+    scoreGame.resetMilestones();
+    speak(colorPromptSay(LEVELS[0]));
+  });
 
   const later = (fn: () => void, ms: number) => {
     if (timer.current) clearTimeout(timer.current);
@@ -106,15 +112,19 @@ export function ColorWorkshop() {
     if (feedback !== "idle") return;
     setPicked(name);
     if (name === level.answer) {
+      const nextScore = missed ? score : score + 1;
       sounds.success();
-      if (!missed) setScore((s) => s + 1);
+      haptic("tick");
+      if (!missed) setScore(nextScore);
       setFeedback("ok");
       speak(`${name}! ${praise(missed ? "correct_retry" : "correct_first")}`);
       later(() => {
         if (round + 1 >= LEVELS.length) {
           const line = praise("set_done_high");
           setDoneLine(line);
+          haptic("win");
           sounds.win();
+          void scoreGame.submitFinal(nextScore);
           speak(line, { interrupt: false });
         } else {
           setRound((r) => r + 1);
@@ -126,6 +136,7 @@ export function ColorWorkshop() {
       }, 900);
     } else {
       sounds.softWrong();
+      haptic("fail");
       setMissed(true);
       setFeedback("bad");
       speak(`${name}. ${praise("wrong_try_again")}`);
@@ -145,6 +156,7 @@ export function ColorWorkshop() {
     setPicked(null);
     setMissed(false);
     setDoneLine(null);
+    scoreGame.resetMilestones();
     speak(colorPromptSay(LEVELS[0]));
   };
 
