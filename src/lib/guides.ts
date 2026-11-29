@@ -8,6 +8,56 @@ export type Guide = {
 };
 
 export const GUIDES: Record<string, Guide> = {
+  "sapan-kalesi": {
+    type: "Fizik oyunu",
+    intro: "Sapanı gerip açıyı ayarla. Kuleleri devir ve kafesteki dostları kurtar.",
+    short: "Sapanı ger, kuleleri devir ve dostları kurtar!",
+    controls: [
+      "Sapanı sürükleyip bırak ya da Yükselt ve Alçalt ile açıyı seçip Fırlat'a bas.",
+      "Kırmızı tohum havadayken dokununca üçe ayrılır; kozalak ise hızla yere iner.",
+    ],
+    learn: "Sapanı ne kadar gerersen ve hangi açıyla bırakırsan merminin yörüngesi ona göre değişir.",
+  },
+  "buharli-ekspres": {
+    type: "Üç boyutlu tren",
+    intro: "Makasları çevirerek treni yük rampasına ve istasyona yönlendir.",
+    short: "Makasları çevir, vagonları topla ve gara ulaştır!",
+    controls: [
+      "Yük makasını açınca tren rampadan renkli vagon alır.",
+      "Gar makasını açınca vagonlar istasyona teslim edilir. Nehirde köprüyü indirmeyi unutma.",
+    ],
+    learn: "Ray makasları trenin hangi koldan gideceğini önceden planlamanı sağlar.",
+  },
+  "kurtarma-helikopteri": {
+    type: "Kurtarma oyunu",
+    intro: "Denize alçalıp su al, adalardaki dumanı söndür ve dostları piste taşı.",
+    short: "Suyla dumanı söndür, halatla dostları kurtar!",
+    controls: [
+      "Sol çubukla uç. Deniz yüzeyine yaklaşınca su depon dolar.",
+      "Su serp ile dumanları söndür, Halat sarkıt ile dostları alıp H pistine bırak.",
+    ],
+    learn: "Sallanan halat ve hareket eden helikopter birlikte dengelenir.",
+  },
+  "melodi-bilyeleri": {
+    type: "Müzikli parkur",
+    intro: "Ahşap olukları çevirerek cam bilyeleri müzikli çanlardan geçir ve altın huniye ulaştır.",
+    short: "Olukları çevir, bilyeleri çanlardan geçirip huniye indir!",
+    controls: [
+      "Tahtadaki turuncu oluklara doğrudan dokun ya da Oluk seç ve Çevir düğmelerini kullan.",
+      "Bilye bırak düğmesiyle bilyeleri gönder.",
+    ],
+    learn: "Eğik yüzeyin yönü değişince yuvarlanan bilyenin gideceği yol da değişir.",
+  },
+  "mercan-denizaltisi": {
+    type: "Sualtı keşfi",
+    intro: "Sarı denizaltınla resifte dolaş, fenerinle deniz canlılarını bul ve kıskaçla hazineleri çıkar.",
+    short: "Fenerle canlıları bul, kıskaçla hazineleri çıkar!",
+    controls: [
+      "Sol çubukla yüz. Fener düğmesi çevredeki canlıları aydınlatır.",
+      "Deniz tabanındaki parlak hazinelerin üstünde Kıskaç düğmesine bas.",
+    ],
+    learn: "Derinlere indikçe güneş ışığı azalır; denizaltı feneri karanlık suları aydınlatır.",
+  },
   "kup-vadisi": {
     type: "Atari oyunu",
     intro: "Ağaçtan odun, kayadan taş topla. İkisini birleştirip kazma yapabilirsin.",

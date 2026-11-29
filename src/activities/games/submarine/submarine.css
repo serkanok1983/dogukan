@@ -1,0 +1,107 @@
+.gf-sub {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 1120px);
+  height: calc(100dvh - 50px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  min-height: 240px;
+  margin: 0 auto;
+  background: #08172b;
+  color: #e0f2fe;
+  font: 800 18px/1.15 var(--font-nunito), sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+.gf-sub-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #061222;
+  border-bottom: 1px solid #1e3a5f;
+}
+.gf-sub-bar strong {
+  color: #fde68a;
+}
+.gf-sub-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #0c2442;
+}
+.gf-sub-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+.gf-sub-controls {
+  display: grid;
+  grid-template-columns: 88px minmax(72px, 1fr) minmax(72px, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  width: min(100%, 620px);
+  justify-self: center;
+  box-sizing: border-box;
+}
+.gf-sub-controls .gf-street-stick {
+  width: 84px;
+  height: 84px;
+  min-width: 72px;
+  min-height: 72px;
+}
+.gf-sub button {
+  appearance: none;
+  min-width: 72px;
+  min-height: 76px;
+  border-radius: 12px;
+  border: 1px solid #38bdf8;
+  background: #102e4a;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gf-sub button i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+}
+.gf-sub button.gf-sub-claw {
+  background: #b45309;
+  border-color: #fde68a;
+}
+.gf-sub-clear {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(6, 18, 34, 0.86);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gf-sub-controls {
+    grid-template-columns: 78px minmax(72px, 1fr) minmax(72px, 1fr);
+    padding: 3px 8px;
+  }
+  .gf-sub-controls .gf-street-stick {
+    width: 74px;
+    height: 74px;
+  }
+  .gf-sub button {
+    min-height: 72px;
+  }
+}

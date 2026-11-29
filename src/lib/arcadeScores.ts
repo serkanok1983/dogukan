@@ -3,7 +3,27 @@
 type Note = readonly [at: number, degree: number, length: number];
 type Bar = readonly [root: number, phrase: 0 | 1 | 2 | 3];
 export type Lead = "reed" | "bell" | "guitar" | "flute" | "synth" | "mallet";
-export type Groove = "procession" | "jig" | "drive" | "surf" | "sway" | "stealth" | "breaks" | "orbit" | "march" | "disco" | "pick" | "spar" | "bounce" | "waltz" | "siciliana";
+export type Groove =
+  | "procession"
+  | "jig"
+  | "drive"
+  | "surf"
+  | "sway"
+  | "stealth"
+  | "breaks"
+  | "orbit"
+  | "march"
+  | "disco"
+  | "pick"
+  | "spar"
+  | "bounce"
+  | "waltz"
+  | "siciliana"
+  | "catapult"
+  | "locomotive"
+  | "rotor"
+  | "musicbox"
+  | "lagoon";
 
 export type ArcadeScore = {
   bpm: number;
@@ -25,6 +45,56 @@ const mixolydian = [0, 2, 4, 5, 7, 9, 10];
 const lydian = [0, 2, 4, 6, 7, 9, 11];
 
 export const ARCADE_SCORES: Readonly<Record<string, ArcadeScore>> = {
+  "sapan-kalesi": {
+    bpm: 112, meter: 8, tonic: 60, scale: mixolydian, lead: "guitar", groove: "catapult", swing: .08,
+    phrases: [
+      [[0,0,1.2],[2,2,.8],[3,4,1.6],[6,5,1.4]],
+      [[0,4,1.4],[2,6,.8],[4,4,1.5],[6,2,1.5]],
+      [[1,2,.8],[2,4,.8],[4,7,1.8],[7,5,.8]],
+      [[0,5,.9],[2,4,.9],[4,2,1.4],[6,0,1.8]],
+    ],
+    bars: [[0,0],[0,1],[3,0],[4,2],[0,1],[-2,2],[4,3],[0,3]],
+  },
+  "buharli-ekspres": {
+    bpm: 118, meter: 8, tonic: 62, scale: major, lead: "reed", groove: "locomotive", swing: .05,
+    phrases: [
+      [[0,0,.8],[1,2,.8],[2,4,1.5],[4,5,.8],[6,4,1.5]],
+      [[0,2,1.4],[2,4,.8],[3,6,1.5],[6,4,1.4]],
+      [[0,7,1.6],[2,6,.8],[4,4,1.5],[6,2,1.4]],
+      [[0,4,.9],[1,2,.9],[3,1,1.2],[5,0,2.4]],
+    ],
+    bars: [[0,0],[0,1],[3,0],[4,2],[0,2],[-2,1],[4,1],[0,3]],
+  },
+  "kurtarma-helikopteri": {
+    bpm: 122, meter: 8, tonic: 59, scale: dorian, lead: "synth", groove: "rotor", swing: 0,
+    phrases: [
+      [[0,0,1.4],[2,3,.75],[3,4,1.5],[6,6,1.4]],
+      [[0,4,1.5],[3,7,1.5],[5,6,.8],[6,4,1.4]],
+      [[1,0,.8],[2,2,.8],[4,4,1.6],[6,7,1.5]],
+      [[0,5,.8],[2,4,1.4],[4,2,1.4],[6,0,1.8]],
+    ],
+    bars: [[0,0],[0,1],[-2,0],[3,2],[0,1],[-1,2],[3,3],[0,3]],
+  },
+  "melodi-bilyeleri": {
+    bpm: 96, meter: 6, tonic: 65, scale: lydian, lead: "bell", groove: "musicbox", swing: .06,
+    phrases: [
+      [[0,0,1.2],[2,2,.8],[3,4,1.8],[5,6,.8]],
+      [[0,4,1.4],[2,7,1.5],[4,6,.8],[5,4,.9]],
+      [[0,7,1.5],[2,5,.8],[3,4,1.4],[5,2,.8]],
+      [[0,4,.9],[1,2,.9],[2,1,.9],[3,0,2.5]],
+    ],
+    bars: [[0,0],[1,1],[0,0],[3,2],[0,1],[-2,2],[3,1],[0,3]],
+  },
+  "mercan-denizaltisi": {
+    bpm: 84, meter: 8, tonic: 60, scale: lydian, lead: "flute", groove: "lagoon", swing: .04,
+    phrases: [
+      [[0,0,2.2],[3,2,1.2],[5,4,2.2]],
+      [[0,4,2.1],[3,6,1.4],[5,7,2.1]],
+      [[1,7,1.8],[3,6,1.2],[5,4,2.2]],
+      [[0,4,1.6],[2,2,1.6],[4,0,3.2]],
+    ],
+    bars: [[0,0],[0,1],[-2,0],[2,2],[0,1],[-3,2],[2,1],[0,3]],
+  },
   "royal-match": {
     bpm: 105, meter: 6, tonic: 64, scale: major, lead: "mallet", groove: "siciliana", swing: .06,
     phrases: [

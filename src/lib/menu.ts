@@ -13,6 +13,11 @@ export const MENU: MenuCategory[] = [
     title: "Oyunlar",
     accent: "#ff6b9d",
     items: [
+      { slug: "sapan-kalesi", label: "Sapan Kalesi", emoji: "🎯" },
+      { slug: "buharli-ekspres", label: "Buharlı Ekspres", emoji: "🚂" },
+      { slug: "kurtarma-helikopteri", label: "Kurtarma Helikopteri", emoji: "🚁" },
+      { slug: "melodi-bilyeleri", label: "Melodi Bilyeleri", emoji: "🔮" },
+      { slug: "mercan-denizaltisi", label: "Mercan Denizaltısı", emoji: "🤿" },
       { slug: "gok-adalari", label: "Gök Adaları", emoji: "💎" },
       { slug: "kup-vadisi", label: "Küp Vadisi", emoji: "⛏️" },
       { slug: "prizma-kalesi", label: "Prizma Kalesi", emoji: "🔮" },

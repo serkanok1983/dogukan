@@ -46,6 +46,11 @@ function a(world: WorldId, kind: ActivityKind, skill: SkillId | null, flags: Omi
 }
 
 export const ACTIVITY_INFO: Readonly<Record<string, ActivityInfo>> = {
+  "sapan-kalesi": a("macera", K, "fen.tahmin", { isNew: true }),
+  "buharli-ekspres": a("macera", K, "ef.planlama", { isNew: true }),
+  "kurtarma-helikopteri": a("macera", K, "mat.uzamsal", { isNew: true }),
+  "melodi-bilyeleri": a("sekil", K, "fen.gozlem", { isNew: true }),
+  "mercan-denizaltisi": a("merak", K, "hb.doga", { isNew: true }),
   "kup-vadisi": a("blok", K, "mat.uzamsal", { isNew: true }),
   "prizma-kalesi": a("macera", K, "mat.uzamsal", { isNew: true }),
   "ada-komutani": a("macera", K, "ef.planlama", { isNew: true }),

@@ -33,6 +33,46 @@ function knowledge(
  * istemci paketine 69 uzun metnin tamamı eklenmez; her sayfaya tek kayıt geçer.
  */
 const ACTIVITY_KNOWLEDGE: Readonly<Record<string, ActivityKnowledge>> = {
+  "sapan-kalesi": knowledge(
+    "itme-cekme-ve-yuvarlanma",
+    "Eğik atış ve denge",
+    "Sapanı farklı açılarla gerdiğinde merminin çizdiği yayın ve vurduğu kulenin nasıl devrildiğini gözlüyorsun.",
+    "İlk hız ve açı bir cismin havada izleyeceği eğri yolu belirler; alt destek kalkınca üstteki bloklar yerçekimiyle iner.",
+    "Bahçede hortumdan çıkan suyun ucunu biraz yukarı kaldırınca suyun daha uzağa gitmesi aynı yörünge ilkesidir.",
+    "Bir kuleyi en az atışla devirmek için en üstteki bloğa mı yoksa alttaki taşıyıcı bloğa mı nişan alırsın?",
+  ),
+  "buharli-ekspres": knowledge(
+    "sekiller-oruntuler-ve-simetri",
+    "Rota ve makas planlama",
+    "Tren kavşağa varmadan önce makası çevirerek hangi raya gireceğini önceden belirliyorsun.",
+    "Bir ağ üzerindeki kavşaklar, hareket eden aracın hangi hedefe ulaşacağını belirleyen karar noktalarıdır.",
+    "Oyuncak tren raylarını kurarken dönüş parçalarını nereye koyduğun trenin hangi istasyona varacağını değiştirir.",
+    "Tren önce yük rampasına uğrayıp sonra istasyona gidecekse iki makası hangi sırayla açmalısın?",
+  ),
+  "kurtarma-helikopteri": knowledge(
+    "itme-cekme-ve-yuvarlanma",
+    "Salınım ve taşıma",
+    "Helikopter hızlanıp durduğunda altındaki halatın nasıl sallandığını ve suya alçalınca deponun dolduğunu keşfediyorsun.",
+    "Asılı bir cisim, taşıyıcısı hız değiştirdiğinde sarkaç gibi salınır; yavaşlamak salınımı azaltır.",
+    "Elinde su dolu bir kovayla çok hızlı yürüyüp aniden durduğunda kovanın sallanması aynı harekettir.",
+    "Halattaki sepet çok sallanmasın diye adaya yaklaşırken helikopteri nasıl sürmelisin?",
+  ),
+  "melodi-bilyeleri": knowledge(
+    "itme-cekme-ve-yuvarlanma",
+    "Eğik düzlem ve ses",
+    "Olukların eğimini çevirdiğinde bilyelerin yuvarlanma yönünün değiştiğini ve çanlara çarptıkça farklı notalar çıkardığını duyuyorsun.",
+    "Eğik düzlem, cisimlerin yerçekimi etkisiyle alçak uca doğru hızlanarak yuvarlanmasını sağlar.",
+    "Parktaki kaydıraktan kayarken ya da bir tahtanın ucunu kaldırıp bilye bıraktığında eğik düzlemi görürsün.",
+    "Bilyenin sağdaki çana gitmesi için oluğun hangi ucunu daha aşağıda bırakmalısın?",
+  ),
+  "mercan-denizaltisi": knowledge(
+    "hayvanlar-ve-yasam-alanlari",
+    "Deniz yaşam alanları ve ışık",
+    "Sığ mercanlardan derin mağaralara inerken ışığın azaldığını ve farklı derinliklerde farklı canlıların yaşadığını keşfediyorsun.",
+    "Denizlerde derinlik arttıkça güneş ışığı azalır; canlılar yaşadıkları katmana uyum sağlamıştır.",
+    "Deniz kıyısında suyun dibindeki taşlar net görünürken açık ve derin suda dip görünmez.",
+    "Derin sualtı mağaralarında güneş ışığı az olduğu için denizaltında neden güçlü bir fener kullanıyoruz?",
+  ),
   "kup-vadisi": knowledge(
     "sayilar-sifir-ve-sayi-dogrusu",
     "Malzeme hesabı",

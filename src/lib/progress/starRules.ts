@@ -20,6 +20,11 @@ export type StarRule =
 export const DEFAULT_THRESHOLDS: Thresholds = [1, 50, 200];
 
 export const STAR_TABLE: Readonly<Record<string, StarRule>> = {
+  "sapan-kalesi": { measure: "level", t: [1, 3, 5], fallback: [250, 750, 1400] },
+  "buharli-ekspres": { measure: "level", t: [1, 2, 4], fallback: [250, 650, 1300] },
+  "kurtarma-helikopteri": { measure: "level", t: [1, 2, 4], fallback: [250, 650, 1300] },
+  "melodi-bilyeleri": { measure: "level", t: [1, 3, 5], fallback: [250, 700, 1400] },
+  "mercan-denizaltisi": { measure: "level", t: [1, 2, 3], fallback: [300, 750, 1400] },
   labirent: { measure: "level", t: [1, 2, 3], fallback: [100, 200, 300] },
   "hazine-haritasi": { measure: "level", t: [1, 4, 8], fallback: [1, 4, 8] },
   "kup-vadisi": { measure: "level", t: [1, 2, 3], fallback: [150, 200, 250] },

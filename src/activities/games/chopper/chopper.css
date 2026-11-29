@@ -1,0 +1,111 @@
+.gf-chopper {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 1120px);
+  height: calc(100dvh - 50px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  min-height: 240px;
+  margin: 0 auto;
+  background: #102436;
+  color: #f0f9ff;
+  font: 800 18px/1.15 var(--font-nunito), sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+.gf-chopper-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #0c1b29;
+  border-bottom: 1px solid #2a4a66;
+}
+.gf-chopper-bar strong {
+  color: #fde68a;
+}
+.gf-chopper-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #183650;
+}
+.gf-chopper-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+.gf-chopper-controls {
+  display: grid;
+  grid-template-columns: 88px minmax(72px, 1fr) minmax(72px, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  width: min(100%, 620px);
+  justify-self: center;
+  box-sizing: border-box;
+}
+.gf-chopper-controls .gf-street-stick {
+  width: 84px;
+  height: 84px;
+  min-width: 72px;
+  min-height: 72px;
+}
+.gf-chopper button {
+  appearance: none;
+  min-width: 72px;
+  min-height: 76px;
+  border-radius: 12px;
+  border: 1px solid #7dd3fc;
+  background: #193b54;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gf-chopper button i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+}
+.gf-chopper button[data-active="true"] {
+  background: #c2410c;
+  border-color: #fde68a;
+}
+.gf-chopper button.gf-chopper-water {
+  background: #0369a1;
+  border-color: #bae6fd;
+}
+.gf-chopper-clear {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(12, 27, 41, 0.85);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gf-chopper-controls {
+    grid-template-columns: 78px minmax(72px, 1fr) minmax(72px, 1fr);
+    padding: 3px 8px;
+  }
+  .gf-chopper-controls .gf-street-stick {
+    width: 74px;
+    height: 74px;
+  }
+  .gf-chopper button {
+    min-height: 72px;
+  }
+}

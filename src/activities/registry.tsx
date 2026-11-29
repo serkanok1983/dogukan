@@ -9,6 +9,11 @@ import { SymmetryGame } from "./shared/SymmetryGame";
 import { TangramLite } from "./shared/TangramLite";
 import * as Q from "./data/quizData";
 
+const SlingshotCastle = dynamic(() => import("./games/SlingshotCastle"), { ssr: false, loading: GameSkeleton });
+const SteamExpress = dynamic(() => import("./games/SteamExpress"), { ssr: false, loading: GameSkeleton });
+const RescueChopper = dynamic(() => import("./games/RescueChopper"), { ssr: false, loading: GameSkeleton });
+const MarbleMelody = dynamic(() => import("./games/MarbleMelody"), { ssr: false, loading: GameSkeleton });
+const CoralSubmarine = dynamic(() => import("./games/CoralSubmarine"), { ssr: false, loading: GameSkeleton });
 const CubeValley = dynamic(() => import("./games/CubeValley"), { ssr: false, loading: GameSkeleton });
 const PrismCitadel = dynamic(() => import("./games/PrismCitadel"), { ssr: false, loading: GameSkeleton });
 const IslandCommand = dynamic(() => import("./games/IslandCommand"), { ssr: false, loading: GameSkeleton });
@@ -81,6 +86,11 @@ const HAYVANLAR: ExploreItem[] = [
 ];
 
 export const ACTIVITY_MAP: Record<string, () => React.ReactNode> = {
+  "sapan-kalesi": () => <SlingshotCastle />,
+  "buharli-ekspres": () => <SteamExpress />,
+  "kurtarma-helikopteri": () => <RescueChopper />,
+  "melodi-bilyeleri": () => <MarbleMelody />,
+  "mercan-denizaltisi": () => <CoralSubmarine />,
   "kup-vadisi": () => <CubeValley />,
   "prizma-kalesi": () => <PrismCitadel />,
   "ada-komutani": () => <IslandCommand />,

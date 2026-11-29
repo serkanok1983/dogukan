@@ -5,6 +5,16 @@
  * `ACTIVITY_KNOWLEDGE[slug].talkQuestion` ile birebir aynıdır; bir test eşliği denetler.
  */
 export const TALK_QUESTIONS: Record<string, string> = {
+  "sapan-kalesi":
+    "Bir kuleyi en az atışla devirmek için en üstteki bloğa mı yoksa alttaki taşıyıcı bloğa mı nişan alırsın?",
+  "buharli-ekspres":
+    "Tren önce yük rampasına uğrayıp sonra istasyona gidecekse iki makası hangi sırayla açmalısın?",
+  "kurtarma-helikopteri":
+    "Halattaki sepet çok sallanmasın diye adaya yaklaşırken helikopteri nasıl sürmelisin?",
+  "melodi-bilyeleri":
+    "Bilyenin sağdaki çana gitmesi için oluğun hangi ucunu daha aşağıda bırakmalısın?",
+  "mercan-denizaltisi":
+    "Derin sualtı mağaralarında güneş ışığı az olduğu için denizaltında neden güçlü bir fener kullanıyoruz?",
   "kup-vadisi": "Bir odan daha olsun istersen hangi malzemeden biraz daha toplarsın?",
   "prizma-kalesi": "Aynı koridora geriye dönerek bakınca soldaki kapıyı nerede görürsün?",
   "ada-komutani": "Üç madenlik iki gemi için limana kaç maden getirmelisin?",

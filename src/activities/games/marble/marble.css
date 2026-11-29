@@ -1,0 +1,92 @@
+.gf-marble {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 1040px);
+  height: calc(100dvh - 50px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  min-height: 240px;
+  margin: 0 auto;
+  background: #1f1711;
+  color: #fef3c7;
+  font: 800 18px/1.15 var(--font-nunito), sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+.gf-marble-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #17110c;
+  border-bottom: 1px solid #57412d;
+}
+.gf-marble-bar strong {
+  color: #fde68a;
+}
+.gf-marble-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #2b2118;
+}
+.gf-marble-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+.gf-marble-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(72px, 1fr));
+  gap: 6px;
+  padding: 5px 8px;
+  width: min(100%, 620px);
+  justify-self: center;
+  box-sizing: border-box;
+}
+.gf-marble button {
+  appearance: none;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 12px;
+  border: 1px solid #b89166;
+  background: #3d2c1e;
+  color: #fffbeb;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gf-marble button i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+}
+.gf-marble button.gf-marble-drop {
+  background: #0284c7;
+  border-color: #bae6fd;
+}
+.gf-marble-clear {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(23, 17, 12, 0.86);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gf-marble-controls {
+    padding: 3px 6px;
+  }
+}

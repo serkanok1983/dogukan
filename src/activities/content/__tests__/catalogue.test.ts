@@ -7,9 +7,9 @@ import { MENU } from "@/lib/menu";
 const menuSlugs = MENU.flatMap((c) => c.items.map((i) => i.slug)).sort();
 
 describe("TALK_QUESTIONS (istemci kopyası)", () => {
-  it("anahtarlar MENU slug'larıyla aynı (83)", () => {
+  it("anahtarlar MENU slug'larıyla aynı (88)", () => {
     expect(Object.keys(TALK_QUESTIONS).sort()).toEqual(menuSlugs);
-    expect(menuSlugs).toHaveLength(83);
+    expect(menuSlugs).toHaveLength(88);
   });
 
   it("değerler bilgi kataloğundaki talkQuestion ile birebir aynı", () => {

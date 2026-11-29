@@ -1,5 +1,30 @@
 export type Cabinet = { slug: string; genre: string; action: string; interactiveMusic?: boolean };
 export const CABINETS: readonly Cabinet[] = [
+  {
+    slug: "sapan-kalesi",
+    genre: "Fizik yıkım",
+    action: "Sapanı gerip yörüngeyi ayarla, kuleleri devir ve dostları kurtar.",
+  },
+  {
+    slug: "buharli-ekspres",
+    genre: "Üç boyutlu tren",
+    action: "Makasları çevir, köprüyü indir ve vagonları istasyonlara ulaştır.",
+  },
+  {
+    slug: "kurtarma-helikopteri",
+    genre: "Hava kurtarma",
+    action: "Denizden su alıp kıvılcımları söndür, halatla dostları piste taşı.",
+  },
+  {
+    slug: "melodi-bilyeleri",
+    genre: "Müzikli parkur",
+    action: "Ahşap olukları çevir, cam bilyeleri çanlardan geçirip huniye indir.",
+  },
+  {
+    slug: "mercan-denizaltisi",
+    genre: "Sualtı keşfi",
+    action: "Fenerinle deniz canlılarını aydınlat, kıskaçla batık hazineleri çıkar.",
+  },
   { slug: "royal-match", genre: "Taş eşleştirme", action: "Taşları eşleştir, bahçeyi onar ve Ay Işığı Avlusu’nun fenerlerini yak." },
   { slug: "labirent", genre: "Yeraltı keşfi", action: "Sarnıçta dolaş, çarkı çevir ve su kapısından çık." },
   { slug: "hazine-haritasi", genre: "Ada keşfi", action: "Pusulayı izle, adada dolaş, işareti bulunca kaz." },

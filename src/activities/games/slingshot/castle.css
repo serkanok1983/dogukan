@@ -1,0 +1,93 @@
+.gf-sling {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 1120px);
+  height: calc(100dvh - 50px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  min-height: 240px;
+  margin: 0 auto;
+  background: #1a2836;
+  color: #fef3c7;
+  font: 800 18px/1.15 var(--font-nunito), sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+.gf-sling-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #142230;
+  border-bottom: 1px solid #355068;
+}
+.gf-sling-bar strong {
+  color: #fde68a;
+}
+.gf-sling-stage {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #223548;
+}
+.gf-sling-stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  touch-action: none;
+}
+.gf-sling-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(72px, 1fr));
+  gap: 6px;
+  padding: 5px 8px;
+  width: min(100%, 620px);
+  justify-self: center;
+  box-sizing: border-box;
+}
+.gf-sling button {
+  appearance: none;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 12px;
+  border: 1px solid #8aa6ba;
+  background: #223c4f;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gf-sling button i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+}
+.gf-sling button.gf-sling-fire {
+  background: #b45309;
+  border-color: #fde68a;
+  color: #fffbeb;
+}
+.gf-sling-clear {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.82);
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  .gf-sling-controls {
+    padding: 3px 6px;
+  }
+}

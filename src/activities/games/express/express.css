@@ -1,0 +1,98 @@
+.gf-express {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(100%, 1120px);
+  height: calc(100dvh - 50px - var(--safe-top, 0px) - var(--safe-bottom, 0px));
+  min-height: 240px;
+  margin: 0 auto;
+  background: #162635;
+  color: #fef3c7;
+  font: 800 18px/1.15 var(--font-nunito), sans-serif;
+  user-select: none;
+  overflow: hidden;
+}
+.gf-express-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 10px;
+  background: #12202d;
+  border-bottom: 1px solid #35526b;
+}
+.gf-express-bar strong {
+  color: #fde68a;
+}
+.gf-express-view {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  background: #2b4c65;
+}
+.gf-express-view canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.gf-express-banner {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: #10202de6;
+  border-left: 3px solid #fbbf24;
+  pointer-events: none;
+}
+.gf-express-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(72px, 1fr));
+  gap: 6px;
+  padding: 5px 8px;
+  width: min(100%, 660px);
+  justify-self: center;
+  box-sizing: border-box;
+}
+.gf-express button {
+  appearance: none;
+  min-width: 72px;
+  min-height: 72px;
+  border-radius: 12px;
+  border: 1px solid #7fa3b8;
+  background: #1f394b;
+  color: #f8fafc;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 850;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.gf-express button i {
+  font-style: normal;
+  font-size: 22px;
+  line-height: 1;
+}
+.gf-express button[data-active="true"] {
+  background: #166534;
+  border-color: #86efac;
+}
+.gf-express button.gf-express-steam {
+  background: #b91c1c;
+  border-color: #fde68a;
+}
+.gf-express-clear {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 10px;
+  padding: 14px;
+  text-align: center;
+  background: rgba(15, 23, 42, 0.84);
+}

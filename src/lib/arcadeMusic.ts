@@ -166,6 +166,64 @@ const rhythms: Record<Groove, Rhythm> = {
     hat: [2, 4],
     chords: [2, 4],
   },
+  catapult: {
+    bass: [
+      [0, 0],
+      [3, 4],
+      [5, 2],
+      [6, 4],
+    ],
+    kick: [0, 3, 5],
+    snare: [2, 6],
+    hat: [1, 4, 7],
+    chords: [0, 4],
+  },
+  locomotive: {
+    bass: [
+      [0, 0],
+      [2, 4],
+      [4, 0],
+      [6, 5],
+    ],
+    kick: [0, 4],
+    snare: [2, 6],
+    hat: [0, 1, 2, 3, 4, 5, 6, 7],
+    chords: [1, 5],
+  },
+  rotor: {
+    bass: [
+      [0, 0],
+      [1, 0],
+      [3, 4],
+      [5, 6],
+      [6, 4],
+    ],
+    kick: [0, 3, 6],
+    snare: [2, 6],
+    hat: [1, 2, 4, 5, 7],
+    chords: [0, 3, 6],
+  },
+  musicbox: {
+    bass: [
+      [0, 0],
+      [3, 4],
+    ],
+    kick: [],
+    snare: [],
+    hat: [2, 5],
+    chords: [0, 3],
+  },
+  lagoon: {
+    bass: [
+      [0, 0],
+      [4, 4],
+      [6, 2],
+    ],
+    kick: [0],
+    snare: [],
+    hat: [3, 7],
+    chords: [0, 4],
+  },
 };
 
 type Timbre = {
