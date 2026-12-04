@@ -1,0 +1,41 @@
+Türkçe insan sesi kayıtları
+
+Konuşmacı ve kaydeden: ToprakM. Lingua Libre / Wikimedia Commons.
+Kayıtlar ve bu AAC sürümleri Creative Commons Atıf-AynıLisanslaPaylaş 4.0 Uluslararası lisanslıdır.
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Her dosya tek bir özgün insan kaydıdır. Değişiklikler: sabit ses düzeyi ayarı ve 44,1 kHz mono AAC kodlaması.
+Dosyaların künyelerinde konuşmacı, kaynak ve lisans bilgileri de bulunur.
+
+Dosya · Sözcük · Kaynak
+n-0.m4a · sıfır · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-s%C4%B1f%C4%B1r.wav
+n-1.m4a · bir · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-bir.wav
+n-2.m4a · iki · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-iki.wav
+n-3.m4a · üç · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-%C3%BC%C3%A7.wav
+n-4.m4a · dört · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-d%C3%B6rt.wav
+n-5.m4a · beş · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-be%C5%9F.wav
+n-6.m4a · altı · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-alt%C4%B1.wav
+n-7.m4a · yedi · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-yedi.wav
+n-8.m4a · sekiz · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-sekiz.wav
+n-9.m4a · dokuz · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-dokuz.wav
+n-10.m4a · on · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on.wav
+n-11.m4a · on bir · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_bir.wav
+n-12.m4a · on iki · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_iki.wav
+n-13.m4a · on üç · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_%C3%BC%C3%A7.wav
+n-14.m4a · on dört · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_d%C3%B6rt.wav
+n-15.m4a · on beş · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_be%C5%9F.wav
+n-16.m4a · on altı · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_alt%C4%B1.wav
+n-17.m4a · on yedi · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_yedi.wav
+n-18.m4a · on sekiz · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_sekiz.wav
+n-19.m4a · on dokuz · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-on_dokuz.wav
+n-20.m4a · yirmi · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-yirmi.wav
+wb-grace-ok.m4a · tamam · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-tamam.wav
+renk-kirmizi.m4a · kırmızı · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-k%C4%B1rm%C4%B1z%C4%B1.wav
+renk-sari.m4a · sarı · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-sar%C4%B1.wav
+renk-mavi.m4a · mavi · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-mavi.wav
+renk-yesil.m4a · yeşil · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-ye%C5%9Fil.wav
+renk-turuncu.m4a · turuncu · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-turuncu.wav
+v-merhaba.m4a · merhaba · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-merhaba.wav
+orman-baykus.m4a · baykuş · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-bayku%C5%9F.wav
+orman-kurbaga.m4a · kurbağa · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-kurba%C4%9Fa.wav
+orman-ari.m4a · arı · https://commons.wikimedia.org/wiki/File:LL-Q256_(tur)-ToprakM-ar%C4%B1.wav
